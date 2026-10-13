@@ -3003,6 +3003,7 @@ struct Interpreter(QState){
 				QState.Value r;
 				if(!i.isClassical()){
 					i=i.dup(qstate); scope(exit) forget(i);
+					checkQuantumIndex(a,i,idx.loc);
 					r=a[i].dup(qstate).consumeOnRead();
 				}else r=a[i];
 				if(!idx.constLookup&&!idx.implicitDup){
@@ -3179,6 +3180,26 @@ struct Interpreter(QState){
 			assert(0);
 		}
 		return doIt(e);
+	}
+	// A quantum index must be in bounds in every basis state, as a classical one
+	// must be: indexing an array with one searches by comparisons, which sends
+	// an index past either end to the element at that end, a wrong value.
+	void checkQuantumIndex(QState.Value a,QState.Value i,Location loc){
+		size_t bound;
+		switch(a.tag){
+			case QState.Value.Tag.array_: bound=a.array_.length; break;
+			case QState.Value.Tag.intval: bound=a.intval.nbits; break;
+			case QState.Value.Tag.uintval: bound=a.uintval.nbits; break;
+			default: return; // the width of a quantum integer is per basis state
+		}
+		auto check=i.compare!"<"(qstate.makeInteger(ℤ(0)))|i.compare!">="(qstate.makeInteger(ℤ(bound)));
+		foreach(k,v;qstate.state){
+			if(check.classicalValue(k).neqZImpl){
+				auto ex=new Exception("index out of bounds");
+				version(LOCALIZE) ex=new LocalizedException(ex,loc);
+				throw ex;
+			}
+		}
 	}
 	static struct Assignable(bool isCat){
 		string readName;
