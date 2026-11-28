@@ -1,0 +1,14 @@
+// args: --run
+
+def k(n:!ℕ)⇒vector(let { if n=3 { const m:=2; b:=vector(m,0:!𝔹); } else { const m:=3; b:=vector(m,0:!𝔹); } } in b.length,1:!𝔹);
+def use[n:!ℕ](x:!𝔹^(let { if n=3 { const m:=2; b:=vector(m,0:!𝔹); } else { const m:=3; b:=vector(m,0:!𝔹); } } in b.length))⇒measure(x);
+def annotated[n:!ℕ](x:!𝔹^(let { if n=3 { const m:=2; b:=vector(m,0:!𝔹); } else { const m:=3; b:=vector(m,0:!𝔹); } } in b.length)){
+	y:!𝔹^(let { if n=3 { const m:=2; b:=vector(m,0:!𝔹); } else { const m:=3; b:=vector(m,0:!𝔹); } } in b.length):=x;
+	return y;
+}
+def main(){
+	n:=3;
+	r:=(use[n](k(n)),measure(k(4)),annotated[4](k(4)),measure(dup(k(1))));
+	assert(r==(vector(2,1:!𝔹),vector(3,1:!𝔹),vector(3,1:!𝔹),vector(3,1:!𝔹)));
+	return r;
+}
