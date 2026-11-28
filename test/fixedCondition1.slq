@@ -1,0 +1,27 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+def deadCall(m:!𝔹){
+	t:=0:!𝔹;
+	if m { assert(false); }
+	if m { x:=0:𝔹; t=g(x); forget(x); }
+	return t;
+}
+def afterAbort(a:𝔹,m:!𝔹){
+	if m { x:=H(a); assert(false); }
+	if m { t:=g(a); assert(false); } else { a:=X(a); }
+	return a;
+}
+def nested(a:𝔹,c:!𝔹){
+	if c { if c { a:=X(a); } else { a:=H(a); } }
+	return a;
+}
+def nestedElse(a:𝔹,c:!𝔹){
+	if c { } else { if c { a:=H(a); } else { a:=X(a); } }
+	return a;
+}
+def main(){
+	r:=(deadCall(false),measure(afterAbort(0:𝔹,false)),measure(nested(0:𝔹,true)),measure(nested(1:𝔹,false)),measure(nestedElse(0:𝔹,false)),measure(nestedElse(0:𝔹,true)));
+	assert(r==(0,1,1,1,1,0));
+	return r;
+}

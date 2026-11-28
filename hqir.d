@@ -1789,9 +1789,17 @@ class CCGen {
 	}
 
 	CCGen withCond(CReg reg, bool want) {
-		if(ctx.condAlwaysHolds(CondC(reg, want))) return this;
+		if(holds(CondC(reg, want))) return this;
 		// condNeverHolds handled in `CodeWriter.writeOp`.
 		return new CCGen(this, code, condC ~ [CondC(reg, want)]);
+	}
+
+	bool holds(CondC c) { // (also where the guard fixes it, e.g., for `if c { … }` after `if c { assert(false); }`: the statements of the other paths are not written, see `CodeWriter.writeOp`)
+		return ctx.condAlwaysHolds(c) || condC.canFind!(d => d.reg is c.reg && d.value == c.value);
+	}
+
+	bool neverHolds(CondC c) {
+		return holds(c.invert());
 	}
 
 	void writeCOp(string op, CReg[] cRet, CReg[] cArgs, bool isPure = false) {
@@ -1934,8 +1942,8 @@ class CCGen {
 
 	CReg cond(CReg cond, CReg c0, CReg c1) {
 		if(c0 is c1) return c0;
-		if(cond is ctx.boolFalse) return c0;
-		if(cond is ctx.boolTrue) return c1;
+		if(holds(CondC(cond, false))) return c0;
+		if(holds(CondC(cond, true))) return c1;
 		return emitPureOp(opCond, [cond, c0, c1]);
 	}
 
@@ -2278,11 +2286,15 @@ class QCGen {
 		return ccg.ctx;
 	}
 
+	bool holds(CondQ c) { // (see `CCGen.holds`)
+		return condQ.canFind!(d => d.reg is c.reg && d.value == c.value);
+	}
+
 	QCGen withCond(CondAny cond) {
 		CondQ[] condQ = this.condQ;
 		CCGen ccg = this.ccg;
 		if(cond.isQuantum) {
-			if(inType) return this;
+			if(inType || holds(cond.qcond())) return this;
 			condQ = condQ ~ [cond.qcond()];
 		} else {
 			ccg = ccg.withCond(cond.creg, cond.value);
@@ -2391,8 +2403,8 @@ class QCGen {
 
 	QReg allocQubit(CReg v) {
 		assert(v);
-		if(v is ctx.boolFalse) return allocQubit(false);
-		if(v is ctx.boolTrue) return allocQubit(true);
+		if(ccg.holds(CondC(v, false))) return allocQubit(false);
+		if(ccg.holds(CondC(v, true))) return allocQubit(true);
 		auto r0 = new QReg();
 		auto r1 = new QReg();
 		auto r = new QReg();
@@ -2405,8 +2417,8 @@ class QCGen {
 	void deallocQubit(QReg r, CReg v) {
 		assert(r);
 		assert(v);
-		if(v is ctx.boolFalse) return deallocQubit(r, false);
-		if(v is ctx.boolTrue) return deallocQubit(r, true);
+		if(ccg.holds(CondC(v, false))) return deallocQubit(r, false);
+		if(ccg.holds(CondC(v, true))) return deallocQubit(r, true);
 		auto r0 = new QReg();
 		auto r1 = new QReg();
 		writeQOp(opCSplit, [r0, r1], [v], [], [r]);
@@ -2544,8 +2556,8 @@ class QCGen {
 	}
 
 	QReg[2] csplit(CondC cond, QReg r) {
-		if(ctx.condAlwaysHolds(cond)) return [withCond(CondAny(cond.invert())).allocError(), r];
-		if(ctx.condNeverHolds(cond)) return [r, withCond(CondAny(cond)).allocError()];
+		if(ccg.holds(cond)) return [withCond(CondAny(cond.invert())).allocError(), r];
+		if(ccg.neverHolds(cond)) return [r, withCond(CondAny(cond)).allocError()];
 		auto r0 = new QReg(), r1 = new QReg();
 		writeQOp(opCSplit, [r0, r1], [cond.reg], [], [r]);
 		if(!cond.value) {
@@ -2554,6 +2566,8 @@ class QCGen {
 		return [r0, r1];
 	}
 	QReg[2] qsplit(CondQ cond, QReg r) {
+		if(holds(cond)) return [withCond(CondAny(cond.invert())).allocError(), r];
+		if(holds(cond.invert())) return [r, withCond(CondAny(cond)).allocError()];
 		auto r0 = new QReg(), r1 = new QReg();
 		writeQOp(opQSplit, [r0, r1], [], [cond.reg], [r]);
 		if(!cond.value) {
@@ -2570,11 +2584,11 @@ class QCGen {
 	}
 
 	QReg cmerge(CondC cond, QReg r0, QReg r1) {
-		if(ctx.condAlwaysHolds(cond)) {
+		if(ccg.holds(cond)) {
 			withCond(CondAny(cond.invert())).deallocError(r0);
 			return r1;
 		}
-		if(ctx.condNeverHolds(cond)) {
+		if(ccg.neverHolds(cond)) {
 			withCond(CondAny(cond)).deallocError(r1);
 			return r0;
 		}
@@ -2586,6 +2600,14 @@ class QCGen {
 		return r;
 	}
 	QReg qmerge(CondQ cond, QReg r0, QReg r1) {
+		if(holds(cond)) {
+			withCond(CondAny(cond.invert())).deallocError(r0);
+			return r1;
+		}
+		if(holds(cond.invert())) {
+			withCond(CondAny(cond)).deallocError(r1);
+			return r0;
+		}
 		auto r = new QReg();
 		if(!cond.value) {
 			swap(r0, r1);
@@ -6299,7 +6321,7 @@ class ScopeWriter {
 	void mergePartialAbort(ItePartialAbort rv) {
 		auto scCont = rv.scCont;
 		auto scFail = withCond(null, rv.cond);
-		bool contUnreachable = rv.cond.isClassical && ctx.condAlwaysHolds(rv.cond.ccond); // (e.g., `if true { assert(false); } else { ... }`: the code of the continuation is not generated)
+		bool contUnreachable = rv.cond.isClassical && ccg.holds(rv.cond.ccond); // (e.g., `if true { assert(false); } else { ... }`: the code of the continuation is not generated)
 		auto merged = scCont.nscope.mergedVars;
 		IdMap!Expression subst;
 		foreach(decl; merged) addMergedVersion(subst, decl);
@@ -9182,7 +9204,7 @@ class CodeWriter {
 	void writeOp(CondC[] condC, CondQ[] condQ, string op, CReg[] cRet, QReg[] qRet, CReg[] cArgs, QReg[] qcArgs, QReg[] qiArgs, bool isPure = false) {
 		cArgs = fixCNull(cArgs, 0);
 		cRet = fixCNull(cRet, -1);
-		if(condC.any!(c => ctx.condNeverHolds(c))) {
+		if(condC.any!(c => ctx.condNeverHolds(c)) || condC.any!(c => condC.canFind!(d => d.reg is c.reg && d.value != c.value)) || condQ.any!(c => condQ.canFind!(d => d.reg is c.reg && d.value != c.value))) { // (also under both values of a register, see `CCGen.holds`)
 			foreach(r; cRet) if(r !is ctx.nullReg) r.unreachable = true;
 			return;
 		}
