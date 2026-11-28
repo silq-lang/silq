@@ -9970,7 +9970,10 @@ class Writer {
 
 	ExprInfo exprInfoImpl(Expression expr) {
 		foreach(e; exprInfoList[]) {
-			if(e.expr == expr) return e;
+			ast_exp.EqualityContext ectx; // (as for `==`, but its code finds the variables by name, e.g., not the variable `m''` of a copy of a type for the variable `m'` of which it is a copy)
+			ectx.syntactic = true;
+			ectx.byName = true;
+			if(e.expr is expr || e.expr.isEqualImpl(expr, ectx)) return e;
 		}
 		auto e = new ExprInfo(exprInfoList[].length, expr);
 		exprInfoList.put(e);

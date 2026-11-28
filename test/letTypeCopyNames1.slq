@@ -1,0 +1,9 @@
+// args: --run
+
+def k(n:!ℕ)⇒vector(let { if n!=1 { const m:=3; b:=vector(m,0:!𝔹); } else { const m:=1; b:=vector(m,0:!𝔹); a:=b~b; } d:=b; } in d.length,1:!𝔹);
+def j(n:!ℕ)⇒vector(let { a:=vector(n,0:!𝔹); if n!=1 { const m:=3; b:=vector(m,0:!𝔹); } else { const m:=1; b:=vector(m,0:!𝔹); a:=a~b; } d:=b; } in d.length,1:!𝔹);
+def main(){
+	r:=(measure(k(4)),measure(k(1)),measure(dup(j(4))),measure(j(1)));
+	assert(r==(vector(3,1:!𝔹),vector(1,1:!𝔹),vector(3,1:!𝔹),vector(1,1:!𝔹)));
+	return r;
+}
