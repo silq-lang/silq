@@ -1,0 +1,8 @@
+// args: --run
+
+def k(n:!ℕ)⇒vector(let { if n=3 { const m:=1; b:=vector(m,0:!𝔹); } else { const m:=2; b:=vector(m,0:!𝔹); } } in b.length,1:𝔹);
+def main(){
+	r:=(measure(k(3)),measure(k(4)));
+	assert(r==(vector(1,1:!𝔹),vector(2,1:!𝔹)));
+	return r;
+}
