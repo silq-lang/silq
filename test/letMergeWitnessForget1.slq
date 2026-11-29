@@ -1,0 +1,14 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def k(m:!ℕ)⇒vector(let { a:=bits(m); if m<2 { b:=bits(2); } else { b:=bits(3); } c:=0; for i in 0..2 { c+=a.length; } } in c,1:!𝔹);
+def use[m:!ℕ](x:!𝔹^(let { a:=bits(m); if m<2 { b:=bits(2); } else { b:=bits(3); } c:=0; for i in 0..2 { c+=a.length; } } in c))⇒x.length;
+def f(m:!ℕ){
+	x:=vector(let { a:=bits(m); if m<2 { b:=bits(2); } else { b:=bits(2); } c:=0; for i in 0..2 { c+=a.length; } } in c,1:!𝔹);
+	return x.length;
+}
+def main(){
+	r:=(use[2](k(2)),use[1](k(1)),f(3));
+	assert(r==(4,2,6));
+	return r;
+}
