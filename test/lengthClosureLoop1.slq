@@ -1,0 +1,9 @@
+// args: --run
+
+def f(m:!ℕ){ s:=0; repeat 2 { x:=vector(m,1:!𝔹); g:=λ(y:!ℕ). x.length+y; s=g(s); } return s; }
+def h(m:!ℕ){ s:=0; for j in 0..2 { x:=vector(m+j,0:𝔹); g:=λ(y:!ℕ). x.length+y; s=g(s); forget(x=vector(m+j,0:𝔹)); } return s; }
+def main(){
+	r:=(f(2),h(1));
+	assert(r==(4,3));
+	return r;
+}

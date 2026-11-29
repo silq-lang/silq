@@ -1,0 +1,11 @@
+// args: --run
+
+def lengths(k:!ℕ):⋃[n:!ℕ]. !ℕ^(n+1)⇒vector(k+1,k:!ℕ);
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def id[n:!ℕ](x:!ℕ^n)⇒x;
+def f(m:!ℕ){ s:=0; for j in 0..2 { x:=vector(let { if m=1 { b:=bits(1); } else { b:=bits(2); } a:=id(lengths(m)); c:=a.length+b.length; } in c+1,0:𝔹); y:=measure(x); s+=y.length; } return s; }
+def main(){
+	r:=(f(0),f(1));
+	assert(r==(8,8));
+	return r;
+}
