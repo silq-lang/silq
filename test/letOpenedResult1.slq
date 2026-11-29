@@ -1,0 +1,12 @@
+// args: --run
+
+def lengths(k:!ℕ):⋃[n:!ℕ]. !ℕ^(n+1)⇒vector(k+1,k:!ℕ);
+def k(m:!ℕ)⇒vector(let { w:=m; } in lengths(w).length,1:!𝔹);
+def same[m:!ℕ](x:!𝔹^(let { w:=m; } in lengths(w).length))⇒x;
+def l(m:!ℕ)⇒vector(let { z:=(lengths(m),m); } in z[0][0],1:!𝔹);
+def use[m:!ℕ](x:!𝔹^(let { z:=(lengths(m),m); } in z[0][0]))⇒x.length;
+def main(){
+	r:=(same[1](k(1)),k(3).length,use[2](l(2)));
+	assert(r==(vector(2,1:!𝔹),4,2));
+	return r;
+}
