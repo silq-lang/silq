@@ -186,6 +186,7 @@ static immutable string ctypeQtArray = "builtin.qtypes";
 static immutable string ctypeSilqRational = "silq.rational";
 static immutable string ctypeSilqComplex = "silq.complex";
 static immutable string ctypeSilqTuple = "silq.tuple";
+static immutable string ctypeSilqUnion = "silq.union";
 static immutable string ctypeSilqArray = "silq.array";
 static immutable string ctypeSilqQFunc = "silq.qfunc";
 static immutable string ctypeRTTI = "silq.rtti";
@@ -2834,14 +2835,14 @@ class ScopeWriter {
 		return Value.newReg(creg, null);
 	}
 
-	// a value of a union type is the pair of the value of its bound variable (the witness) and the value of the member
-	// for it: binds a fresh name for the bound variable to the witness in a sub-scope, and gives the classical part of
-	// the value of the member
+	// a value of a union type is the `silq.union` box of the value of its bound variable (the witness) and the value of
+	// the member for it: binds a fresh name for the bound variable to the witness in a sub-scope, and gives the classical
+	// part of the value of the member
 	CReg unionOpen(ast_ty.UnionTy ut, CReg cc, out ScopeWriter sub, out ast_ty.UnionTy u) {
 		u = ut.relabel(Id.intern(format("%s⁽%d⁾", ut.freshName().str, ctx.unionBinders++)));
 		sub = withBlock(null);
-		sub.vars[u.name] = Variable(u.params[0], valNewC(ccg.boxIndex(ctypeSilqTuple, 2, cc, 0)));
-		return typeHasClassical(u.cod) ? ccg.boxIndex(ctypeSilqTuple, 2, cc, 1) : null;
+		sub.vars[u.name] = Variable(u.params[0], valNewC(ccg.boxIndex(ctypeSilqUnion, 2, cc, 0)));
+		return typeHasClassical(u.cod) ? ccg.boxIndex(ctypeSilqUnion, 2, cc, 1) : null;
 	}
 
 	Value openUnions(ast_decl.VarDecl[] witnesses, Expression[] opened, Value v) { // (the witnesses of the unions that the value is in define their `const` locals, see `ast.semantic_.openUnions`: the member)
@@ -2852,14 +2853,14 @@ class ScopeWriter {
 				defineVar(w, valNewC(len));
 				continue;
 			}
-			defineVar(w, valNewC(ccg.boxIndex(ctypeSilqTuple, 2, v.creg, 0)));
-			v = valNewQ(typeHasClassical(opened[i + 1]) ? ccg.boxIndex(ctypeSilqTuple, 2, v.creg, 1) : null, v.qreg);
+			defineVar(w, valNewC(ccg.boxIndex(ctypeSilqUnion, 2, v.creg, 0)));
+			v = valNewQ(typeHasClassical(opened[i + 1]) ? ccg.boxIndex(ctypeSilqUnion, 2, v.creg, 1) : null, v.qreg);
 		}
 		return v;
 	}
 
 	CReg unionPack(CReg witness, CReg member) {
-		return ccg.boxPack(ctypeSilqTuple, [witness ? witness : ctx.nullReg, member ? member : ctx.nullReg]);
+		return ccg.boxPack(ctypeSilqUnion, [witness ? witness : ctx.nullReg, member ? member : ctx.nullReg]);
 	}
 
 	Value valNewQ(CReg creg, QReg qreg) {
@@ -4713,7 +4714,7 @@ class ScopeWriter {
 			return r;
 		}
 		if(definesWitnesses(e)) return openUnions(e.witnesses, e.opened, v);
-		foreach(i, w; e.witnesses) v = valNewQ(typeHasClassical(e.opened[i + 1]) ? ccg.boxIndex(ctypeSilqTuple, 2, v.creg, 1) : null, v.qreg);
+		foreach(i, w; e.witnesses) v = valNewQ(typeHasClassical(e.opened[i + 1]) ? ccg.boxIndex(ctypeSilqUnion, 2, v.creg, 1) : null, v.qreg);
 		return v;
 	}
 
@@ -7513,9 +7514,9 @@ class ScopeWriter {
 			ScopeWriter sub;
 			ast_ty.UnionTy u;
 			unionOpen(unionTy, arg, sub, u);
-			auto pc = typeHasClassical(u.cod.getClassical()) ? ccg.boxIndex(ctypeSilqTuple, 2, arg, 1) : null; // (the value is classical: the member of the classical version)
+			auto pc = typeHasClassical(u.cod.getClassical()) ? ccg.boxIndex(ctypeSilqUnion, 2, arg, 1) : null; // (the value is classical: the member of the classical version)
 			auto r = sub.genPromote(u.cod, pc, true); // (see `getQTypeImpl`)
-			return valNewQ(unionPack(ccg.boxIndex(ctypeSilqTuple, 2, arg, 0), r.creg), r.qreg);
+			return valNewQ(unionPack(ccg.boxIndex(ctypeSilqUnion, 2, arg, 0), r.creg), r.qreg);
 		}
 		assert(mayUseRTTI);
 		auto promoteF = getRTTI(ty).promoteF;
@@ -7562,7 +7563,7 @@ class ScopeWriter {
 			ScopeWriter sub;
 			ast_ty.UnionTy u;
 			auto pc = unionOpen(unionTy, r, sub, u);
-			return unionPack(ccg.boxIndex(ctypeSilqTuple, 2, r, 0), sub.genMeasureExpand(u.cod, pc));
+			return unionPack(ccg.boxIndex(ctypeSilqUnion, 2, r, 0), sub.genMeasureExpand(u.cod, pc));
 		}
 		if(auto arrTy = cast(ast_ty.ArrayTy) ty) {
 			auto len = ccg.getArrayLength(r);
@@ -7623,7 +7624,7 @@ class ScopeWriter {
 			ast_ty.UnionTy u;
 			auto pc = unionOpen(unionTy, arg.creg, sub, u);
 			auto r = sub.genMeasure(u.cod, valNewQ(pc, arg.qreg), true); // (see `getQTypeImpl`)
-			return unionPack(ccg.boxIndex(ctypeSilqTuple, 2, arg.creg, 0), r);
+			return unionPack(ccg.boxIndex(ctypeSilqUnion, 2, arg.creg, 0), r);
 		}
 		if(auto prodTy = cast(ast_ty.ProductTy) ty) {
 			auto hasConst = hasConstCapture(prodTy.captureAnnotation);
