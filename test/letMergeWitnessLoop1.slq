@@ -1,0 +1,10 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def k(m:!ℕ)⇒vector(let { if m=1 { a:=bits(3); } else { a:=bits(1); } b:=0; for i in 0..2 { b+=a.length; } } in b,1:!𝔹);
+def same[m:!ℕ](x:!𝔹^(let { if m=1 { a:=bits(3); } else { a:=bits(1); } b:=0; for i in 0..2 { b+=a.length; } } in b))⇒x;
+def main(){
+	r:=(same[1](k(1)).length,same[2](k(2)).length);
+	assert(r==(6,2));
+	return r;
+}
