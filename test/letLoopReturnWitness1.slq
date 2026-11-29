@@ -1,0 +1,9 @@
+// args: --run
+
+def size(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=n; if r>0 { for i in 0..2 { return r; } } return r; } } in go(b),false);
+def same[b:!ℕ](x:!𝔹^(let{ def go(n:!ℕ):!ℕ{ r:=n; if r>0 { for i in 0..2 { return r; } } return r; } } in go(b)))⇒x;
+def main(){
+	r:=(same[3](size(3)),size(0));
+	assert(r==(vector(3,0:!𝔹),vector(0,0:!𝔹)));
+	return r;
+}
