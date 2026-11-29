@@ -4695,18 +4695,24 @@ class ScopeWriter {
 		return openValue(e, genExpr(e.e));
 	}
 
+	bool definesWitnesses(ast_exp.OpenExp e) { // (in a type, the witnesses of an opening in the block of a `let` expression, which the code of the type evaluates, and whose later statements and result read them, e.g., of `lengths(m)` in `!𝔹^(let { z:=lengths(m)[0]; } in z+1)`)
+		if(!e.declares) return false;
+		if(!qcg.inType) return true;
+		return e.witnesses.all!((w){ auto p = vars.getPtr(w.getId); return w.scope_ is nscope && (!p || p.value is null); });
+	}
+
 	Value openValue(ast_exp.OpenExp e, Value v) { // (the value of the member, whose witnesses `e` defines, see `ast.semantic_.openOperand`)
 		if(e.scalar) { // (its witness is the value, see `ast.semantic_.witnessParts`)
-			if(e.declares && !qcg.inType) defineVar(e.witnesses[0], valNewC(v.creg));
+			if(definesWitnesses(e)) defineVar(e.witnesses[0], valNewC(v.creg));
 			return v;
 		}
 		if(auto arrTy = cast(ast_ty.ArrayTy) e.opened[0]) {
 			CReg len;
 			auto r = valArrayToVector(arrTy.next, len, v);
-			if(e.declares && !qcg.inType) defineVar(e.witnesses[0], valNewC(len));
+			if(definesWitnesses(e)) defineVar(e.witnesses[0], valNewC(len));
 			return r;
 		}
-		if(e.declares && !qcg.inType) return openUnions(e.witnesses, e.opened, v);
+		if(definesWitnesses(e)) return openUnions(e.witnesses, e.opened, v);
 		foreach(i, w; e.witnesses) v = valNewQ(typeHasClassical(e.opened[i + 1]) ? ccg.boxIndex(ctypeSilqTuple, 2, v.creg, 1) : null, v.qreg);
 		return v;
 	}
