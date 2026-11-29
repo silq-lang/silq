@@ -1,0 +1,12 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def kq(m:!ℕ)⇒vector(let { a:=bits(m+1); if m=1 { b:=bits(2); } else { b:=bits(1); } c:=0; for i in 0..2 { c+=b.length; } } in c,0:!𝔹);
+def f(m:!ℕ){ x:=kq(m); return x.length; }
+def k2(m:!ℕ)⇒(vector(let { a:=bits(m+1); if m<2 { b:=bits(3); } else { b:=bits(2); } c:=0; for i in 0..2 { c+=a.length+b.length; } } in c,1:!𝔹),m);
+def g(m:!ℕ){ (x,n):=k2(m); return x.length+n; }
+def main(){
+	r:=(f(1),f(2),g(0),g(3));
+	assert(r==(4,2,8,15));
+	return r;
+}

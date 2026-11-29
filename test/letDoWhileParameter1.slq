@@ -1,0 +1,9 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def f(m:!ℕ){ s:=0; j:=0; do{ x:=vector(let { a:=bits(m); } in a.length,1:!𝔹); s+=x.length; j+=1; }while j<2; return s; }
+def main(){
+	r:=(f(2),f(0));
+	assert(r==(4,0));
+	return r;
+}
