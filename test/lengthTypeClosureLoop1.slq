@@ -1,0 +1,11 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def f(m:!ℕ){ s:=0; repeat 2 { x:=vector(let { c:=0; for i in 0..2 { c+=m; } } in c,1:!𝔹); g:=λ(y:!𝔹^(x.length)). y.length; s+=g(x); } return s; }
+def h(m:!ℕ){ s:=0; j:=0; do { x:=vector(m,0:𝔹); g:=λ(y:!𝔹^(x.length)). y.length; s+=g(vector(m,0:!𝔹)); w:=measure(x); s+=w.length; j+=1; } while j<2; return s; }
+def k(m:!ℕ){ s:=0; j:=0; do { x:=bits(m+j) as 𝔹[]; g:=λ(y:!𝔹^(x.length)). y.length; w:=measure(x); s+=g(w); j+=1; } while j<2; return s; }
+def main(){
+	r:=(f(1),h(1),k(1));
+	assert(r==(4,4,3));
+	return r;
+}
