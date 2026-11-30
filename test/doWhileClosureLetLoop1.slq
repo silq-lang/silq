@@ -1,0 +1,9 @@
+// args: --run
+
+def f(m:!ℕ){ j:=0; do { g:=λ(y:!𝔹^(let { c:=0; for i in 0..2 { c+=m; } } in c)). y.length; j+=1; } while j<2; return j; }
+def k(m:!ℕ){ s:=0; j:=0; do { x:=vector(let { c:=0; for i in 0..2 { c+=m; } } in c,1:!𝔹); g:=λ(y:!𝔹^(x.length)). y.length; s+=g(vector(x.length,0:!𝔹)); j+=1; } while j<2; return s; }
+def main(){
+	r:=(f(1),k(1));
+	assert(r==(2,4));
+	return r;
+}
