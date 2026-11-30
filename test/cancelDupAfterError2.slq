@@ -1,0 +1,10 @@
+def unforgettableInBranch(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=!a; /// error
+	if k {
+		t:=measure(v0);
+		if l { return a; }
+	} else {
+		if l { a:=X(a); u:=!v0; forget(u); return a; } /// note
+	}
+	return a;
+}
