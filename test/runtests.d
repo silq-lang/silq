@@ -43,13 +43,15 @@ auto to(string unit,T)(Duration d)if(unit=="seconds"||unit=="msecs"){
 	return d.total!"hnsecs"/factor;
 }
 
-bool dashDashBad=false;
-bool dashDashTodo=false;
-bool dashDashValid=false;
-bool dashDashNoCheck=false;
-bool dashDashNoRun=false;
-bool dashDashRemoveLoops=false;
-bool dashDashSplitComponents=false;
+// (shared with the threads that run the tests, see `--jobs`)
+__gshared bool dashDashBad=false;
+__gshared bool dashDashTodo=false;
+__gshared bool dashDashValid=false;
+__gshared bool dashDashNoCheck=false;
+__gshared bool dashDashNoRun=false;
+__gshared bool dashDashRemoveLoops=false;
+__gshared bool dashDashSplitComponents=false;
+__gshared int jobs=1; // (the number of tests that run at the same time)
 int parseFlags(string[] flags){
 	foreach(flag;flags){
 		if(flag=="--bad") dashDashBad=true;
@@ -60,6 +62,7 @@ int parseFlags(string[] flags){
 		else if(flag=="--remove-loops") dashDashRemoveLoops=true;
 		else if(flag=="--split-components") dashDashSplitComponents=true;
 		else if(flag.startsWith("--timeout=")) testTimeout=flag["--timeout=".length..$].to!int.seconds;
+		else if(flag.startsWith("--jobs=")) jobs=flag["--jobs=".length..$].to!int;
 		else{
 			stderr.writeln("unrecognized flag: ",flag);
 			return 1;
@@ -80,9 +83,19 @@ int main(string[] args){
 	int skipped=0,passed=0;
 	bool colorize=isATTy(stdout);
 	Duration totalTime;
-	foreach(source;sources){
-		if(source.startsWith("./")) source=source[2..$];
-		if(source.fileStartsWithFlag("skip")||dashDashValid&&source.getExpected.length){
+	foreach(ref source;sources) if(source.startsWith("./")) source=source[2..$];
+	bool isSkipped(string source){ return source.fileStartsWithFlag("skip")||dashDashValid&&source.getExpected.length; }
+	// with `--jobs`, a pool runs the tests ahead, and the results are still printed in the order of the sources
+	import std.parallelism: TaskPool, task, Task;
+	auto pool=jobs>1?new TaskPool(jobs):null;
+	scope(exit) if(pool) pool.finish();
+	Task!(getResults,string)*[] tasks;
+	if(pool){
+		tasks=new Task!(getResults,string)*[](sources.length);
+		foreach(i,source;sources) if(!isSkipped(source)){ tasks[i]=task!getResults(source); pool.put(tasks[i]); }
+	}
+	foreach(si,source;sources){
+		if(isSkipped(source)){
 			if(!dashDashBad&&!dashDashTodo){
 				if(colorize) writeln(TODOColor,BOLD,"skipped",RESET,"         ",source);
 				else writeln("skipping ",source);
@@ -94,7 +107,7 @@ int main(string[] args){
 			else if(!dashDashBad&&!dashDashTodo) write("running ",source);
 		}
 		stdout.flush();
-		auto resultsTime=source.getResults;
+		auto resultsTime=pool?tasks[si].yieldForce:source.getResults;
 		auto results=resultsTime[0],time=resultsTime[1];
 		auto summary=results.summarize(writeLines);
 		total+=summary;
@@ -385,7 +398,7 @@ auto getExpected(string source){
 
 string args;
 import core.time: Duration, seconds;
-Duration testTimeout=300.seconds;
+__gshared Duration testTimeout=300.seconds;
 Info[] getActual(string source, bool expectOK){
 	auto fin=File(source,"r");
 	args=fin.readln();
@@ -416,8 +429,8 @@ Info[] getActual(string source, bool expectOK){
 			break;
 		}
 		import core.thread: Thread;
-		import core.time: msecs;
-		Thread.sleep(10.msecs);
+		import core.time: msecs, usecs;
+		Thread.sleep(timer.peek<50.msecs?200.usecs:timer.peek<1000.msecs?1.msecs:10.msecs); // (most tests end within a few milliseconds: a wait of 10 ms each time would be most of their time)
 	}
 
 	stdout.rewind();
