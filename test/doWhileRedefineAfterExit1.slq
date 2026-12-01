@@ -1,0 +1,35 @@
+// args: --run
+
+def topLevel(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	x:=0:𝔹;
+	forget(x=0:𝔹);
+	return s;
+}
+def branch(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if m==1 { x:=vector(m+1,0:𝔹); v:=measure(x); s+=v.length; }
+	return s;
+}
+def branches(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=bits(m) as 𝔹[]; w:=measure(x); s+=w.length; j+=1; } while j<1;
+	if m==1 { x:=0:𝔹; forget(x=0:𝔹); } else { x:=vector(m,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def loops(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	k:=0;
+	do { x:=vector(m,0:𝔹); forget(x=vector(m,0:𝔹)); k+=1; } while k<2;
+	repeat 2 { x:=0:𝔹; forget(x=0:𝔹); }
+	return s;
+}
+def bits(k:!ℕ):!𝔹[]⇒vector(k,1:!𝔹);
+def main(){
+	r:=(topLevel(1),branch(1),branch(2),branches(1),branches(2),loops(2));
+	assert(r==(2,4,4,1,4,4));
+	return r;
+}

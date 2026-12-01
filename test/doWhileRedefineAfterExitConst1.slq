@@ -1,0 +1,16 @@
+def lengthOnly(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); s+=x.length; j+=1; } while j<2;
+	x:=vector(m,0:𝔹); /// error
+	forget(x=vector(m,0:𝔹));
+	return s;
+}
+def usedAfter(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	t:=dup(x);
+	forget(t);
+	x:=vector(m,0:𝔹); /// error
+	forget(x=vector(m,0:𝔹));
+	return s;
+}
