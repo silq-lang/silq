@@ -1,0 +1,24 @@
+// args: --run
+
+def merge(a:(!ℕ^2)[],ac:!ℂ[],b:(!ℕ^2)[],bc:!ℂ[]){
+	if a.length=0 { return (b,bc); }
+	if b.length=0 { return (a,ac); }
+	if a[0]<b[0]{
+		([s]~a,[sc]~ac) := (a,ac);
+		(r,rc) := merge(a,ac,b,bc);
+	}else if b[0]<a[0]{
+		([s]~b,[sc]~bc) := (b,bc);
+		(r,rc) := merge(a,ac,b,bc);
+	}else{
+		([u]~a,[uc]~ac,[v]~b,[vc]~bc) := (a,ac,b,bc);
+		((s,sc),(r,rc)) := ((u,uc+vc),merge(a,ac,b,bc));
+	}
+	return if sc=0 then (r,rc) else ([s]~r,[sc]~rc);
+}
+def main(){
+	(r,rc):=merge([(1,2),(3,4)],[1,2],[(3,4),(5,6)],[3,4]);
+	assert(r==[(1,2),(3,4),(5,6)]&&rc==[1,5,4]);
+	(s,sc):=merge([(1,1)],[2],[(1,1)],[-2]);
+	assert(s.length==0&&sc.length==0);
+	return (r,rc,s,sc);
+}

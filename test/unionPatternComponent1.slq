@@ -1,0 +1,17 @@
+// args: --run
+
+def pair(a:!ℕ[]){ a[0]+=1; return (a,a); }
+def qpair(q:𝔹[]){ r:=dup(q); return (r,q); }
+def shifted(a:!ℕ[]):⋃[n:!ℕ]. !ℕ^(n+1){ a[0]+=1; return [0]~a; }
+def main(){
+	((x,y),(p,q)):=((1,2),pair([1,2]));
+	assert(x==1&&y==2&&p==[2,2]&&q==[2,2]&&p.length==q.length);
+	(((u,v),w),z):=((pair([3]),4),5);
+	assert(u==[4]&&v==[4]&&w==4&&z==5);
+	(c,[d,e]):=(1,shifted([7]));
+	assert(c==1&&d==0&&e==8);
+	(k,(r,s)):=(2,qpair(vector(2,1:𝔹)));
+	m:=(measure(r),measure(s));
+	assert(k==2&&m[0]==[1,1]&&m[1]==[1,1]);
+	return (x,y,p,q,u,v,w,z,c,d,e,k,m);
+}
