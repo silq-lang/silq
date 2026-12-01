@@ -26,6 +26,10 @@ The options below may be used.
 
 --inference-limit=n  use at most n iterations for inferring fixed points
 
+--arithmetic-default implement arithmetic operators with the original circuits (default)
+--arithmetic-mbu     implement arithmetic operators with measurement-based uncomputation
+--arithmetic-no-mbu  as --arithmetic-mbu, but uncompute automatically or manually instead
+
 --summarize=...      summarize function declarations and exit (ex: --summarize=[name,arg-arity,ret-arity])
 --error-json         print diagnostics in json format
 --lsp                run as a language server (JSON-RPC over stdin/stdout)

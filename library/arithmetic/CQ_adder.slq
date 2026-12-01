@@ -4,6 +4,21 @@ def toffoli(const x:𝔹, const y:𝔹, z:𝔹) qfree{
     return z;
 }
 
+// With `--arithmetic-no-mbu` (`__arithmetic=2`), measurement-based uncomputation is replaced by automatic
+// uncomputation where possible and by manual uncomputation otherwise, see `arithmetic.QQ_adder`.
+// The carries of the Venter adders are uncomputed manually: instead of the measurement outcomes, the record `M`
+// holds the carries themselves in the X basis, the phase corrections are controlled on them, which returns
+// each of them to `H(0)`, and `cq_release` uncomputes them.
+if __arithmetic=2{
+    def cq_release(M:𝔹[]){
+        for j in [0..M.length){
+            (m,)~M := M;
+            H(0:𝔹) := m;
+        }
+        [] := M;
+    }
+}
+
 // Exact four-T temporary AND and measured cleanup, including arbitrary-target use.
 def cq_mbu_and_zero(const a:𝔹,const b:𝔹) mfree:𝔹{
     prod := 0:𝔹;prod := H(S(prod));
@@ -19,7 +34,11 @@ def cq_toffoli(const a:𝔹,const b:𝔹,target:𝔹) qfree:𝔹{
         if k=1{return CNOT(c[0],t);}
         enable := cq_mbu_and_zero(c[0],c[1]);
         t := cq_apply[k sub 1]((enable,)~c[2..k],t);
-        if measure(H(enable)) && c[0] && c[1]{phase(π);}
+        if __arithmetic≠2{
+            if measure(H(enable)) && c[0] && c[1]{phase(π);}
+        }else{
+            forget(enable=c[0]&&c[1]);
+        }
         return t;
     }
     def cq_toffoli_impl(ctrl:𝔹[],const rev:!𝔹,state:𝔹^2×𝔹){
@@ -95,11 +114,11 @@ def venter_adder[n:!ℕ](const cin:𝔹,target:𝔹^n,d:!ℕ){
     for j in [1..n sub 2){
         anc0 := cq_bit_inverted_and(d[j],anc1,target[j]);
         target[j] := CNOT(anc1,target[j]); if d[j]{anc0 := X(anc0);}
-        anc1 := H(anc1); M ~= [measure(anc1)]; anc1 := anc0;
+        anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} anc1 := anc0;
     }
     target[n sub 1] := bit_inverted_contr(d[n sub 2],anc1,target[n sub 2],target[n sub 1]);
     target[n sub 2] := CNOT(anc1,target[n sub 2]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
     return (M,target);
 }
 
@@ -141,11 +160,11 @@ def dirty_venter_adder[m:!ℕ,n:!ℕ](const cin:𝔹,dirty:𝔹^m,target:𝔹^n,
         anc0 := cq_bit_inverted_and(d[j],anc1,target[j]);
         target[j] := CNOT(anc1,target[j]); dirty[j sub 1] := CNOT(anc1,dirty[j sub 1]);
         if d[j]{anc0 := X(anc0);}
-        anc1 := H(anc1); M ~= [measure(anc1)]; anc1 := anc0;
+        anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} anc1 := anc0;
     }
     target[n sub 1] := bit_inverted_contr(d[n sub 2],anc1,target[n sub 2],target[n sub 1]);
     target[n sub 2] := CNOT(anc1,target[n sub 2]); dirty[n sub 3] := CNOT(anc1,dirty[n sub 3]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
     return (M,dirty,target);
 }
 
@@ -154,6 +173,7 @@ def dirty_adder[m:!ℕ,n:!ℕ](const cin:𝔹,dirty:𝔹^m,target:𝔹^n,d:!ℕ)
     assert(m>=n sub 2);
     if n<=2{
         (M,dirty,target) := dirty_venter_adder(cin,dirty,target,d);
+        if __arithmetic=2{cq_release(M);}
         return (dirty,target);
     }
     (M,dirty,target) := dirty_venter_adder(cin,dirty,target,d);
@@ -166,12 +186,13 @@ def dirty_adder[m:!ℕ,n:!ℕ](const cin:𝔹,dirty:𝔹^m,target:𝔹^n,d:!ℕ)
         if M[j]{dirty[j] := Z(dirty[j]);}
         target[j] := X(target[j]);
     }
+    if __arithmetic=2{cq_release(M);}
     return (dirty,target);
 }
 
 // Map: |cin,t> -> |cin,t+d+cin>.
 def QC_adder[n:!ℕ](const cin:𝔹,target:𝔹^n,d:!ℕ){
-    if n<=2{(M,target) := venter_adder(cin,target,d); return target;}
+    if n<=2{(M,target) := venter_adder(cin,target,d); if __arithmetic=2{cq_release(M);} return target;}
     m := floor((n-1)/2) coerce !ℕ;
     d1 := d as !uint[m] as !ℕ; d2 := (d div (2^m)) as !uint[n sub m] as !ℕ;
     (target1:𝔹^m)~(target2:𝔹^(n sub m)) := target;
@@ -180,13 +201,14 @@ def QC_adder[n:!ℕ](const cin:𝔹,target:𝔹^n,d:!ℕ){
     (M,target1) := venter_adder(cin,target1~(0,),d1);
     (target1:𝔹^(floor((n-1)/2) coerce !ℕ))~(cinn:𝔹^1) := target1; (cinn,) := cinn;
     (target1,target2) := dirty_adder(cinn,target1,target2,d2);
-    cinn := H(cinn); M ~= [measure(cinn)];
+    cinn := H(cinn); if __arithmetic≠2{M ~= [measure(cinn)];}else{M ~= [cinn];}
     for j in [0..m){target1[j] := X(target1[j]);if M[j]{target2[j] := Z(target2[j]);}}
     target1 := target1 coerce 𝔹^m;
     target2 := target2 coerce 𝔹^(n sub m);
     (target2:𝔹^m)~(target3:𝔹^(n sub m sub m)) := target2;
     target2 := carry_xor(target2,cin,target1,d);
     for j in [0..m){if M[j]{target2[j] := Z(target2[j]);}}
+    if __arithmetic=2{cq_release(M);}
     target2 := carry_xor(target2,cin,target1,d);
     for j in [0..m){target1[j] := X(target1[j]);}
     target2 := target2~target3;
@@ -227,12 +249,12 @@ def c_venter_adder[n:!ℕ](const cont:𝔹,const cin:𝔹,target:𝔹^n,d:!ℕ){
         if d[j]{anc0 := cq_ZZ_and(cont,anc1,target[j]);anc0 := CNOT(cont,anc0);}
         else{anc0 := cq_mbu_and_zero(anc1,target[j]);}
         target[j] := CNOT(anc1,target[j]);
-        anc1 := H(anc1); M ~= [measure(anc1)]; anc1 := anc0;
+        anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} anc1 := anc0;
     }
     if d[n sub 2]{target[n sub 1] :=ZZ_contr(cont,anc1,target[n sub 2],target[n sub 1]);}
     else{target[n sub 1] := cq_toffoli(anc1,target[n sub 2],target[n sub 1]);}
     target[n sub 2] := CNOT(anc1,target[n sub 2]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
     return (M,target);
 }
 
@@ -282,13 +304,13 @@ def c_dirty_venter_adder[m:!ℕ,n:!ℕ](const cont:𝔹,const cin:𝔹,dirty:�
         target[j] := CNOT(anc1,target[j]);
         dirty[j sub 1] :=CNOT(anc1,dirty[j sub 1]);
         if d[j]{anc0 := CNOT(cont,anc0);}
-        anc1 := H(anc1);M ~= [measure(anc1)];anc1 := anc0;
+        anc1 := H(anc1);if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];}anc1 := anc0;
     }
     if d[n sub 2]{target[n sub 1] := ZZ_contr(cont,anc1,target[n sub 2],target[n sub 1]);}
     else{target[n sub 1] := cq_toffoli(anc1,target[n sub 2],target[n sub 1]);}
     target[n sub 2] := CNOT(anc1,target[n sub 2]);
     dirty[n sub 3] := CNOT(anc1,dirty[n sub 3]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
     return (M,dirty,target);
 }
 
@@ -297,6 +319,7 @@ def c_dirty_adder[m:!ℕ,n:!ℕ](const cont:𝔹,const cin:𝔹,dirty:𝔹^m,tar
     assert(m>=n sub 2);
     if n<=2{
         (M,dirty,target) := c_dirty_venter_adder(cont,cin,dirty,target,d);
+        if __arithmetic=2{cq_release(M);}
         return (dirty,target);
     }
     (M,dirty,target) := c_dirty_venter_adder(cont,cin,dirty,target,d);
@@ -309,12 +332,13 @@ def c_dirty_adder[m:!ℕ,n:!ℕ](const cont:𝔹,const cin:𝔹,dirty:𝔹^m,tar
         if M[j]{dirty[j] := Z(dirty[j]);}
         target[j] := X(target[j]);
     }
+    if __arithmetic=2{cq_release(M);}
     return (dirty,target);
 }
 
 // Map: |c,cin,t> -> |c,cin,t+cin+c*d>.
 def c_QC_adder[n:!ℕ](const cont:𝔹,const cin:𝔹,target:𝔹^n,d:!ℕ){
-    if n<=2{(M,target) := c_venter_adder(cont,cin,target,d); return target;}
+    if n<=2{(M,target) := c_venter_adder(cont,cin,target,d); if __arithmetic=2{cq_release(M);} return target;}
     m := floor((n-1)/2) coerce !ℕ;
     d1 := d as !uint[m] as !ℕ; d2 := (d div (2^m)) as !uint[n sub m] as !ℕ;
     (target1:𝔹^m)~(target2:𝔹^(n sub m)) := target;
@@ -323,13 +347,14 @@ def c_QC_adder[n:!ℕ](const cont:𝔹,const cin:𝔹,target:𝔹^n,d:!ℕ){
     (M,target1) := c_venter_adder(cont,cin,target1~(0,),d1);
     (target1:𝔹^(floor((n-1)/2) coerce !ℕ))~(cinn:𝔹^1) := target1; (cinn,) := cinn;
     (target1,target2) := c_dirty_adder(cont,cinn,target1,target2,d2);
-    cinn := H(cinn); M ~= [measure(cinn)];
+    cinn := H(cinn); if __arithmetic≠2{M ~= [measure(cinn)];}else{M ~= [cinn];}
     for j in [0..m){target1[j] := X(target1[j]);if M[j]{target2[j] := Z(target2[j]);}}
     target1 := target1 coerce 𝔹^m;
     target2 := target2 coerce 𝔹^(n sub m);
     (target2:𝔹^m)~(target3:𝔹^(n sub m sub m)) := target2;
     target2 := c_carry_xor(target2,cont,cin,target1,d);
     for j in [0..m){if M[j]{target2[j] := Z(target2[j]);}}
+    if __arithmetic=2{cq_release(M);}
     target2 := c_carry_xor(target2,cont,cin,target1,d);
     for j in [0..m){target1[j] := X(target1[j]);}
     target2 := target2~target3;
@@ -369,11 +394,11 @@ def cq_venter_zero[n:!ℕ](target:𝔹^n,d:!ℕ){
     for j in [1..n sub 2){
         anc0 := cq_bit_inverted_and(d[j],anc1,target[j]);
         target[j] := CNOT(anc1,target[j]); if d[j]{anc0 := X(anc0);}
-        anc1 := H(anc1); M ~= [measure(anc1)]; anc1 := anc0;
+        anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} anc1 := anc0;
     }
     target[n sub 1] := bit_inverted_contr(d[n sub 2],anc1,target[n sub 2],target[n sub 1]);
     target[n sub 2] := CNOT(anc1,target[n sub 2]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := X(target[n sub 1]);}
     return (M,target);
 }
 
@@ -401,12 +426,12 @@ def cq_c_venter_zero[n:!ℕ](const cont:𝔹,target:𝔹^n,d:!ℕ){
         if d[j]{anc0 := cq_ZZ_and(cont,anc1,target[j]);anc0 := CNOT(cont,anc0);}
         else{anc0 := cq_mbu_and_zero(anc1,target[j]);}
         target[j] := CNOT(anc1,target[j]);
-        anc1 := H(anc1); M ~= [measure(anc1)]; anc1 := anc0;
+        anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} anc1 := anc0;
     }
     if d[n sub 2]{target[n sub 1] :=ZZ_contr(cont,anc1,target[n sub 2],target[n sub 1]);}
     else{target[n sub 1] := cq_toffoli(anc1,target[n sub 2],target[n sub 1]);}
     target[n sub 2] := CNOT(anc1,target[n sub 2]);
-    anc1 := H(anc1); M ~= [measure(anc1)]; if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
+    anc1 := H(anc1); if __arithmetic≠2{M ~= [measure(anc1)];}else{M ~= [anc1];} if d[n sub 2]{target[n sub 1] := CNOT(cont,target[n sub 1]);}
     return (M,target);
 }
 
@@ -447,7 +472,7 @@ def cq_adder_zero[n:!ℕ](target:𝔹^n,d:!ℕ){
         high := cq_adder_zero[n sub 1](high,d div 2);return (low,)~high;
     }
 
-    if n<=2{(M,target) := cq_venter_zero(target,d); return target;}
+    if n<=2{(M,target) := cq_venter_zero(target,d); if __arithmetic=2{cq_release(M);} return target;}
     m := floor((n-1)/2) coerce !ℕ;
     d1 := d as !uint[m] as !ℕ; d2 := (d div (2^m)) as !uint[n sub m] as !ℕ;
     (target1:𝔹^m)~(target2:𝔹^(n sub m)) := target;
@@ -456,13 +481,14 @@ def cq_adder_zero[n:!ℕ](target:𝔹^n,d:!ℕ){
     (M,target1) := cq_venter_zero(target1~(0,),d1);
     (target1:𝔹^(floor((n-1)/2) coerce !ℕ))~(cinn:𝔹^1) := target1; (cinn,) := cinn;
     (target1,target2) := dirty_adder(cinn,target1,target2,d2);
-    cinn := H(cinn); M ~= [measure(cinn)];
+    cinn := H(cinn); if __arithmetic≠2{M ~= [measure(cinn)];}else{M ~= [cinn];}
     for j in [0..m){target1[j] := X(target1[j]);if M[j]{target2[j] := Z(target2[j]);}}
     target1 := target1 coerce 𝔹^m;
     target2 := target2 coerce 𝔹^(n sub m);
     (target2:𝔹^m)~(target3:𝔹^(n sub m sub m)) := target2;
     target2 := cq_carry_xor_zero(target2,target1,d);
     for j in [0..m){if M[j]{target2[j] := Z(target2[j]);}}
+    if __arithmetic=2{cq_release(M);}
     target2 := cq_carry_xor_zero(target2,target1,d);
     for j in [0..m){target1[j] := X(target1[j]);}
     target2 := target2~target3;
@@ -478,7 +504,7 @@ def cq_c_adder_zero[n:!ℕ](const cont:𝔹,target:𝔹^n,d:!ℕ){
         high := cq_c_adder_zero[n sub 1](cont,high,d div 2);return (low,)~high;
     }
 
-    if n<=2{(M,target) := cq_c_venter_zero(cont,target,d); return target;}
+    if n<=2{(M,target) := cq_c_venter_zero(cont,target,d); if __arithmetic=2{cq_release(M);} return target;}
     m := floor((n-1)/2) coerce !ℕ;
     d1 := d as !uint[m] as !ℕ; d2 := (d div (2^m)) as !uint[n sub m] as !ℕ;
     (target1:𝔹^m)~(target2:𝔹^(n sub m)) := target;
@@ -487,13 +513,14 @@ def cq_c_adder_zero[n:!ℕ](const cont:𝔹,target:𝔹^n,d:!ℕ){
     (M,target1) := cq_c_venter_zero(cont,target1~(0,),d1);
     (target1:𝔹^(floor((n-1)/2) coerce !ℕ))~(cinn:𝔹^1) := target1; (cinn,) := cinn;
     (target1,target2) := c_dirty_adder(cont,cinn,target1,target2,d2);
-    cinn := H(cinn); M ~= [measure(cinn)];
+    cinn := H(cinn); if __arithmetic≠2{M ~= [measure(cinn)];}else{M ~= [cinn];}
     for j in [0..m){target1[j] := X(target1[j]);if M[j]{target2[j] := Z(target2[j]);}}
     target1 := target1 coerce 𝔹^m;
     target2 := target2 coerce 𝔹^(n sub m);
     (target2:𝔹^m)~(target3:𝔹^(n sub m sub m)) := target2;
     target2 := cq_c_carry_xor_zero(target2,cont,target1,d);
     for j in [0..m){if M[j]{target2[j] := Z(target2[j]);}}
+    if __arithmetic=2{cq_release(M);}
     target2 := cq_c_carry_xor_zero(target2,cont,target1,d);
     for j in [0..m){target1[j] := X(target1[j]);}
     target2 := target2~target3;
@@ -576,7 +603,11 @@ def mc_QC_add_modp[p:!ℕ][n:!ℕ,k:!ℕ](const controls:𝔹^k,target:𝔹^n,a:
     if k=1{return c_QC_add_modp[p][n](controls[0],target,a);}
     enable := cq_mbu_and_zero(controls[0],controls[1]);
     target := mc_QC_add_modp[p][n,k sub 1]((enable,)~controls[2..k],target,a);
-    if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    if __arithmetic≠2{
+        if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    }else{
+        forget(enable=controls[0]&&controls[1]);
+    }
     return target;
 }
 def mc_QC_sub_modp[p:!ℕ][n:!ℕ,k:!ℕ](const controls:𝔹^k,target:𝔹^n,a:!ℕ){
@@ -585,6 +616,10 @@ def mc_QC_sub_modp[p:!ℕ][n:!ℕ,k:!ℕ](const controls:𝔹^k,target:𝔹^n,a:
     if k=1{return c_QC_sub_modp[p][n](controls[0],target,a);}
     enable := cq_mbu_and_zero(controls[0],controls[1]);
     target := mc_QC_sub_modp[p][n,k sub 1]((enable,)~controls[2..k],target,a);
-    if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    if __arithmetic≠2{
+        if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    }else{
+        forget(enable=controls[0]&&controls[1]);
+    }
     return target;
 }

@@ -1,0 +1,12 @@
+// args: --arithmetic-mbu --arithmetic-default --run
+
+// (the last selection applies)
+def main(){
+	assert(__arithmetic = 0);
+	x := __arithmetic;
+	if __arithmetic = 0 && x = 0 { // (not decided by the parser, but the constant is replaced by its value)
+		x += 1;
+	}
+	if __arithmetic = 0 { y := x; }
+	return y; // (defined by the selected branch)
+}

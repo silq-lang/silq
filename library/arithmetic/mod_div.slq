@@ -413,11 +413,19 @@ def c_binary_modular_map[inverse:!𝔹][p:!ℕ][n:!ℕ](const ctrl:𝔹,state:�
     (selected,target) := binary_modular_map[inverse][p][n]((selected,target));
     selected[0] := X(selected[0]); source[0] := X(source[0]);
     prod := 0:𝔹; (prod,selected[0]) := (selected[0],prod);
-    if measure(H(prod)){if ctrl{source[0] := Z(source[0]);}}
+    if __arithmetic≠2{
+        if measure(H(prod)){if ctrl{source[0] := Z(source[0]);}}
+    }else{
+        forget(prod=ctrl&&source[0]);
+    }
     source[0] := X(source[0]);
     for j in [1..n){
         prod := 0:𝔹; (prod,selected[j]) := (selected[j],prod);
-        if measure(H(prod)){if ctrl{source[j] := Z(source[j]);}}
+        if __arithmetic≠2{
+            if measure(H(prod)){if ctrl{source[j] := Z(source[j]);}}
+        }else{
+            forget(prod=ctrl&&source[j]);
+        }
     }
     forget(selected=0:uint[n]);
     return (source,target);

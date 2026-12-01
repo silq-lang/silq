@@ -1,0 +1,53 @@
+// args: --arithmetic-mbu --run
+
+// The built-in constant `__arithmetic` is the arithmetic that was selected on the command line.
+// A conditional on it is decided by the parser: the selected branch replaces it, the other one is not analyzed.
+
+if __arithmetic = 0 {
+	def selected() ⇒ 0;
+} else if __arithmetic = 1 {
+	def selected() ⇒ 1;
+} else {
+	def selected() ⇒ 2;
+}
+if __arithmetic > 2 {
+	import doesNotExist;
+	def unused() ⇒ notDefined(1);
+}
+if __arithmetic ≥ 0 && !(__arithmetic > 2) {
+	def always() ⇒ 1;
+}
+
+def record(x:𝔹){
+	x := H(x);
+	if __arithmetic ≠ 2 { // (the branches define `m` with different types)
+		m := measure(x);
+	} else {
+		m := x;
+	}
+	return m;
+}
+
+def choose(x:𝔹){
+	if __arithmetic = 0 { return x; }
+	else if __arithmetic = 1 { return X(x); }
+	else { return X(X(x)); }
+}
+
+def main(){
+	assert(__arithmetic = 1);
+	assert(selected() = __arithmetic);
+	assert(always() = 1);
+	k := if __arithmetic = 1 || __arithmetic = 2 then 1 else 0;
+	assert(k = 1);
+	n := 0;
+	for i in 0..3 {
+		if !(__arithmetic ≥ 1) { n += 1; } else { n += 2; }
+		if __arithmetic = 7 { n += notDefined(i); }
+	}
+	assert(n = 6);
+	if __arithmetic ≥ 0 { v := 5; } // (the selected branch is part of the enclosing block)
+	assert(v = 5);
+	assert(measure(choose(0:𝔹)) = 1);
+	return (measure(record(0:𝔹)) ≤ 1, __arithmetic + 1);
+}

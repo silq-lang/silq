@@ -193,7 +193,11 @@ def c_mult_modp_into[p:!ℕ][n:!ℕ](const ctrl:𝔹,x:𝔹^n,y:𝔹^n,result:�
     for j in [0..n){
         prod := mbu_AND_zero(ctrl,z[j]);
         result[j] := CNOT(prod,result[j]);
-        if measure(H(prod)){if ctrl{z[j] := Z(z[j]);}}
+        if __arithmetic≠2{
+            if measure(H(prod)){if ctrl{z[j] := Z(z[j]);}}
+        }else{
+            forget(prod=ctrl&&z[j]);
+        }
     }
     for j in [0..n){z := half_modp[p][n](z);}
     (x,y,z) := mult_modp_into[p][n](x,y,z);
@@ -276,8 +280,12 @@ def increment_zero_tail[n:!ℕ](const cin:𝔹,b:𝔹^n){
     carry := AND(cin,b0,0:𝔹);
     b0 := CNOT(cin,b0);
     bt := increment_zero_tail[n sub 1](carry,bt);
-    carry := H(carry); outcome := measure(carry);
-    if outcome && cin{b0 := X(b0); b0 := Z(b0); b0 := X(b0);}
+    if __arithmetic≠2{
+        carry := H(carry); outcome := measure(carry);
+        if outcome && cin{b0 := X(b0); b0 := Z(b0); b0 := X(b0);}
+    }else{
+        forget(carry=cin&&!b0);
+    }
     return ((b0,)~bt) coerce 𝔹^n;
 }
 

@@ -1,0 +1,57 @@
+// args: --run
+
+// The built-in arithmetic operators, lowered to the selected implementations (checked by `--check`).
+
+n := 8;
+p := 2^13 sub 1;
+Field := ℤmod[p];
+Group := ℤstar[p];
+
+def addConstant(x:uint[n]){ x += 77; return x; }
+def addRegister(x:uint[n],const y:uint[n]){ x += y; return x; }
+def subConstant(x:int[n]){ x -= 5; return x; }
+def subRegister(x:int[n],const y:int[n]){ x -= y; return x; }
+def reverseSub(const x:uint[n])⇒200-x;
+def negate(const x:int[n])⇒-x;
+def controlledAdd(const c:𝔹,x:uint[n],const y:uint[n]){ if c { x += y; } return x; }
+
+def modAddConstant(x:Field){ x += 1234; return x; }
+def modAddRegister(x:Field,const y:Field){ x += y; return x; }
+def modSubRegister(x:Field,const y:Field){ x -= y; return x; }
+def modNegate(const x:Field)⇒-x;
+def modMulConstant(const x:Field)⇒x·4321;
+def modMulRegister(const x:Field,const y:Field)⇒x·y;
+def modMulAssign(x:Field,const y:Group){ x *= y; return x; }
+def modMulAssignConstant(x:Field){ x *= 3 coerce !Group; return x; }
+def modDiv(const x:Field,const y:Group)⇒x/y;
+def modDivConstant(const x:Field)⇒x/(5 coerce !Group);
+def modInverse(const y:Group)⇒1/y;
+def modDivAssign(x:Field,const y:Group){ x /= y; return x; }
+def modDivAssignConstant(x:Field){ x /= 3 coerce !Group; return x; }
+def controlledModAdd(const c:𝔹,x:Field,const y:Field){ if c { x += y; } return x; }
+
+def main(){
+	assert(measure(addConstant(200:uint[n])) = 21);
+	assert(measure(addRegister(200:uint[n],100:uint[n])) = 44);
+	assert(measure(subConstant(3:int[n])) = -2);
+	assert(measure(subRegister(3:int[n],-4:int[n])) = 7);
+	assert(measure(reverseSub(1:uint[n])) = 199);
+	assert(measure(negate(5:int[n])) = -5);
+	assert(measure(controlledAdd(1:𝔹,1:uint[n],2:uint[n])) = 3);
+	a := 8000:Field, b := 4000:Field, u := 77 coerce Group;
+	assert(measure(modAddConstant(dup(a))) = (8000+1234)%p);
+	assert(measure(modAddRegister(dup(a),b)) = (8000+4000)%p);
+	assert(measure(modSubRegister(dup(b),a)) = (4000+p sub 8000)%p);
+	assert(measure(modNegate(a)) = p sub 8000);
+	assert(measure(modMulConstant(a)) = 8000·4321%p);
+	assert(measure(modMulRegister(a,b)) = 8000·4000%p);
+	assert(measure(modMulAssign(dup(a),u)) = 8000·77%p);
+	assert(measure(modMulAssignConstant(dup(a))) = 8000·3%p);
+	assert(measure(modDiv(a,u)) = 8000·pow_mod(77,-1,p)%p);
+	assert(measure(modDivConstant(a)) = 8000·pow_mod(5,-1,p)%p);
+	assert(measure(modInverse(u)) = pow_mod(77,-1,p));
+	assert(measure(modDivAssign(dup(a),u)) = 8000·pow_mod(77,-1,p)%p);
+	assert(measure(modDivAssignConstant(dup(a))) = 8000·pow_mod(3,-1,p)%p);
+	assert(measure(controlledModAdd(0:𝔹,dup(a),b)) = 8000);
+	measure(a,b,u);
+}

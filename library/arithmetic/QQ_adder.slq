@@ -1,5 +1,14 @@
 import arithmetic.CQ_adder;
 
+// The circuits of this library uncompute temporary values by measurement: the qubit is measured in the X basis,
+// and a phase correction is applied if the outcome is 1 (measurement-based uncomputation).
+// With `--arithmetic-no-mbu` (`__arithmetic=2`), each such step is replaced by
+// - automatic uncomputation, where the value is a lifted expression of values that are still available,
+//   e.g., `forget(prod=a&&b)` for a temporary AND, or
+// - manual uncomputation otherwise: the qubit is kept in the X basis, the phase correction is controlled
+//   on it, which returns it to `H(0)`, and it is uncomputed by `H(0:𝔹) := x`.
+// (A conditional on `__arithmetic` is decided by the parser: only the selected branch is analyzed.)
+
 // Map: |a,b,p> -> |a,b,p xor ab>.
 def AND(const a:𝔹, const b:𝔹, prod:𝔹) qfree{return toffoli(a,b,prod);}
 
@@ -20,16 +29,25 @@ def mbu_AND_zero(const a:𝔹, const b:𝔹) mfree:𝔹{
 def mbu_toffoli(const a:𝔹, const b:𝔹, target:𝔹){
     prod := mbu_AND_zero(a,b);
     target := CNOT(prod,target);
-    if measure(H(prod)) && a && b{phase(π);}
+    if __arithmetic≠2{
+        if measure(H(prod)) && a && b{phase(π);}
+    }else{
+        forget(prod=a&&b);
+    }
     return target;
 }
 
 // Map: |a,b,ab> -> |a,b> by measurement-based uncomputation.
+// (`--arithmetic-no-mbu`: by automatic uncomputation.)
 def AND_uncomp(a:𝔹, b:𝔹, prod:𝔹){
-    prod := H(prod);
-    p := measure(prod);
-    if p && a{
-        b := Z(b);
+    if __arithmetic≠2{
+        prod := H(prod);
+        p := measure(prod);
+        if p && a{
+            b := Z(b);
+        }
+    }else{
+        forget(prod=a&&b);
     }
     return (a,b);
 }
@@ -164,8 +182,13 @@ def swap_registers[n:!ℕ](const control:𝔹,a:𝔹^n,b:𝔹^n) qfree{
 
 // Map: |c,a,b,c*carry(a+b)> -> |c,a,b> by measurement.
 // Fixed-T schedule: the carry network runs every time; only the phase is guarded.
+// (`--arithmetic-no-mbu`: manual uncomputation, the phase is controlled on the flag in the X basis.)
 def erase_carry[n:!ℕ](const ctrl:𝔹,a:𝔹^n,b:𝔹^n,flag:𝔹){
-    outcome := measure(H(flag));
+    if __arithmetic≠2{
+        outcome := measure(H(flag));
+    }else{
+        outcome := H(flag);
+    }
     c := 0:uint[n+1] as 𝔹^(n+1);
     for j in [0..n){
         (a[j],b[j],prod) := add_unit(c[j],a[j],b[j]);
@@ -180,6 +203,7 @@ def erase_carry[n:!ℕ](const ctrl:𝔹,a:𝔹^n,b:𝔹^n,flag:𝔹){
         a[j] := CNOT(c[j],a[j]);b[j] := CNOT(c[j],b[j]);
     }
     forget(c=0:uint[n+1]);
+    if __arithmetic=2{H(0:𝔹) := outcome;}
     return (a,b);
 }
 
@@ -367,18 +391,36 @@ def phase_sum_ge_compact[p:!ℕ][n:!ℕ](const ctrl:𝔹,a:𝔹^n,b:𝔹^n){
     for back in [0..n){
         j := n sub back sub 1;
         anc := 0:𝔹;(anc,r[j+1]) := (r[j+1],anc);
-        anc := H(anc); m := measure(anc);
-        if m{
-            r[j] := Z(r[j]);
-            if b[j]{r[j] := Z(r[j]);}
+        if __arithmetic≠2{
+            anc := H(anc); m := measure(anc);
+            if m{
+                r[j] := Z(r[j]);
+                if b[j]{r[j] := Z(r[j]);}
+                if j>0{
+                    b[j sub 1] := CNOT(r[j sub 1],b[j sub 1]);
+                    t := dup(b[j]);
+                    (a[j sub 1],b[j sub 1]) := carry_save_phase[d[j sub 1]](t,a[j sub 1],b[j sub 1]);
+                    forget(t=b[j]);
+                    if d[j sub 1]{b[j] := Z(b[j]);}
+                    b[j sub 1] := CNOT(r[j sub 1],b[j sub 1]);
+                }
+            }
+        }else{
+            // Manual uncomputation: the same phases, controlled on the carry in the X basis.
+            anc := H(anc);
+            if anc{
+                r[j] := Z(r[j]);
+                if b[j]{r[j] := Z(r[j]);}
+            }
             if j>0{
                 b[j sub 1] := CNOT(r[j sub 1],b[j sub 1]);
-                t := dup(b[j]);
+                t := anc&&b[j];
                 (a[j sub 1],b[j sub 1]) := carry_save_phase[d[j sub 1]](t,a[j sub 1],b[j sub 1]);
-                forget(t=b[j]);
-                if d[j sub 1]{b[j] := Z(b[j]);}
+                forget(t=anc&&b[j]);
+                if d[j sub 1]{if anc{b[j] := Z(b[j]);}}
                 b[j sub 1] := CNOT(r[j sub 1],b[j sub 1]);
             }
+            H(0:𝔹) := anc;
         }
         b[j] := CNOT(r[j],b[j]);
     }
@@ -461,9 +503,19 @@ def phase_sum_ge[p:!ℕ][n:!ℕ](const ctrl:𝔹,a:𝔹^n,b:𝔹^n){
 }
 
 // Map: Erases a saved modular comparison flag by measurement.
+// (`--arithmetic-no-mbu`: manual uncomputation, the phase is controlled on the flag in the X basis.)
 def erase_sum_ge[p:!ℕ][n:!ℕ](const ctrl:𝔹,a:𝔹^n,b:𝔹^n,flag:𝔹){
-    flag := H(flag); outcome := measure(flag);
-    return phase_sum_ge_if[p][n](outcome,ctrl,a,b);
+    if __arithmetic≠2{
+        flag := H(flag); outcome := measure(flag);
+        return phase_sum_ge_if[p][n](outcome,ctrl,a,b);
+    }else{
+        flag := H(flag);
+        enable := flag&&ctrl;
+        (a,b) := phase_sum_ge_if[p][n](1:!𝔹,enable,a,b);
+        forget(enable=flag&&ctrl);
+        H(0:𝔹) := flag;
+        return (a,b);
+    }
 }
 
 // Controlled direct borrow path; the source is never padded.
@@ -487,7 +539,11 @@ def mc_QQ_add_modp[p:!ℕ][n:!ℕ,k:!ℕ](const controls:𝔹^k,x:𝔹^n,y:𝔹^
     if k=1{return c_QQ_add_modp[p][n](controls[0],x,y);}
     enable := mbu_AND_zero(controls[0],controls[1]);
     (x,y) := mc_QQ_add_modp[p][n,k sub 1]((enable,)~controls[2..k],x,y);
-    if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    if __arithmetic≠2{
+        if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    }else{
+        forget(enable=controls[0]&&controls[1]);
+    }
     return (x,y);
 }
 
@@ -497,7 +553,11 @@ def mc_QQ_sub_modp[p:!ℕ][n:!ℕ,k:!ℕ](const controls:𝔹^k,x:𝔹^n,y:𝔹^
     if k=1{return c_QQ_sub_modp[p][n](controls[0],x,y);}
     enable := mbu_AND_zero(controls[0],controls[1]);
     (x,y) := mc_QQ_sub_modp[p][n,k sub 1]((enable,)~controls[2..k],x,y);
-    if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    if __arithmetic≠2{
+        if measure(H(enable)) && controls[0] && controls[1]{phase(π);}
+    }else{
+        forget(enable=controls[0]&&controls[1]);
+    }
     return (x,y);
 }
 
