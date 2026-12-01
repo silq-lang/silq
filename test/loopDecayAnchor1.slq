@@ -1,0 +1,68 @@
+// args: --run
+
+def afterRepeat(a:𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	repeat 2 { n+=1; }
+	h:=λ(q:!𝔹)⇒q;
+	y:=measure(H(x));
+	return (n,h(y));
+}
+def afterFor(a:𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	for i in 0..2 { n+=i; }
+	h:=λ(q:!𝔹)⇒q;
+	return (n,h(measure(H(x))));
+}
+def afterWhile(a:𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	while n<4 { n+=1; }
+	h:=λ(q:!𝔹)⇒q;
+	return (n,h(measure(H(x))));
+}
+def afterDoWhile(a:𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	c:=0;
+	do { c+=1; n+=1; } while c<2;
+	h:=λ(q:!𝔹)⇒q;
+	return (n,h(measure(H(x))));
+}
+def closureInOtherBranch(a:𝔹,const d:!𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	if d {
+		repeat 2 { n+=1; }
+	} else {
+		g:=λ(){ n+=1; return (n,q); }; (n,q):=g();
+	}
+	return (n,measure(H(x)));
+}
+def closureInDoWhile(a:𝔹,const d:!𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	if d {
+		repeat 2 { n+=1; }
+	} else {
+		c:=0;
+		do {
+			c+=1;
+			g:=λ(){ n+=1; return (n,q); }; (n,q):=g();
+		} while c<2;
+		for j in 0..2 { }
+	}
+	return (n,measure(H(x)));
+}
+def main(){
+	r:=(afterRepeat(1:𝔹),afterFor(0:𝔹),afterWhile(1:𝔹),afterDoWhile(0:𝔹),closureInOtherBranch(1:𝔹,true),closureInOtherBranch(0:𝔹,false),closureInDoWhile(1:𝔹,true),closureInDoWhile(0:𝔹,false));
+	assert(r==((4,1),(3,0),(4,1),(4,0),(4,1),(3,0),(4,1),(4,0)));
+	return r;
+}

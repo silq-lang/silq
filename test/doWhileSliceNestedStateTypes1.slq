@@ -1,0 +1,44 @@
+// args: --run
+
+def f(a:𝔹,const d:!𝔹){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	c1:=0;
+	do {
+		c1+=1;
+		if d {
+			forget(z); z:=vector(t[0],0:𝔹);
+			t=[t[0]+1,3,4];
+		}
+	} while c1<2;
+	repeat 2 {
+		if d {
+			u:=dup(z); forget(u);
+			t[1]=5;
+		}
+		forget(q); q:=vector(t[0],dup(x));
+	}
+	c7:=0;
+	do {
+		c7+=1;
+	} while c7<2 {
+		c9:=0;
+		do {
+			c9+=1;
+			t=[c9+2,1];
+		} while c9<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			forget(q); q:=vector(t[0],dup(x));
+		}
+	}
+	return (t[0],measure(H(x)),measure(z) as !𝔹[]);
+}
+def main(){
+	r:=f(1:𝔹,false);
+	s:=f(0:𝔹,true);
+	assert(r[0]==4&&r[1]&&r[2]==[0,0,0]);
+	assert(s[0]==4&&!s[1]&&s[2]==[0,0,0]);
+	return (r,s);
+}
