@@ -1,0 +1,7 @@
+// A `qfree` function is not `cfree`, and a `cfree` function obeys every
+// restriction of a `qfree` one.
+def half(x: !uint[4]) qfree => x div 2;
+def apply(f: !uint[4] !→cfree !uint[4], x: !uint[4]) => f(x);
+def useHalf() => apply(half, 3: !uint[4]); /// error
+
+def measuring(x: 𝔹) cfree => measure(x); /// error
