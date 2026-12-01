@@ -7,10 +7,10 @@
 //   automatic uncomputation where possible and by manual uncomputation otherwise
 // A conditional on it is decided by the parser: only the selected branch is analyzed, also at the top level.
 if __arithmetic ≠ 0 {
-	import arithmetic.QQ_adder;
-	import arithmetic.CQ_adder;
-	import arithmetic.QQ_mult;
-	import arithmetic.mod_div;
+	import __internal.arithmetic.QQ_adder;
+	import __internal.arithmetic.CQ_adder;
+	import __internal.arithmetic.QQ_mult;
+	import __internal.arithmetic.mod_div;
 }
 
 // helpers

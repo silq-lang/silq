@@ -1,5 +1,5 @@
-import arithmetic.QQ_adder;
-import arithmetic.CQ_adder;
+import __internal.arithmetic.QQ_adder;
+import __internal.arithmetic.CQ_adder;
 
 // Map: |xw,y,z> -> |xw,y,MAC_w(xw,y,z)> for one Montgomery window.
 def modmult_addsub_block[n:!ℕ,w:!ℕ](xw:𝔹^w,y:𝔹^n,z:𝔹^n){

@@ -1,6 +1,6 @@
-import arithmetic.QQ_mult;
-import arithmetic.QQ_adder;
-import arithmetic.CQ_adder;
+import __internal.arithmetic.QQ_mult;
+import __internal.arithmetic.QQ_adder;
+import __internal.arithmetic.CQ_adder;
 
 // Map: |c,x> -> |c,-x mod p> if c=1, otherwise unchanged.
 def c_neg_modp[p:!ℕ][n:!ℕ](const ctrl:𝔹,x:𝔹^n){

@@ -1,4 +1,4 @@
-import arithmetic.CQ_adder;
+import __internal.arithmetic.CQ_adder;
 
 // The circuits of this library uncompute temporary values by measurement: the qubit is measured in the X basis,
 // and a phase correction is applied if the outcome is 1 (measurement-based uncomputation).

@@ -2,8 +2,8 @@
 
 // Circuits of the arithmetic library in the simulator: values, and clean uncomputation in superposition.
 // (`--arithmetic-no-mbu` replaces their measurement-based uncomputation by automatic or manual uncomputation.)
-import arithmetic.QQ_adder;
-import arithmetic.QQ_mult;
+import __internal.arithmetic.QQ_adder;
+import __internal.arithmetic.QQ_mult;
 
 def superposition[n:!ℕ](){
 	x := vector(n,0:𝔹);
