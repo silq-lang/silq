@@ -1,0 +1,40 @@
+// args: --run
+
+def returned(a:𝔹,const b:𝔹,j:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=a; assert(false); } }
+	return (a,w);
+}
+def mergedAfter(a:𝔹,const b:𝔹,j:!𝔹){
+	if b { if j { x:=a; assert(false); } y:=dup(a); } else { y:=dup(a); }
+	z:=dup(y); forget(z);
+	return a;
+}
+def classicalControl(a:𝔹,j:!𝔹){
+	v0:=dup(a);
+	if j { x:=a; assert(false); }
+	z:=dup(v0); forget(z);
+	return a;
+}
+def classicalInside(a:𝔹,k:!𝔹,j:!𝔹){
+	v0:=dup(a);
+	if k { if j { if v0 { x:=a; assert(false); } } }
+	return a;
+}
+def otherDependency(a:𝔹,k:!𝔹,j:!𝔹){
+	v0:=dup(a);
+	e:=dup(v0);
+	if k { if v0 { if j { x:=e; assert(false); } } }
+	return (a,e);
+}
+def returnInBranch(a:𝔹,const b:𝔹,k:!𝔹){
+	if b { y:=dup(a); if k { return a; } z:=dup(y); forget(z); }
+	return a;
+}
+def main(){
+	c:=1:𝔹;
+	r:=(measure(returned(1:𝔹,c,false)),measure(mergedAfter(0:𝔹,c,false)),measure(classicalControl(1:𝔹,false)),measure(classicalInside(1:𝔹,true,false)),measure(otherDependency(1:𝔹,true,false)),measure(otherDependency(0:𝔹,false,true)),measure(returnInBranch(1:𝔹,c,false)));
+	forget(c);
+	assert(r==((1,1),0,1,1,(1,1),(0,0),1));
+	return r;
+}
