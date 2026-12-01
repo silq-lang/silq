@@ -1,0 +1,25 @@
+// args: --run
+
+def copied(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); y:=dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(y);
+	return s+v.length;
+}
+def chained(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); y:=dup(x); z:=dup(y); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(z);
+	return s+v.length;
+}
+def tupled(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); y:=(dup(x),1:!ℕ); w:=measure(x); s+=w.length; j+=1; } while j<3;
+	v:=measure(y);
+	return s+v[0].length+v[1];
+}
+def main(){
+	r:=(copied(1),chained(2),tupled(1));
+	assert(r==(5,8,10));
+	return r;
+}
