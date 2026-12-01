@@ -1,0 +1,71 @@
+// args: --arithmetic-mbu --run
+
+// Circuits of the arithmetic library in the simulator: values, and clean uncomputation in superposition.
+// (`--arithmetic-no-mbu` replaces their measurement-based uncomputation by automatic or manual uncomputation.)
+import arithmetic.QQ_adder;
+import arithmetic.QQ_mult;
+
+def superposition[n:!ℕ](){
+	x := vector(n,0:𝔹);
+	for i in 0..n { x[i] := H(x[i]); }
+	return x;
+}
+def isZero[n:!ℕ](x:𝔹^n){ // (after undoing the superposition)
+	for i in 0..n { x[i] := H(x[i]); }
+	return measure(x as uint[n]) = 0;
+}
+def bits[n:!ℕ](v:!ℕ)⇒v as uint[n] as 𝔹^n;
+def value[n:!ℕ](x:𝔹^n)⇒measure(x as uint[n]) as !ℕ;
+def values[n:!ℕ](x:𝔹^n,y:𝔹^n)⇒(value(x),value(y));
+
+def main(){
+	m := 2;
+	for a in 0..2^m {
+		for b in 0..2^m {
+			(x,y) := adder_nocarry[m](0:𝔹,bits[m](a),bits[m](b));
+			assert(values(x,y) = (a,(a+b)%2^m));
+			(x,y) := c_sub_nocarry[m](1:𝔹,bits[m](a),bits[m](b));
+			assert(values(x,y) = (a,(2^m+b sub a)%2^m));
+			(x,y,z) := QQ_carry[m](bits[m](a),bits[m](b),0:𝔹);
+			assert(values(x,y) = (a,b));
+			assert(measure(z) = (a+b ≥ 2^m));
+		}
+	}
+	n := 3;
+	p := 5;
+	for a in 0..p {
+		for b in 0..p {
+			(x,y) := QQ_add_modp[p][n](bits[n](a),bits[n](b));
+			assert(values(x,y) = (a,(a+b)%p));
+			(x,y) := QQ_sub_modp[p][n](bits[n](a),bits[n](b));
+			assert(values(x,y) = (a,(p+b sub a)%p));
+			(x,y) := c_QQ_add_modp[p][n](1:𝔹,bits[n](a),bits[n](b));
+			assert(values(x,y) = (a,(a+b)%p));
+			(x,y) := c_QQ_sub_modp[p][n](0:𝔹,bits[n](a),bits[n](b));
+			assert(values(x,y) = (a,b));
+		}
+		assert(value(double_modp[p][n](bits[n](a))) = 2·a%p);
+		assert(value(half_modp[p][n](bits[n](a))) = 3·a%p);
+	}
+	(x,y,r) := mult_modp_clean[p][n](bits[n](3),bits[n](4)); // 3·4·2^(-3) mod 5
+	assert(values(x,y) = (3,4));
+	assert(value(r) = 3·4·pow_mod(2^n,-1,p)%p);
+
+	// the circuits leave no garbage and no phases behind
+	c := H(0:𝔹);
+	(x,y) := (superposition[n](),superposition[n]());
+	(x,y) := c_adder_nocarry[n](c,x,y);
+	(x,y) := c_sub_nocarry[n](c,x,y);
+	(x,y) := adder_nocarry[n](c,x,y);
+	(x,y) := subst_nocarry[n](c,x,y);
+	(x,y,z) := QQ_carry[n](x,y,0:𝔹);
+	(x,y,z) := c_QQ_carry[n](c,x,y,z);
+	(x,y,z) := c_QQ_carry[n](c,x,y,z);
+	(x,y,z) := QQ_carry[n](x,y,z);
+	assert(measure(z) = 0);
+	(x,y,f) := c_QQ_carry[n](c,x,y,0:𝔹);
+	(x,y) := erase_carry[n](c,x,y,f);
+	assert(isZero(x));
+	assert(isZero(y));
+	assert(measure(H(c)) = 0);
+}

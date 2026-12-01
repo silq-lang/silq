@@ -270,6 +270,18 @@ int main_(string[] args){
 			astopt.splitComponents = v;
 			return 0;
 		})
+		.add!("arithmetic-default")(() {
+			astopt.arithmetic = astopt.Arithmetic.default_;
+			return 0;
+		})
+		.add!("arithmetic-mbu")(() {
+			astopt.arithmetic = astopt.Arithmetic.mbu;
+			return 0;
+		})
+		.add!("arithmetic-no-mbu")(() {
+			astopt.arithmetic = astopt.Arithmetic.noMbu;
+			return 0;
+		})
 		.add!("check")((bool v) {
 			opt.check = v;
 			return 0;

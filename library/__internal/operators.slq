@@ -1,9 +1,17 @@
-import arithmetic.QQ_adder;
-import arithmetic.CQ_adder;
-import arithmetic.QQ_mult;
-import arithmetic.mod_div;
-
 // prototypes and implementations of Silq operators
+
+// The built-in constant `__arithmetic` selects the implementation of the arithmetic operators:
+// 0 (`--arithmetic-default`): the original circuits
+// 1 (`--arithmetic-mbu`): the circuits of the arithmetic library, with measurement-based uncomputation
+// 2 (`--arithmetic-no-mbu`): the same circuits, with the measurement-based uncomputation replaced by
+//   automatic uncomputation where possible and by manual uncomputation otherwise
+// A conditional on it is decided by the parser: only the selected branch is analyzed, also at the top level.
+if __arithmetic ≠ 0 {
+	import arithmetic.QQ_adder;
+	import arithmetic.CQ_adder;
+	import arithmetic.QQ_mult;
+	import arithmetic.mod_div;
+}
 
 // helpers
 def qassert(cond: B): unit {
@@ -115,6 +123,58 @@ def qint_not[n:!N](a: B^n) @[__operator] qfree: B^n {
 	return qint_ixorc(a, -1);
 }
 
+if __arithmetic = 0 { // --arithmetic-default
+def qint_iaddc[n:!N](a: B^n, const b: !Z) @[__operator] @noinline @nogarbage @[extern="silq_builtin.iaddc"] qfree: B^n {
+	def rec(a: B[], const c0: B) qfree: B[] {
+		m := a.length;
+		if m == 0 {
+			return a;
+		}
+		[a0] ~ a := a;
+		b0 := __bit_Z(b, n sub m);
+		a0 xorb= b0;
+		a := rec(a, if a0 then c0 else b0);
+		a0 xorb= c0;
+		return [a0] ~ a;
+	}
+	return rec(a, 0) coerce B^n;
+}
+
+def qint_iaddq[n:!N](a: B^n, const b: B^n) @[__operator] @noinline @nogarbage @[extern="silq_builtin.iaddq"] qfree: B^n {
+	def rec(a: B[], const b: B^n, const c0: B) qfree: B[] {
+		m := a.length;
+		if m == 0 {
+			return a;
+		}
+		[a0] ~  a := a;
+		b0 := b[n sub m];
+		a0 xorb= b0;
+		a := rec(a, b, if a0 then c0 else b0);
+		a0 xorb= c0;
+		return [a0] ~ a;
+	}
+	return rec(a, b, 0) coerce B^n;
+}
+
+def qint_maddc[n:!N](a: uint[n], const b: !N, const m: !N) @[__operator] @noinline @nogarbage @[extern="silq_builtin.maddc"] qfree: uint[n] {
+	a := ((a as B^n) ~ [0]) as uint[n+1];
+	a -= m-b;
+	(a: uint[n] as B^n) ~ [x] := a as B^(n+1);
+	if x { a += m; }
+	(a ≥ b) := x;
+	return a;
+}
+
+def qint_maddq[n:!N](a: uint[n], const b: uint[n], const m: !N) @[__operator] @noinline @nogarbage @[extern="silq_builtin.maddq"] qfree: uint[n] {
+	a := ((a as B^n) ~ [0]) as uint[n+1];
+	a += ((b as B^n) ~ [0]) as uint[n+1];
+	x := a >= m;
+	if x { a -= m; }
+	(a: uint[n] as B^n) ~ [0] := a as B^(n+1);
+	(a < b) := x;
+	return a;
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def qint_iaddc[n:!N](a: B^n, const b: !Z) @[__operator] @noinline @nogarbage qfree: B^n {
     return qint_maddc[n](a as uint[n],b%(2^n),2^n) as B^n;
 }
@@ -200,15 +260,35 @@ def qint_maddq[n:!N](a:uint[n],const b:uint[n],const m:!N) @[__operator] @noinli
     (a,source) := __circuit_qfree[B^n×B^n](impl)(a as B^n,dup(b) as B^n);
     forget(source=b as B^n);return a as uint[n];
 }
+}
+
 
 def qint_isubc[n:!N](a: B^n, const b: !Z) @[__operator] qfree: B^n {
 	qint_iaddc[n](a, b) := a;
 	return a;
 }
 
+if __arithmetic = 0 { // --arithmetic-default
+def qint_irsubc[n:!N](const a: !Z, b: B^n) @[__operator] @nogarbage qfree: B^n {
+	def rec(b: B[], const c0: B) qfree: B[] {
+		m := b.length;
+		if m == 0 {
+			return b;
+		}
+		[b0] ~ b := b;
+		a0 := __bit_Z(a, n sub m);
+		b0 xorb= a0;
+		b := rec(b, if b0 then !a0 else c0);
+		b0 xorb= c0;
+		return [b0] ~ b;
+	}
+	return rec(b, 0) coerce B^n;
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def qint_irsubc[n:!N](const a:!Z,b:B^n) @[__operator] @nogarbage qfree:B^n{
     for j in [0..n){b[j] := X(b[j]);}
     return qint_iaddc[n](b,a+1);
+}
 }
 
 def qint_isubq[n:!N](a: B^n, const b: B^n) qfree: B^n {
@@ -221,6 +301,12 @@ def qint_msubc[n:!N](a: uint[n], const b: !N, const m: !N) qfree: uint[n] {
 	return a;
 }
 
+if __arithmetic = 0 { // --arithmetic-default
+def qint_mneg[n:!N](a: uint[n], const m: !N) qfree: uint[n] {
+	a := qint_irsubc[n](m-1, a as B^n) as uint[n];
+	return qint_maddc(a, 1, m);
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def qint_mneg[n:!N](a:uint[n],const m:!N) qfree:uint[n]{
     if m<=2{return a;}
     k := uint_bits(m sub 1);d := n sub k;
@@ -238,11 +324,13 @@ def qint_mneg[n:!N](a:uint[n],const m:!N) qfree:uint[n]{
     }
     return __circuit_qfree[B^n](impl)(a as B^n) as uint[n];
 }
+}
 
 def qint_msubq[n:!N](a: uint[n], const b: uint[n], const m: !N) qfree: uint[n] {
 	qint_maddq[n](a, b, m) := a;
 	return a;
 }
+
 
 def qint_mulc[n:!N](a: B^n, b: !Z) lifted: B^n {
 	if n == 0 {
@@ -286,6 +374,31 @@ def qint_mulq[n:!N](const a: B^n, const b: B^n) @nogarbage qfree: B^n {
 	return [rlo] ~ r;
 }
 
+if __arithmetic = 0 { // --arithmetic-default
+def qint_mmulc[n:!N](const a: uint[n], const b: !N, const m: !N) qfree: uint[n] {
+	r := 0:uint[n];
+	for i in 0..n {
+		if a[i] {
+			r := qint_maddc(r, (b·2^i)%m, m);
+		}
+	}
+	return r;
+}
+
+def qint_mmulq[n:!N](const a: uint[n], const b: uint[n], const m: !N) qfree: uint[n] {
+	r := 0:uint[n];
+	for i in 0..n {
+		if a[i] {
+			for j in 0..n {
+				if b[j] {
+					r := qint_maddc(r, 2^(i+j)%m, m);
+				}
+			}
+		}
+	}
+	return r;
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def qint_mmulc[n:!N](const a:uint[n],const b:!N,const m:!N) qfree:uint[n]{
     if m%2=0 || gcd(b,m)!=1{return qint_mmulq_generic[n](a,(b%m) as uint[n],m);}
 
@@ -326,32 +439,36 @@ def qint_mmulq[n:!N](const a:uint[n],const b:uint[n],const m:!N) @noinline qfree
 
 // Syntax adapters for the shared arithmetic circuits imported above.
 def qint_mbu_and(const x: B^2) qfree: B {
-	def mcz(c: B^2) mfree: B^2 {
-		(a,b) := c;
-		if a { b := Z(b); }
-		return (a,b);
-	}
-	def impl(ctrl: B[], const rev: !B, target: B) {
-		ctrl := ctrl coerce B^2;
-		if !rev {
-			target := H(S(target));
-			target := T(CNOT(ctrl[0], target));
-			T(target) := CNOT(ctrl[1], target);
-			target := T(CNOT(ctrl[0], target));
-			T(target) := CNOT(ctrl[1], target);
-			target := H(target);
-			S(target) := target;
-		} else {
-			if measure(H(target)) {
-				ctrl := mcz(ctrl);
-			}
-			target := 0:B;
+	if __arithmetic ≠ 2 {
+		def mcz(c: B^2) mfree: B^2 {
+			(a,b) := c;
+			if a { b := Z(b); }
+			return (a,b);
 		}
-		return (ctrl, target):_[] x _;
+		def impl(ctrl: B[], const rev: !B, target: B) {
+			ctrl := ctrl coerce B^2;
+			if !rev {
+				target := H(S(target));
+				target := T(CNOT(ctrl[0], target));
+				T(target) := CNOT(ctrl[1], target);
+				target := T(CNOT(ctrl[0], target));
+				T(target) := CNOT(ctrl[1], target);
+				target := H(target);
+				S(target) := target;
+			} else {
+				if measure(H(target)) {
+					ctrl := mcz(ctrl);
+				}
+				target := 0:B;
+			}
+			return (ctrl, target):_[] x _;
+		}
+		r := 0:B;
+		if x[0] { if x[1] { r := __circuit_qfree[B](impl)(r); } }
+		return r;
+	} else {
+		return x[0] && x[1]; // (uncomputed automatically)
 	}
-	r := 0:B;
-	if x[0] { if x[1] { r := __circuit_qfree[B](impl)(r); } }
-	return r;
 }
 
 def qint_field_circuit[n:!N,m:!N,factor:!N,division:!B](ctrl:B[],const rev:!B,state:B^n×B^n){
@@ -476,6 +593,7 @@ def qint_controls_enabled(const controls:B[]) qfree:B{
     if controls.length=0{return 1:B;}
     if controls.length=1{return dup(controls[0]);}
     return qint_mbu_and((controls[0],qint_controls_enabled(controls[1..controls.length])));
+}
 }
 
 def qint_udivmod_qq[n:!N,m:!N](const a: B^n, const b: B^m) @nogarbage qfree: B^n x B^m {
@@ -870,6 +988,7 @@ def __bitnot_Z(x: !ℤ) @[__operator] lifted: !ℤ {
 // def __bitnot_R(x:!ℝ)lifted:!ℝ; // TODO?
 // def __bitnot_C(x:!ℂ)lifted:!ℂ; // TODO?
 
+
 // binary operators
 // a+b
 def __add_s[n:!ℕ](a: int[n], b: int[n]) @[__operator] lifted: int[n] {
@@ -1196,6 +1315,7 @@ def __sub_ZU[n:!ℕ](a: !ℤ, b: !uint[n]) @[__operator] lifted: !uint[n] {
 	return __sub_Z(a, b as !Z) as !uint[n];
 }
 
+
 def __sub_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: ℤmod[N] {
 	return qint_msubq(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
 }
@@ -1237,6 +1357,7 @@ def __sub_Zm[N:!ℕ](a: !ℤ, b: ℤmod[N]) @[__operator] lifted: ℤmod[N] ⇒ 
 def __sub_ZM[N:!ℕ](a: !ℤ, b: !ℤmod[N]) @[__operator] lifted: !ℤmod[N] {
 	return (a%N - (b as !ℕ)) as !ℤmod[N];
 }
+
 
 def __sub_B(a: !𝔹, b: !𝔹) @[__operator] lifted: !ℤ {
 	return __sub_N(a, b);
@@ -1606,10 +1727,12 @@ def __mul_ZU[n:!ℕ](a: !ℤ, b: !uint[n]) @[__operator] lifted: !uint[n] {
 	return __mul_Z(a, b as !Z) as !uint[n];
 }
 
+
 def __mul_x[N:!ℕ](a: ℤstar[N], b: ℤstar[N]) @[__operator] lifted: ℤstar[N] ⇒ __mul_m(a, b) pun ℤstar[N];
 def __mul_Xx[N:!ℕ](a: !ℤstar[N], b: ℤstar[N]) @[__operator] lifted: ℤstar[N] ⇒ __mul_Mm(a, b) pun ℤstar[N];
 def __mul_xX[N:!ℕ](a: ℤstar[N], b: !ℤstar[N]) @[__operator] lifted: ℤstar[N] ⇒ __mul_mM(a, b) pun ℤstar[N];
 def __mul_X[N:!ℕ](a: !ℤstar[N], b: !ℤstar[N]) @[__operator] lifted: !ℤstar[N] ⇒ __mul_M(a, b) pun !ℤstar[N];
+
 
 def __mul_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: ℤmod[N] {
 	return qint_mmulq(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
@@ -1663,6 +1786,7 @@ def __mul_ZM[N:!ℕ](a: !ℤ, b: !ℤmod[N]) @[__operator] lifted: !ℤmod[N] {
 	return (a%N)·(b as !ℕ) as !ℤmod[N];
 }
 
+
 def __mul_b(a: 𝔹, b: 𝔹) @[__operator] lifted: 𝔹 {
 	return __andb_b(a, b);
 }
@@ -1701,6 +1825,18 @@ def __div_Xx[N:!ℕ](a: !ℤstar[N], b: ℤstar[N]) @[__operator] lifted: ℤsta
 def __div_xX[N:!ℕ](a: ℤstar[N], b: !ℤstar[N]) @[__operator] lifted: ℤstar[N] ⇒ __div_mX(a, b) pun ℤstar[N];
 def __div_X[N:!ℕ](a: !ℤstar[N], b: !ℤstar[N]) @[__operator] lifted: !ℤstar[N] ⇒ __div_MX(a, b) pun !ℤstar[N];
 
+
+if __arithmetic = 0 { // --arithmetic-default
+def __div_mx[N:!ℕ](a: ℤmod[N], b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return __mul_m(a, qint_modinv_x(b));
+}
+def __div_Mx[N:!ℕ](a: !ℤmod[N], b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return __mul_Mm(a, qint_modinv_x(b));
+}
+def __div_mX[N:!ℕ](a: ℤmod[N], b: !ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return __mul_mM(a, pow_mod(b as !ℕ, -1, N) pun !ℤstar[N]);
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def __div_mx[N:!ℕ](a: ℤmod[N], b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return qint_mdivq(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
 }
@@ -1710,15 +1846,25 @@ def __div_Mx[N:!ℕ](a: !ℤmod[N], b: ℤstar[N]) @[__operator] lifted: ℤmod[
 def __div_mX[N:!ℕ](a: ℤmod[N], b: !ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return qint_mdivc(a pun uint[ℤmodBits(N)], b as !ℕ, N) pun ℤmod[N];
 }
+}
 def __div_MX[N:!ℕ](a: !ℤmod[N], b: !ℤstar[N]) @[__operator] lifted: !ℤmod[N] {
 	return __mul_M(a, pow_mod(b as !ℕ, -1, N) pun !ℤstar[N]);
 }
 
+if __arithmetic = 0 { // --arithmetic-default
+def __div_bx[N:!ℕ](a: 𝔹, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return if a then qint_modinv_x(b) else 0: !ℤmod[N];
+}
+def __div_Bx[N:!ℕ](a: !𝔹, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return if a then qint_modinv_x(b) else 0: !ℤmod[N];
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def __div_bx[N:!ℕ](a: 𝔹, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return if a then qint_cmdivq[ℤmodBits(N)](1, b pun uint[ℤmodBits(N)], N) pun ℤmod[N] else 0: !ℤmod[N];
 }
 def __div_Bx[N:!ℕ](a: !𝔹, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return if a then qint_cmdivq[ℤmodBits(N)](1, b pun uint[ℤmodBits(N)], N) pun ℤmod[N] else 0: !ℤmod[N];
+}
 }
 def __div_bX[N:!ℕ](a: 𝔹, b: !ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return if a then pow_mod(b as !ℕ, -1, N) as !ℤmod[N] else 0: !ℤmod[N];
@@ -1730,12 +1876,19 @@ def __div_BX[N:!ℕ](a: !𝔹, b: !ℤstar[N]) @[__operator] lifted: !ℤmod[N] 
 def __div_Nx[N:!ℕ](a: !ℕ, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] ⇒ __div_Zx(a, b);
 def __div_NX[N:!ℕ](a: !ℕ, b: !ℤstar[N]) @[__operator] lifted: !ℤmod[N] ⇒ __div_ZX(a, b);
 
+if __arithmetic = 0 { // --arithmetic-default
+def __div_Zx[N:!ℕ](a: !ℤ, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
+	return __mul_Zm(a, qint_modinv_x(b));
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def __div_Zx[N:!ℕ](a: !ℤ, b: ℤstar[N]) @[__operator] lifted: ℤmod[N] {
 	return qint_cmdivq[ℤmodBits(N)](a%N, b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
+}
 }
 def __div_ZX[N:!ℕ](a: !ℤ, b: !ℤstar[N]) @[__operator] lifted: !ℤmod[N] {
 	return a·pow_mod(b as !ℕ, -1, N) as !ℤmod[N];
 }
+
 
 def __div_B(a: !𝔹, b: !𝔹) @[__operator] lifted: !ℚ {
 	return __idiv_B(a, b);
@@ -2403,6 +2556,7 @@ def __pow_XN[N:!ℕ](a: !ℤstar[N], b: !ℕ) lifted: !ℤstar[N] {
 def __pow_XZ[N:!ℕ](a: !ℤstar[N], b: !ℤ) lifted: !ℤstar[N] {
 	return pow_mod(a as !ℕ, b, N) pun !ℤstar[N];
 }
+
 
 def __pow_b(a: 𝔹, b: 𝔹) @[__operator] lifted: 𝔹 {
 	return __ge_b(a, b);
@@ -3260,6 +3414,7 @@ def __lt_UR[n:!ℕ](a: !uint[n], b: !ℝ) @[__operator] lifted: !𝔹 {
 	return __lt_R(a as !N, b);
 }
 
+
 def __lt_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __lt_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __lt_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __lt_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __lt_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __lt_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -3292,6 +3447,7 @@ def __lt_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __lt_
 def __lt_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __lt_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __lt_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __lt_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __lt_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __lt_UR(a coerce !uint[ℤmodBits(N)], b);
+
 
 def __lt_N(a: !ℕ, b: !ℕ) @[__operator, extern="primitive.int.lt"] lifted: !𝔹;
 def __lt_Z(a: !ℤ, b: !ℤ) @[__operator, extern="primitive.int.lt"] lifted: !𝔹;
@@ -3538,6 +3694,7 @@ def __le_UR[n:!ℕ](a: !uint[n], b: !ℝ) @[__operator] lifted: !𝔹 {
 	return __not_B(__lt_RU[n](b, a));
 }
 
+
 def __le_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __le_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __le_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __le_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __le_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __le_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -3570,6 +3727,7 @@ def __le_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __le_
 def __le_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __le_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __le_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __le_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __le_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __le_UR(a coerce !uint[ℤmodBits(N)], b);
+
 
 def __le_N(a: !ℕ, b: !ℕ) @[__operator] lifted: !𝔹 {
 	return __not_B(__lt_N(b, a));
@@ -3799,6 +3957,7 @@ def __gt_UR[n:!ℕ](a: !uint[n], b: !ℝ) @[__operator] lifted: !𝔹 {
 	return __lt_RU[n](b, a);
 }
 
+
 def __gt_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __gt_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __gt_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __gt_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __gt_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __gt_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -3831,6 +3990,7 @@ def __gt_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __gt_
 def __gt_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __gt_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __gt_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __gt_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __gt_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __gt_UR(a coerce !uint[ℤmodBits(N)], b);
+
 
 def __gt_N(a: !ℕ, b: !ℕ) @[__operator] lifted: !𝔹 {
 	return __lt_N(b, a);
@@ -4060,6 +4220,7 @@ def __ge_UR[n:!ℕ](a: !uint[n], b: !ℝ) @[__operator] lifted: !𝔹 {
 	return __le_RU[n](b, a);
 }
 
+
 def __ge_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ge_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __ge_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ge_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __ge_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ge_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -4092,6 +4253,7 @@ def __ge_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ge_
 def __ge_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __ge_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __ge_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ge_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __ge_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __ge_UR(a coerce !uint[ℤmodBits(N)], b);
+
 
 def __ge_N(a: !ℕ, b: !ℕ) @[__operator] lifted: !𝔹 {
 	return __le_N(b, a);
@@ -4456,6 +4618,7 @@ def __eq_UC[n:!ℕ](a: !uint[n], b: !ℂ) @[__operator] lifted: !𝔹 {
 	return __eq_R(b_im, 0) && __eq_UR(a, b_re);
 }
 
+
 def __eq_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __eq_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __eq_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -4488,6 +4651,7 @@ def __eq_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_
 def __eq_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __eq_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __eq_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __eq_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __eq_UR(a coerce !uint[ℤmodBits(N)], b);
+
 
 def __eq_N(a: !ℕ, b: !ℕ) @[__operator, extern="primitive.int.eq"] lifted: !𝔹;
 def __eq_Z(a: !ℤ, b: !ℤ) @[__operator, extern="primitive.int.eq"] lifted: !𝔹;
@@ -4768,6 +4932,7 @@ def __neq_UC[n:!ℕ](a: !uint[n], b: !ℂ) @[__operator] lifted: !𝔹 {
 	return __not_B(__eq_UC[n](a, b));
 }
 
+
 def __neq_m[N:!ℕ](a: ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_u(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __neq_Mm[N:!ℕ](a: !ℤmod[N], b: ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_Uu(a pun !uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)]);
 def __neq_mM[N:!ℕ](a: ℤmod[N], b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_uU(a pun uint[ℤmodBits(N)], b pun !uint[ℤmodBits(N)]);
@@ -4801,6 +4966,7 @@ def __neq_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __ne
 def __neq_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __neq_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __neq_UR(a coerce !uint[ℤmodBits(N)], b);
 
+
 def __neq_N(a: !ℕ, b: !ℕ) @[__operator] lifted: !𝔹 {
 	return __not_B(__eq_N(a, b));
 }
@@ -4822,6 +4988,7 @@ def __neq_RC(a: !ℝ, b: !ℂ) @[__operator] lifted: !𝔹 {
 def __neq_C(a: !ℂ, b: !ℂ) @[__operator] lifted: !𝔹 {
 	return __not_B(__eq_C(a, b));
 }
+
 
 // binary assignment operators
 
@@ -4929,6 +5096,7 @@ def __sub_assign_uZ[n:!ℕ](a: uint[n], const b: !ℤ) @[__operator] qfree: uint
 	return qint_isubc[n](a as B^n, b) as uint[n];
 }
 
+
 def __sub_assign_m[N:!ℕ](a: ℤmod[N], const b: ℤmod[N]) @[__operator] qfree: ℤmod[N] {
 	return qint_msubq(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
 }
@@ -5006,6 +5174,54 @@ def __nsub_assign_bN(a: 𝔹, const b: !ℕ) @[__operator] qfree: 𝔹 {
 // a·=b
 // (usually rewritten to with x:=a do x=x·b)
 
+if __arithmetic = 0 { // --arithmetic-default
+def __mul_assign_m[N:!ℕ](a: ℤmod[N], const b: ℤstar[N]) qfree: ℤmod[N] {
+	a' := a·b;
+	a'·qint_modinv_x(b) := a;
+	return a';
+}
+
+def __mul_assign_mM[N:!ℕ](a: ℤmod[N], const b: !ℤstar[N]) qfree: ℤmod[N] {
+	a' := a·b;
+	a'·(pow_mod(b as !ℕ, -1, N) pun !ℤstar[N]) := a;
+	return a';
+}
+
+def __mul_assign_x[N:!ℕ](a: ℤstar[N], const b: ℤstar[N]) qfree: ℤstar[N] {
+	a' := a·b;
+	a'·qint_modinv_x(b) := a;
+	return a';
+}
+
+def __mul_assign_xX[N:!ℕ](a: ℤstar[N], const b: !ℤstar[N]) qfree: ℤstar[N] {
+	a' := a·b;
+	a'·(pow_mod(b as !ℕ, -1, N) pun !ℤstar[N]) := a;
+	return a';
+}
+
+// a/=b
+// (usually rewritten to with x:=a do x=x/b)
+
+def __div_assign_m[N:!ℕ](a: ℤmod[N], const b: ℤstar[N]) qfree: ℤmod[N] {
+	__mul_assign_m[N](a, b) := a;
+	return a;
+}
+
+def __div_assign_mM[N:!ℕ](a: ℤmod[N], const b: !ℤstar[N]) qfree: ℤmod[N] {
+	__mul_assign_mM[N](a, b) := a;
+	return a;
+}
+
+def __div_assign_x[N:!ℕ](a: ℤstar[N], const b: ℤstar[N]) qfree: ℤstar[N] {
+	__mul_assign_x[N](a, b) := a;
+	return a;
+}
+
+def __div_assign_xX[N:!ℕ](a: ℤstar[N], const b: !ℤstar[N]) qfree: ℤstar[N] {
+	__mul_assign_xX[N](a, b) := a;
+	return a;
+}
+} else { // --arithmetic-mbu, --arithmetic-no-mbu
 def __mul_assign_m[N:!ℕ](a: ℤmod[N], const b: ℤstar[N]) qfree: ℤmod[N] {
 	return qint_immulq(a pun uint[ℤmodBits(N)], b pun uint[ℤmodBits(N)], N) pun ℤmod[N];
 }
@@ -5040,6 +5256,8 @@ def __div_assign_x[N:!ℕ](a: ℤstar[N], const b: ℤstar[N]) qfree: ℤstar[N]
 def __div_assign_xX[N:!ℕ](a: ℤstar[N], const b: !ℤstar[N]) qfree: ℤstar[N] {
 	return qint_idivc(a pun uint[ℤmodBits(N)], b as !ℕ, N) pun ℤmod[N] pun ℤstar[N];
 }
+}
+
 
 // a div= b
 // (always rewritten to with x:=a do x=x div b)

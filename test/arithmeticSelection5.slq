@@ -1,0 +1,16 @@
+// args: --arithmetic-no-mbu
+
+def f(x:𝔹){
+	if __arithmetic = 2 {
+		y := H(x);
+	} else {
+		y := measure(x);
+	}
+	if __arithmetic = 2 { return y; } // (the code after the conditional is still analyzed)
+	return y; /// error
+}
+
+def g(){
+	if __arithmetic = 0 { z := 1; }
+	return z; /// error
+}
