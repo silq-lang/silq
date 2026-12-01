@@ -1,0 +1,19 @@
+// args: --run
+
+def f(){
+	s:=0; j:=0;
+	do { x:=vector(2,1:𝔹); def g()qfree⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(g());
+	return s+v[0]+v[1];
+}
+def h(){
+	s:=0; j:=0;
+	do { x:=vector(2,1:𝔹); if j==0 { x[0]:=X(x[0]); } def g()qfree⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(g());
+	return s+v[0]+v[1];
+}
+def main(){
+	r:=(f(),h());
+	assert(r==(6,6));
+	return r;
+}
