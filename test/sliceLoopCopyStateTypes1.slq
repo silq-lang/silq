@@ -1,0 +1,45 @@
+// args: --remove-loops --run
+
+def dupInBody(a:𝔹){
+	t:=[2,3];
+	q:=vector(t[0],0:𝔹);
+	z:=vector(t[0],0:𝔹);
+	repeat 1 {
+		c:=0;
+		do {
+			c+=1;
+			t[0]+=1;
+			u:=dup(z); forget(u);
+		} while c<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			forget(q); q:=vector(t[0],0:𝔹);
+		}
+		forget(c);
+	}
+	return (t[0],measure(q):!𝔹[],measure(a));
+}
+def measuredCopy(a:𝔹){
+	t:=[2,3];
+	q:=vector(t[0],1:𝔹);
+	z:=vector(t[0],0:𝔹);
+	s:=0;
+	repeat 2 {
+		c:=0;
+		do {
+			c+=1;
+			t[0]+=1;
+			m:=measure(dup(z)):!𝔹[];
+			s+=m.length;
+		} while c<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			forget(q); q:=vector(t[0],1:𝔹);
+		}
+		forget(c);
+	}
+	return (t[0],s,measure(q):!𝔹[],measure(a));
+}
+def main(){
+	r:=(dupInBody(1:𝔹),measuredCopy(0:𝔹));
+	assert(r==((4,[0,0,0],1),(6,13,[1,1,1,1,1],0)));
+	return r;
+}

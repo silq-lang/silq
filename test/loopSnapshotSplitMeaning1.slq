@@ -1,0 +1,36 @@
+// args: --check --remove-loops --run
+
+def repeatAfterBranch(a:𝔹,const d:!𝔹,const e:!𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	if !d { n+=1; }
+	if e {
+		if d { t:=measure(z); }
+		repeat 2 { x:=X(x); }
+	} else {
+		if d { forget(q); }
+	}
+	return (n,measure(H(x)));
+}
+def whileAfterBranch(a:𝔹,const d:!𝔹,const e:!𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	if !d { n+=1; }
+	if e {
+		if d { t:=measure(z); }
+		c:=0;
+		while c<2 { c+=1; x:=X(x); }
+	} else {
+		if d { forget(q); }
+	}
+	return (n,measure(H(x)));
+}
+def main(){
+	r:=(repeatAfterBranch(0:𝔹,true,true),repeatAfterBranch(1:𝔹,false,true),whileAfterBranch(1:𝔹,true,false),whileAfterBranch(0:𝔹,false,true));
+	assert(r==((2,0),(3,1),(2,1),(3,0)));
+	return r;
+}
