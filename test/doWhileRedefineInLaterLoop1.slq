@@ -1,0 +1,52 @@
+// args: --run
+
+def repeatLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { x:=vector(m,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def forLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	for i in 0..2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def whileLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	k:=0;
+	while k<2 { x:=1:𝔹; s+=measure(x) as !ℕ; k+=1; }
+	return s;
+}
+def doWhileLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	k:=0;
+	do { x:=vector(m+1,0:𝔹); s+=measure(x).length; k+=1; } while k<2;
+	return s;
+}
+def nestedLoops(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { repeat 2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; } }
+	return s;
+}
+def branch(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { if s<4 { x:=vector(m+1,0:𝔹); s+=measure(x).length; } }
+	return s;
+}
+def branches(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	k:=0;
+	while k<2 { if s<3 { x:=vector(m,0:𝔹); s+=measure(x).length; } else { x:=vector(m+1,0:𝔹); s+=measure(x).length; } k+=1; }
+	return s;
+}
+def main(){
+	r:=(repeatLoop(1),forLoop(1),whileLoop(1),doWhileLoop(2),nestedLoops(1),branch(1),branches(1));
+	assert(r==(4,6,4,10,10,4,5));
+	return r;
+}

@@ -1,0 +1,36 @@
+// args: --run
+
+def usedOnOtherPath(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	if c { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	v:=measure(x) as !𝔹[];
+	return (s,v.length,v[0] as !ℕ);
+}
+def readOnOtherPath(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	if c { x:=vector(m+1,0:𝔹); s+=measure(x).length; } else { s+=x.length; }
+	v:=measure(x) as !𝔹[];
+	return (s,v.length,v[0] as !ℕ);
+}
+def loop(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	repeat 2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	v:=measure(x) as !𝔹[];
+	return (s,v.length,v[0] as !ℕ);
+}
+def lengthRead(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	s+=x.length;
+	x:=vector(m+1,0:𝔹);
+	v:=measure(x);
+	return (s,v.length,v[0] as !ℕ);
+}
+def main(){
+	r:=(usedOnOtherPath(1,true),usedOnOtherPath(1,false),readOnOtherPath(1,false),loop(1),lengthRead(1));
+	assert(r==((3,2,0),(1,1,1),(2,1,1),(5,2,0),(2,2,0)));
+	return r;
+}

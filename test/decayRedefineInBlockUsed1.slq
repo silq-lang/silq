@@ -1,0 +1,42 @@
+def usedInBranch(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	if s>0 {
+		t:=dup(x);
+		forget(t);
+		x:=vector(m+1,0:𝔹); /// error
+		s+=measure(x).length;
+	}
+	return s;
+}
+def usedBefore(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	t:=dup(x);
+	forget(t);
+	if c {
+		x:=vector(m+1,0:𝔹); /// error
+		s+=measure(x).length;
+	}
+	return (s,measure(x));
+}
+def usedInLoop(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	repeat 2 {
+		t:=dup(x);
+		forget(t);
+		x:=vector(m+1,0:𝔹); /// error
+		s+=measure(x).length;
+	}
+	return s;
+}
+def usedByDefinition(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	repeat 2 {
+		x:=dup(x); /// error
+		s+=measure(x).length;
+	}
+	return s;
+}

@@ -1,0 +1,25 @@
+// args: --run
+
+def branch(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	if s>0 { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def loop(m:!ℕ){
+	s:=0; j:=0;
+	x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1;
+	repeat 2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def afterLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; }
+	return s;
+}
+def main(){
+	r:=(branch(1),loop(1),afterLoop(1));
+	assert(r==(3,5,7));
+	return r;
+}
