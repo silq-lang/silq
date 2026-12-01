@@ -1,0 +1,25 @@
+// args: --run
+
+def f(x:𝔹,const e:!𝔹){
+	n:=2;
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	v:=vector(n,1:!𝔹);
+	repeat 2 {
+		if e { n+=1; forget(z); z:=vector(n,0:𝔹); }
+		c:=0;
+		do {
+			c+=1;
+			forget(n); n:=3;
+			forget(v); v:=vector(n,1:!𝔹);
+			forget(q); q:=vector(n,dup(x));
+		} while c<2;
+		forget(n); n:=3;
+	}
+	return (n,v as !𝔹[],measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+def main(){
+	r:=f(1:𝔹,true);
+	assert(r[0]==3&&r[1].length==3&&r[2]==[1,1,1]&&r[3].length==4&&r[4]);
+	return r;
+}
