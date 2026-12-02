@@ -1,0 +1,50 @@
+// args: --run
+
+def closureOfClosure(m:!ℕ){
+	s:=0; c:=false; k:=0;
+	do {
+		j:=0;
+		do {
+			x:=vector(m+j+k+1,measure(H(0:𝔹)):𝔹);
+			g:=λ()qfree⇒dup(x);
+			h:=λ()qfree⇒g();
+			w:=measure(x);
+			s+=w.length;
+			c=w[0];
+			j+=1;
+		} while j<2;
+		v:=measure(h());
+		s+=v.length;
+		if v[0]!=c { s+=1000; }
+		k+=1;
+	} while k<2;
+	u:=measure(h());
+	s+=u.length;
+	if u[0]!=c { s+=1000; }
+	return s;
+}
+def notQfree(m:!ℕ){
+	s:=0; c:=false; k:=0;
+	do {
+		j:=0;
+		do {
+			x:=vector(m+j+k+1,measure(H(0:𝔹)):𝔹);
+			g:=λ()⇒dup(x);
+			j+=1;
+			w:=measure(g());
+			s+=w.length;
+			c=w[0];
+			j+=1;
+		} while j<4;
+		k+=1;
+	} while k<2;
+	u:=measure(g());
+	s+=u.length;
+	if u[0]!=c { s+=1000; }
+	return s;
+}
+def main(){
+	r:=(closureOfClosure(1),notQfree(1));
+	assert(r==(23,19));
+	return r;
+}
