@@ -1,0 +1,40 @@
+// args: --run
+
+def flat(m:!ℕ){
+	s:=0; j:=0;
+	do { a:=m+1; x:=vector(a,(j==1):𝔹); g:=λ()qfree⇒dup(x); a+=1; w:=measure(g()); s+=w.length; j+=1; } while j<3;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def captured(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); g:=λ()qfree⇒(dup(x),j==1); w:=measure(g()); s+=w[0].length; j+=1; } while j<2;
+	v:=measure(g());
+	return (s,v[0] as !𝔹[],v[1]);
+}
+def nested(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		j:=0;
+		do { x:=vector(m+1,(j==0):𝔹); g:=λ()qfree⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+		k+=1;
+	} while k<2;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def nestedOuter(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		j:=0;
+		do { x:=vector(m+1,(k==1):𝔹); g:=λ()qfree⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+		k+=1;
+	} while k<3;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def main(){
+	assert(flat(1)==(6,[0,0]));
+	assert(captured(1)==(3,[1,1],true));
+	assert(nested(1)==(8,[0,0]));
+	assert(nestedOuter(1)==(12,[0,0]));
+}
