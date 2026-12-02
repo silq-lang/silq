@@ -1,0 +1,11 @@
+// args: --run
+
+def kept(){
+	j:=0; c:=false;
+	do { n:=j+2; y:=vector(2,measure(H(0:𝔹)):𝔹); z:=vector(n,0:𝔹); g:=λ()qfree⇒(dup(y),dup(z)); w:=measure(g()); c=w[0][0]; j+=1; } while j<2;
+	v:=measure(y);
+	return c==v[0];
+}
+def main(){
+	repeat 8 { assert(kept()); }
+}

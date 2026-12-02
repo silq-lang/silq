@@ -1,14 +1,29 @@
-// args: --remove-loops
+// args: --run
 
 def measuredChain(m:!ℕ){
-	s:=0; j:=0;
+	s:=0; j:=0; c:=false;
 	do {
 		x:=vector(m+j,measure(H(0:𝔹)):𝔹);
 		g:=λ()qfree⇒dup(x);
 		w:=measure(g());
 		s+=w.length;
-		j+=1; /// TODO
+		c=w[0];
+		j+=1;
 	} while j<2;
 	v:=measure(g());
-	return s+v.length;
+	return (s+v.length,c==v[0]);
+}
+def measuredNested(m:!ℕ){
+	s:=0; k:=0; c:=false;
+	do {
+		j:=0;
+		do { x:=vector(m+1,measure(H(0:𝔹)):𝔹); g:=λ()qfree⇒dup(x); w:=measure(g()); s+=w.length; c=w[0]; j+=1; } while j<2;
+		k+=1;
+	} while k<2;
+	v:=measure(g());
+	return (s+v.length,c==v[0]);
+}
+def main(){
+	assert(measuredChain(1)==(5,true));
+	assert(measuredNested(1)==(10,true));
 }
