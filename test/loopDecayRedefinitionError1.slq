@@ -1,0 +1,86 @@
+def whileLoop(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	while c<m { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def lengthReadWhile(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	s:=0;
+	c:=0;
+	while c<m { s+=v.length; c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,s,v);
+}
+def repeatUnknown(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	repeat m { n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def repeatZero(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	repeat 0 { n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def forEmpty(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	for i in 0..0 { n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def forUnknown(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	for i in 0..m { n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def decayOnOnePath(m:!ℕ,k:!𝔹){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	do { c+=1; if k { n+=1; } } while c<m;
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def startOfBody(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	do { v:=vector(n,0:!𝔹); /// error
+		c+=1; n+=1; } while c<m;
+	return (n,v);
+}
+def g(const v:!𝔹[],n:!ℕ)=>n+v.length;
+def constArgument(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	m:=g(v,n);
+	v:=vector(m,0:!𝔹); /// error
+	return (n,v);
+}
+def laterIteration(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	w:=v;
+	n+=1;
+	repeat 2 { v:=dup(w); } /// error
+	return (n,v,w);
+}
+def capturedInLaterIteration(){
+	t:=[2,3];
+	v:=vector(t[0],1:!𝔹);
+	t[0]+=1;
+	for j in 0..2 {
+		g:=λ(){ t[0]+=1; return (t,v); }; (t,v):=g(); /// error
+	}
+	return (t[0],v:!𝔹[]);
+}

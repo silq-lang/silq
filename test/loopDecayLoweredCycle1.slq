@@ -1,0 +1,14 @@
+// args: --remove-loops --run
+
+def repeatAborts(const b:!𝔹,n:!ℕ){
+	r:=0:!ℕ;
+	for k in 0..n { if b { repeat 2 { assert(false); } r+=k; } }
+	s:=r;
+	r:=5;
+	return (r,s);
+}
+def main(){
+	x:=repeatAborts(false,3);
+	assert(x==(5,0));
+	return x;
+}
