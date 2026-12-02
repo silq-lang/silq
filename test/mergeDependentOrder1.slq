@@ -7,13 +7,12 @@ def classicalVector(const c:!𝔹){ // (the branches forget the vector before th
 	w:=v:!𝔹^n;
 	return (n,w);
 }
-def oneBranch(a:𝔹,const c:!𝔹){ // (the update after the conditional decays the merged version, which the definition after it forgets)
+def oneBranch(a:𝔹,const c:!𝔹){ // (also quantum vectors, and a conditional with one branch)
 	n:=2;
 	x:=a;
 	q:=vector(n,dup(x));
 	if c { forget(q); n+=1; q:=vector(n,dup(x)); }
-	n+=1;
-	q:=vector(n,dup(x));
+	q:=q:𝔹^n;
 	return (n,measure(q):!𝔹[],measure(x));
 }
 def bothBranches(a:𝔹,const c:!𝔹){
@@ -21,8 +20,7 @@ def bothBranches(a:𝔹,const c:!𝔹){
 	x:=a;
 	q:=vector(n,dup(x));
 	if c { forget(q); n+=1; q:=vector(n,dup(x)); } else { forget(q); n+=2; q:=vector(n,dup(x)); }
-	n+=1;
-	q:=vector(n,dup(x));
+	q:=q:𝔹^n;
 	return (n,measure(q):!𝔹[],measure(x));
 }
 def nested(a:𝔹,const c:!𝔹,const d:!𝔹){
@@ -34,8 +32,6 @@ def nested(a:𝔹,const c:!𝔹,const d:!𝔹){
 		else { forget(z); n=5; z:=vector(n,0:𝔹); }
 	}
 	z:=z:𝔹^n;
-	forget(n); n:=3;
-	z:=vector(n,0:𝔹);
 	return (n,measure(z):!𝔹[],measure(x));
 }
 def twoLengths(const c:!𝔹){ // (the type mentions two variables that the branches update)
@@ -56,11 +52,11 @@ def main(){
 	r:=(classicalVector(true),classicalVector(false));
 	assert(r==((3,[1,1,1]),(4,[0,0,0,0])));
 	s:=(oneBranch(1:𝔹,true),oneBranch(0:𝔹,false));
-	assert(s==((4,[1,1,1,1],1),(3,[0,0,0],0)));
+	assert(s==((3,[1,1,1],1),(2,[0,0],0)));
 	t:=(bothBranches(1:𝔹,true),bothBranches(1:𝔹,false));
-	assert(t==((4,[1,1,1,1],1),(5,[1,1,1,1,1],1)));
+	assert(t==((3,[1,1,1],1),(4,[1,1,1,1],1)));
 	u:=(nested(1:𝔹,true,true),nested(1:𝔹,true,false),nested(0:𝔹,false,false));
-	assert(u==((3,[0,0,0],1),(3,[0,0,0],1),(3,[0,0,0],0)));
+	assert(u==((3,[0,0,0],1),(5,[0,0,0,0,0],1),(2,[0,0],0)));
 	v:=(twoLengths(true),twoLengths(false));
 	assert(v==((3,2,[1,1,1,1,1]),(2,3,[0,0,0,0,0])));
 	w:=(sameLength(true),sameLength(false));

@@ -8,6 +8,7 @@ def redefinedAfter(n:!ℕ){
 		n+=1;
 		c+=1;
 	} while c<2;
+	forget(v);
 	v:=vector(n,0:!𝔹);
 	return (n,v:!𝔹[]);
 }
@@ -18,6 +19,7 @@ def definedInBody(n:!ℕ){
 		n+=1;
 		c+=1;
 	} while c<2;
+	forget(w);
 	w:=vector(n,0:!𝔹);
 	return (n,w:!𝔹[]);
 }

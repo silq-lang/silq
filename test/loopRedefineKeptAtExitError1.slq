@@ -1,0 +1,21 @@
+def notConsumed(m:!ℕ){ // (the later iterations define again the version that the previous one defines, which nothing consumes)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { x:=vector(m+1,0:𝔹); s+=x.length; } /// error
+	return (s,measure(x));
+}
+def notConsumedInBranch(m:!ℕ,const c:!𝔹){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 { if c { x:=vector(m+1,0:𝔹); s+=x.length; } } /// error
+	return (s,measure(x));
+}
+def nestedLoop(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 {
+		k:=0;
+		while k<2 { x:=vector(m+1,0:𝔹); s+=x.length; k+=1; } /// error
+	}
+	return (s,measure(x));
+}

@@ -1,0 +1,64 @@
+def redefined(m:!ℕ){ // (a decay does not consume the version that it defines: a definition after it is a redefinition)
+	x:=vector(m,1:!𝔹);
+	m+=1;
+	x:=vector(1,1:!𝔹); /// error
+	return m+x.length;
+}
+def inLoop(){ // (also the version from before the loop)
+	n:=1;
+	v:=vector(n,0:𝔹);
+	repeat 2 { n+=1; v:=vector(n,0:𝔹); } /// error
+	return measure(v);
+}
+def quantumVector(x:𝔹){
+	n:=2;
+	q:=vector(n,dup(x));
+	n+=1;
+	q:=vector(n,dup(x)); /// error
+	forget(q);
+	return (n,x);
+}
+def usedAfterDecay(x:𝔹){
+	n:=2;
+	q:=vector(n,dup(x));
+	n+=1;
+	t:=q.length;
+	q:=vector(n,dup(x)); /// error
+	forget(q);
+	return (n,t,x);
+}
+def nestedDoWhile(m:!ℕ){ // (also in loops that `--remove-loops` lowers)
+	x:=vector(m,1:!𝔹);
+	k:=0;
+	do{
+		k+=1;
+		j:=0;
+		do{ j+=1; m+=1; x:=vector(1,1:!𝔹); }while j<1 { return 0; } /// error
+	}while k<1 { repeat 1 { return 1; } }
+	return m+x.length;
+}
+def quantumDoWhile(m:!ℕ){
+	x:=vector(m,0:𝔹);
+	repeat 2 {
+		do{ m+=1; x:=vector(m,1:𝔹); }while m<2 { return (0,[]:!𝔹[]); } /// error
+		return (m,measure(x:𝔹[]));
+	}
+	return (1,[]:!𝔹[]);
+}
+def afterDoWhile(n:!ℕ){ // (the version that the last iteration defines)
+	c:=0;
+	do {
+		w:=vector(n,1:!𝔹);
+		n+=1;
+		c+=1;
+	} while c<2;
+	w:=vector(n,0:!𝔹); /// error
+	return (n,w:!𝔹[]);
+}
+def forgotten(m:!ℕ){ // (an explicit consumption)
+	x:=vector(m,1:!𝔹);
+	m+=1;
+	forget(x);
+	x:=vector(1,1:!𝔹);
+	return m+x.length;
+}

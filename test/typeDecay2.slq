@@ -31,6 +31,7 @@ def withBlock(){
 def redefined(m:!ℕ){
 	x:=vector(m,1:!𝔹);
 	m+=1;
+	forget(x);
 	x:=vector(1,1:!𝔹);
 	return m+x.length;
 }

@@ -1,0 +1,16 @@
+// args: --run
+
+def keptByDoWhile(m:!ℕ){ // (the version after a `do`-`while` loop that the analysis keeps, defined again in a nested loop, also one that `--remove-loops` lowers in the function of the outer loop)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	repeat 2 {
+		k:=0;
+		while k<2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; k+=1; }
+	}
+	return s;
+}
+def main(){
+	u:=keptByDoWhile(1);
+	assert(u==10);
+	return u;
+}
