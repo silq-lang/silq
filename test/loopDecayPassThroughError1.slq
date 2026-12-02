@@ -1,0 +1,23 @@
+def usedInNested(a:𝔹){ // (the later iterations of the nested loop use the version that the first one decays)
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	repeat 2 {
+		forget(q); q:=vector(n,dup(x));
+		repeat 2 { t:=dup(q); forget(t); n+=1; }
+	}
+	q:=vector(n,dup(x)); /// error
+	return (n,measure(H(x)));
+}
+def lengthInNested(a:𝔹){ // (also the length, whose type the later iterations do not know)
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	s:=0;
+	repeat 2 {
+		forget(q); q:=vector(n,dup(x));
+		repeat 2 { n+=1; s+=q.length; }
+	}
+	q:=vector(n,dup(x)); /// error
+	return (n,s,measure(H(x)));
+}

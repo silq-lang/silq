@@ -1,0 +1,40 @@
+// args: --run
+
+def nestedRepeat(a:𝔹){ // (only the first iteration of the nested loop decays the version that the outer loop defines)
+	n:=2;
+	x:=a;
+	q:=vector(n,dup(x));
+	repeat 2 {
+		forget(q); q:=vector(n,dup(x));
+		repeat 2 { n+=1; }
+	}
+	q:=vector(n,dup(x));
+	return (n,measure(q):!𝔹[],measure(x));
+}
+def nestedRedefine(a:𝔹){ // (the next iteration of the outer loop defines it again)
+	n:=2;
+	x:=a;
+	z:=vector(n,0:𝔹);
+	n+=1;
+	repeat 3 {
+		z:=vector(n,dup(x));
+		repeat 2 { n=n+1; }
+	}
+	return (n,measure(z):!𝔹[],measure(x));
+}
+def nestedFor(a:𝔹){
+	n:=2;
+	x:=a;
+	z:=vector(n,0:𝔹);
+	for i in 0..2 {
+		forget(z); z:=vector(n,0:𝔹);
+		for j in 0..3 { n=n+j; }
+	}
+	z:=vector(n,0:𝔹);
+	return (n,measure(z):!𝔹[],measure(x));
+}
+def main(){
+	r:=(nestedRepeat(1:𝔹),nestedRedefine(1:𝔹),nestedFor(0:𝔹));
+	assert(r==((6,[1,1,1,1,1,1],1),(9,[1,1,1,1,1,1,1],1),(8,[0,0,0,0,0,0,0,0],0)));
+	return r;
+}

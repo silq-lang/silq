@@ -1,0 +1,24 @@
+def otherLength(const c:!𝔹){ // (the length of one version is not the merged variable)
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	if c { forget(v); n+=1; v:=vector(n+1,1:!𝔹); } else { forget(v); n+=2; v:=vector(n,1:!𝔹); }
+	w:=v:!𝔹^n; /// error
+	return (n,w);
+}
+def notUpdated(const c:!𝔹){ // (one branch does not update the length, but defines the vector with another one)
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	if c { forget(v); v:=vector(n+1,1:!𝔹); } else { forget(v); n+=1; v:=vector(n,1:!𝔹); }
+	w:=v:!𝔹^n; /// error
+	return (n,w);
+}
+def usedAfterDecay(a:𝔹,const c:!𝔹){ // (the update after the conditional decays the merged version, which the code then uses)
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	if c { forget(q); n+=1; q:=vector(n,dup(x)); }
+	n+=1;
+	t:=dup(q);
+	q:=vector(n,dup(x)); /// error
+	return (n,measure(q):!𝔹[],measure(t):!𝔹[],measure(H(x)));
+}
