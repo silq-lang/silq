@@ -1,0 +1,40 @@
+def noUpdateAfter(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	while c<m { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def otherType(k:!𝔹){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	if k { n+=1; } else { v:=v:!𝔹[]; }
+	n+=1;
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def staleMention(k:!𝔹){
+	n:=2;
+	w:=vector(n,1:!𝔹);
+	u:=vector(n,0:!𝔹);
+	if k { n+=1; forget(u); u:=w; } else { forget(u); u:=dup(w); }
+	n+=1;
+	u:=vector(n,0:!𝔹); /// error
+	return (n,u);
+}
+def laterIteration(k:!𝔹){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	w:=v;
+	if k { n+=1; }
+	repeat 2 { n+=1; v:=dup(w); } /// error
+	return (n,v,w);
+}
+def capturedInLaterIteration(k:!𝔹){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	if k { n+=1; }
+	repeat 2 { g:=λ(){ n+=1; return (n,v); }; (n,v):=g(); } /// error
+	return (n,v);
+}
