@@ -968,7 +968,7 @@ struct QState{
 				import std.traits:EnumMembers;
 				static foreach(t;EnumMembers!Tag){
 					case t:
-						static if(is(T==struct))
+						static if(is(typeof(mixin(`r.`~text(t)))==struct))
 							mixin(`emplace(&(cast()this).`~text(t)~`,cast()r.`~text(t)~`);`);
 						else mixin(`(cast()this).`~text(t)~`=(cast()r).`~text(t)~`;`);
 						break Lswitch;
