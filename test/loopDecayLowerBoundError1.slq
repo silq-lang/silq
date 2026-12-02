@@ -1,0 +1,21 @@
+def emptyRange(const x:𝔹,m:!ℕ){
+	n:=2;
+	q:=vector(n,dup(x));
+	for i in 1..m+1 { forget(q); q:=vector(n,dup(x)); n+=1; }
+	q:=vector(n,dup(x)); /// error
+	return (n,q);
+}
+def product(const x:𝔹,m:!ℕ){
+	n:=2;
+	q:=vector(n,dup(x));
+	repeat 2*m { forget(q); q:=vector(n,dup(x)); n+=1; }
+	q:=vector(n,dup(x)); /// error
+	return (n,q);
+}
+def classicalEmpty(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	for i in 0..m { n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
