@@ -1,0 +1,39 @@
+// args: --run
+
+def consumed(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); g:=λ()qfree⇒dup(x); w:=measure(g()); s+=w.length; j+=1; } while j<2;
+	v:=measure(g());
+	return s+v.length;
+}
+def measured(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,(j==1):𝔹); g:=λ()⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def closureOfClosure(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,(j==1):𝔹); g:=λ()qfree⇒dup(x); h:=λ(z:!ℕ)qfree⇒g(); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(h(1));
+	return (s,v as !𝔹[]);
+}
+def twoDecays(m:!ℕ){
+	j:=0;
+	do { x:=vector(m+j,(j==2):𝔹); g:=λ()qfree⇒dup(x); j+=1; y:=vector(m+j,(j==3):𝔹); h:=λ()qfree⇒(g(),dup(y)); j+=1; } while j<4;
+	v:=measure(h());
+	return (j,v[0] as !𝔹[],v[1] as !𝔹[]);
+}
+def classicalChain(m:!ℕ){
+	s:=0; j:=0;
+	do { a:=m+j; b:=j==1; x:=vector(a,b:𝔹); a+=1; g:=λ()qfree⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	v:=measure(g());
+	return (s,a,v as !𝔹[]);
+}
+def main(){
+	assert(consumed(1)==5);
+	assert(measured(1)==(3,[1,1]));
+	assert(closureOfClosure(1)==(3,[1,1]));
+	assert(twoDecays(1)==(4,[1,1,1],[1,1,1,1]));
+	assert(classicalChain(1)==(3,3,[1,1]));
+}

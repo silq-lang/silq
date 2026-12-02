@@ -1,0 +1,41 @@
+// args: --run
+
+def inBody(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		j:=0;
+		do { x:=vector(m+j+k,(j==1):𝔹); g:=λ()qfree⇒dup(x); w:=measure(g()); s+=w.length; j+=1; } while j<2;
+		v:=measure(g());
+		s+=v.length+(if v[0] then 10 else 0);
+		k+=1;
+	} while k<2;
+	return s;
+}
+def afterOuter(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		j:=0;
+		do { x:=vector(m+j+k,(j==0):𝔹); g:=λ()⇒dup(x); w:=measure(x); s+=w.length; j+=1; } while j<2;
+		k+=1;
+	} while k<2;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def chainBefore(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		a:=m+k; y:=vector(a,(k==1):𝔹);
+		j:=0;
+		do { x:=dup(y); g:=λ()qfree⇒dup(x); forget(x); j+=1; } while j<2;
+		w:=measure(y);
+		s+=w.length;
+		k+=1;
+	} while k<2;
+	v:=measure(g());
+	return (s,v as !𝔹[]);
+}
+def main(){
+	assert(inBody(1)==33);
+	assert(afterOuter(1)==(8,[0,0,0]));
+	assert(chainBefore(1)==(3,[1,1]));
+}

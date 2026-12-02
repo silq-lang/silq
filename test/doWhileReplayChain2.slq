@@ -1,0 +1,30 @@
+// args: --remove-loops
+
+def measuredChain(m:!ℕ){
+	s:=0; j:=0;
+	do {
+		x:=vector(m+j,measure(H(0:𝔹)):𝔹);
+		g:=λ()qfree⇒dup(x);
+		w:=measure(g());
+		s+=w.length;
+		j+=1; /// TODO
+	} while j<2;
+	v:=measure(g());
+	return s+v.length;
+}
+def nestedValue(m:!ℕ){
+	s:=0; k:=0;
+	do {
+		j:=0;
+		do {
+			x:=vector(m+1,(j==0):𝔹); /// TODO
+			g:=λ()qfree⇒dup(x);
+			w:=measure(x);
+			s+=w.length;
+			j+=1;
+		} while j<2;
+		k+=1;
+	} while k<2;
+	v:=measure(g());
+	return s+v.length;
+}
