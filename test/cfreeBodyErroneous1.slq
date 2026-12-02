@@ -1,0 +1,33 @@
+// Bodies that a `cfree` function may not have: two arguments would give the
+// same result, or the body is not valid with quantum non-`const` parameters.
+
+// dropping an argument
+def constant(x: !𝔹) cfree => false; /// error
+def first(x: !𝔹, y: !𝔹) cfree => x; /// error
+// combining arguments
+def and(x: !𝔹, y: !𝔹) cfree => (x, x && y); /// error
+def sum(x: !uint[4], y: !uint[4]) cfree { z := x + y; return z; } /// error
+def half(x: !uint[4]) cfree => x div 2; /// error
+def overwrite(x: !uint[4]) cfree { x = 0; return x; } /// error
+def zeroR(x: !uint[4]) cfree: !uint[4] => 0: !uint[4]; /// error
+// rearranging them by the value of a non-`const` argument
+def sortPair(x: !𝔹, y: !𝔹) cfree => if x then (x, y) else (y, x); /// error
+def xorDrop(c: !𝔹, x: !𝔹) cfree => if c then x else !x; /// error
+// arguments that are not fully quantum
+def succ(n: !ℕ) cfree { n += 1; return n; } /// error
+def realInc(x: !ℝ) cfree { x += 1; return x; } /// error
+def applyTo(f: !𝔹 !→qfree !𝔹, x: !𝔹) cfree => (f, f(x)); /// error
+// the classical length of a quantum array: `[x]` and `[x,0]` would both give `[x,0]`
+def pad(a: 𝔹[]) cfree => if a.length == 1 then a ~ [0: 𝔹] else a; /// error
+// generic functions and lambdas
+def zeros[n: !ℕ](x: !uint[n]) cfree => 0: !uint[n]; /// error
+def makeConstant() => λ(x: !𝔹) cfree. true; /// error
+// generic types that may be classical (only `qtype` is fully quantum)
+def swapAny[τ](x: τ, y: τ) cfree => (y, x); /// error
+// local functions, also of recursive and generic functions and with loops
+def local(){ def bad(x: !𝔹) cfree => false; return bad(true); } /// error
+def localLoop(){ def bad(x: !𝔹) cfree => false; for i in [0..2) { } return bad(true); } /// error
+def localRec(const n: !ℕ){ def bad(x: !𝔹) cfree => false; if n == 0 { return bad(true); } return localRec(n sub 1); } /// error
+def localGen[n: !ℕ](y: !uint[n]){ def bad(x: !𝔹) cfree => false; return bad(true); } /// error
+// a declaration without a body cannot be checked
+def declared(x: !𝔹) cfree: !𝔹; /// error

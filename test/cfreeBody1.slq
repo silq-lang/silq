@@ -1,0 +1,58 @@
+// args: --run
+
+// Bodies that a `cfree` function may have: each is also valid with quantum
+// non-`const` parameters, so no two arguments give the same result.
+
+// updates in place
+def inc(x: !uint[4]) cfree { x += 1; return x; }
+def mix(x: !uint[4], const y: !uint[4]) cfree { x -= y; x ⊕= 5; return x; }
+def addN(const k: !ℕ, x: !uint[4]) cfree { x += k; return x; }
+// rearranging the arguments
+def swap(x: !𝔹, y: !𝔹) cfree => (y, x);
+def swapIf(const c: !𝔹, x: !𝔹, y: !𝔹) cfree => if c then (y, x) else (x, y);
+def unpair(p: !𝔹 × !𝔹) cfree { (a, b) := p; return (b, a); }
+// keeping the arguments next to what is computed from them
+def keep(x: !𝔹, y: !𝔹) cfree { z := x && y; return (x, y, z); }
+def twice(x: !𝔹) cfree => (dup(x), x);
+// quantum arguments, and calls of `cfree` functions that consume them
+def flip(x: 𝔹) cfree => X(x);
+def flipBoth(x: 𝔹, y: 𝔹) cfree => (flip(x), flip(y));
+def cnot(const c: 𝔹, y: 𝔹) cfree => CNOT(c, y);
+// loops, generic functions and lambdas
+def incTimes(const n: !ℕ, x: !uint[4]) cfree { for i in [0..n) { x += 1; } return x; }
+def incGen[n: !ℕ](x: !uint[n]) cfree { x += 1; return x; }
+// declared return types
+def incR(x: !uint[4]) cfree: !uint[4] { x += 1; return x; }
+def addR(const n: !ℕ, x: !int[4]) cfree: !int[4] { x += n; return x; }
+// local functions, generic types that are quantum, and captures
+def swapQ[τ: qtype](x: τ, y: τ) cfree => (y, x);
+def localInc(x: !uint[4]){ def inc1(y: !uint[4]) cfree { y += 1; return y; } return inc1(x); }
+def addCaptured(x: !uint[4]){ z := 2: !uint[4]; f := λ(y: !uint[4]) cfree { y += z; return y; }; return f(x); }
+// no non-`const` parameters: nothing to collide
+def five() cfree => 5;
+def plus(const x: !ℕ) cfree => x + 1;
+
+def main(){
+	a := inc(3: !uint[4]);
+	b := mix(a, 1: !uint[4]);
+	c := addN(2, b);
+	(d, e) := swap(true, false);
+	(f, g) := swapIf(true, false, true);
+	(h, i) := unpair((true, false));
+	(j, k, l) := keep(true, true);
+	(m, o) := twice(true);
+	(p, q) := measure(flipBoth(0: 𝔹, 1: 𝔹));
+	r := measure(cnot(1: 𝔹, 0: 𝔹));
+	s := incTimes(3, 0: !uint[4]);
+	t := incGen[3](6: !uint[3]);
+	u := (λ(x: !uint[4]) cfree { x += 2; return x; })(1: !uint[4]);
+	v := incR(1: !uint[4]);
+	w := addR(2, 1: !int[4]);
+	(qa, qb) := measure(swapQ(0: 𝔹, 1: 𝔹));
+	li := localInc(4: !uint[4]);
+	ca := addCaptured(4: !uint[4]);
+	assert(a == 4 && b == 6 && c == 8);
+	assert(!d && e && f && !g && !h && i && j && k && l && m && o);
+	assert(p && !q && r && s == 3 && t == 7 && u == 3 && v == 2 && w == 3 && qa && !qb && li == 5 && ca == 6 && five() == 5 && plus(1) == 2);
+	return (a, b, c, s, t, u);
+}
