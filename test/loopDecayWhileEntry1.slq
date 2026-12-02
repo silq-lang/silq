@@ -1,0 +1,38 @@
+// args: --run
+
+def known(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	while c<2 { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹);
+	return (n,v);
+}
+def knownReadInBody(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	s:=0;
+	c:=0;
+	while c<2 { s+=v.length; c+=1; n+=1; }
+	v:=vector(n,0:!𝔹);
+	return (n,s,v);
+}
+def nested(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	while c<m {
+		c+=1;
+		d:=0;
+		while d<2 { d+=1; n+=1; }
+		forget(d);
+	}
+	n+=1;
+	v:=vector(n,0:!𝔹);
+	return (n,v);
+}
+def main(){
+	r:=(known(),knownReadInBody(),nested(0),nested(1));
+	assert(r==((4,[0,0,0,0]),(4,4,[0,0,0,0]),(3,[0,0,0]),(5,[0,0,0,0,0])));
+	return r;
+}

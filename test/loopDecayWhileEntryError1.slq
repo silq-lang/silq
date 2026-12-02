@@ -1,0 +1,25 @@
+def unknownAtEntry(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=m;
+	while c<2 { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def falseAtEntry(){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=5;
+	while c<2 { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
+def updatedBeforeLoop(m:!ℕ){
+	n:=2;
+	v:=vector(n,1:!𝔹);
+	c:=0;
+	c+=m;
+	while c<2 { c+=1; n+=1; }
+	v:=vector(n,0:!𝔹); /// error
+	return (n,v);
+}
