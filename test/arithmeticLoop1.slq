@@ -1,0 +1,36 @@
+// args: --run
+
+def ab[n:!ℕ,m:!ℕ](x:𝔹^(n+m))qfree:𝔹^(m+n){ return x; }
+def flipFirst[n:!ℕ,m:!ℕ](x:𝔹^(n·(m+1)))qfree:𝔹^(m·n+n){ x[0]:=X(x[0]); return x; }
+
+def forLoop[n:!ℕ,m:!ℕ](x:𝔹^(n+m)){ // (a value that the loop carries, whose type the body changes to one that is equal by the laws of arithmetic)
+	for j in [0..2) { x:=ab[n,m](x); }
+	return measure(x);
+}
+def whileLoop[n:!ℕ,m:!ℕ](x:𝔹^(n+m)){
+	c:=0;
+	while c<3 { x:=ab[n,m](x); c+=1; }
+	return measure(x);
+}
+def doWhileLoop[n:!ℕ,m:!ℕ](x:𝔹^(n+m)){
+	c:=0;
+	do{ x:=ab[n,m](x); c+=1; }while c<3;
+	return measure(x);
+}
+def repeatLoop[n:!ℕ,m:!ℕ](x:𝔹^(n+m)){
+	repeat 2 { x:=ab[n,m](x); }
+	return measure(x);
+}
+def flipped[n:!ℕ,m:!ℕ](x:𝔹^(n·(m+1))){ // (a product)
+	for j in [0..3) { x:=flipFirst[n,m](x); }
+	return measure(x);
+}
+def nested[n:!ℕ,m:!ℕ](x:𝔹^(n+m)){
+	for i in [0..2) { for j in [0..2) { x:=ab[n,m](x); } x:=ab[m,n](x); }
+	return measure(x);
+}
+def main(){
+	r:=(forLoop[1,2](vector(3,1:𝔹)),whileLoop[2,1]((1:𝔹,0:𝔹,1:𝔹)),doWhileLoop[1,1]((0:𝔹,1:𝔹)),repeatLoop[2,2](vector(4,0:𝔹)),flipped[1,2]((0:𝔹,1:𝔹,1:𝔹)),nested[1,2]((0:𝔹,0:𝔹,1:𝔹)));
+	assert(r==((1,1,1),(1,0,1),(0,1),(0,0,0,0),(1,1,1),(0,0,1)));
+	return r;
+}
