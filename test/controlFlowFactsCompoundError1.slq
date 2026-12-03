@@ -1,0 +1,32 @@
+def afterConditional[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{
+	if n=m+1 { }
+	return y; /// error
+}
+def otherBranch[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{
+	if n=m+1 { return vector(n,false); }
+	else { return y; } /// error
+}
+def otherExpression[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^n{
+	if n=m+1 { return y; } /// error
+	return vector(n,false);
+}
+def changed[n:!ℕ](y:!𝔹^(n+1),m:!ℕ){
+	if m=n+1 {
+		m+=1;
+		z:=y:!𝔹^m; /// error
+	}
+	return y;
+}
+def lessOrEqual(a:𝔹^3,i:!ℕ,j:!ℕ){
+	if i≤j { (a[i],a[j]):=(X(a[i]),X(a[j])); } /// error
+	return measure(a);
+}
+def notLess(a:𝔹^3,i:!ℕ,j:!ℕ){
+	if ¬(i<j) { (a[i],a[j]):=(X(a[i]),X(a[j])); } /// error
+	return measure(a);
+}
+def afterWhile[n:!ℕ](y:!𝔹^n,i:!ℕ){
+	while i=n { i+=1; }
+	z:=y:!𝔹^i; /// error
+	return z;
+}

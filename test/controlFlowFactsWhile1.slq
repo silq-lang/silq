@@ -1,0 +1,23 @@
+// args: --run
+
+def g[k:!ℕ](x:𝔹^k,y:𝔹^k)qfree⇒(x,y);
+
+def condition[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m){ // (the body of a `while` loop has the facts of its condition)
+	c:=0;
+	while n=m && c<2 { (x,y):=g(x,y); c+=1; }
+	return (measure(x),measure(y),c);
+}
+def changing[n:!ℕ](y:!𝔹^n,i:!ℕ){ // (the condition mentions a variable that the loop changes)
+	s:=0;
+	while i=n { z:=y:!𝔹^i; s+=z.length; i+=1; }
+	return (s,i);
+}
+def aliasing(a:𝔹^3,i:!ℕ,j:!ℕ){ // (the alias analysis)
+	while i≠j && j<3 { (a[i],a[j]):=(X(a[i]),X(a[j])); j+=1; }
+	return (measure(a),j);
+}
+def main(){
+	r:=(condition[2,2](vector(2,1:𝔹),vector(2,0:𝔹)),condition[2,3](vector(2,1:𝔹),vector(3,0:𝔹)),changing[2]((true,false),2),aliasing(vector(3,0:𝔹),0,1));
+	assert(r==(((1,1),(0,0),2),((1,1),(0,0,0),0),(2,3),((0,1,1),3)));
+	return r;
+}

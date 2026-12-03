@@ -1,0 +1,59 @@
+// args: --run
+
+def g[k:!ℕ](x:𝔹^k,y:𝔹^k)qfree⇒(x,y);
+def twice(n:!ℕ)lifted:!ℕ⇒2*n;
+
+def successor[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^(m+1)){ // (generic inference, `n` stands for `m+1`)
+	if n=m+1 { (x,y):=g(x,y); }
+	return (measure(x),measure(y));
+}
+def returned[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (a return type)
+	if m+1=n { return y; }
+	return vector(n,false);
+}
+def called[n:!ℕ,m:!ℕ](y:!𝔹^twice(m)):!𝔹^n{ // (a deterministic call)
+	if twice(m)=n { return y; }
+	return vector(n,true);
+}
+def chained[n:!ℕ,m:!ℕ,k:!ℕ](y:!𝔹^(k+1)):!𝔹^n{ // (a class with variables and an expression)
+	if n=m { if m=k+1 { return y; } }
+	return vector(n,false);
+}
+def merged[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (a merge keeps the type of the version that the branch does not define)
+	z:=vector(n,false);
+	if n=m+1 { z=y; }
+	return z;
+}
+def conditionalExpression[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{
+	return if m+1=n then y else vector(n,true);
+}
+def known[n:!ℕ](y:!𝔹^(n+1),a:!ℕ):!𝔹^a{ // (through the known value of a variable)
+	b:=n;
+	if a=b+1 { return y; }
+	return vector(a,false);
+}
+def cyclic[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (facts that equate each variable with an expression that mentions the other)
+	if n=m+1 { if m=n+1 { return y; } }
+	return vector(n,false);
+}
+def bothExpressions[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^twice(n){ // (no side is a variable)
+	if twice(n)=m+1 { return y; }
+	return vector(twice(n),false);
+}
+def normalized[n:!ℕ,m:!ℕ,k:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (expressions that are the same with the representatives of the variables that they mention)
+	if n=k+1 { if m=k { return y; } }
+	return vector(n,false);
+}
+def constant[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (an expression that is a constant with the representatives of the variables that it mentions)
+	if m=2 && n=m+1 { return y; }
+	return vector(n,false);
+}
+def inherited[n:!ℕ,m:!ℕ,k:!ℕ](y:!𝔹^(m+1)):!𝔹^n{ // (a conditional expression where the facts of the enclosing scope also hold)
+	if m≠k { assert(false); }
+	return if n=k+1 then y else vector(n,false);
+}
+def main(){
+	r:=(successor[3,2](vector(3,1:𝔹),vector(3,0:𝔹)),returned[2,1]((true,false)),returned[3,1]((true,false)),called[4,2](vector(twice(2),true)),called[3,2](vector(twice(2),true)),chained[3,3,2]((false,true,true)),merged[2,1]((true,true)),merged[3,1]((true,true)),conditionalExpression[2,1]((false,true)),known[1]((true,true),2),cyclic[2,1]((true,false)),bothExpressions[2,3](vector(4,true)),bothExpressions[2,2]((true,false,true)),normalized[3,2,2]((true,false,true)),constant[3,2]((true,false,true)),constant[3,1]((true,false)),inherited[3,2,2](vector(3,true)),inherited[2,2,2](vector(3,true)));
+	assert(r==(((1,1,1),(0,0,0)),(1,0),(0,0,0),(1,1,1,1),(1,1,1),(0,1,1),(1,1),(0,0,0),(0,1),(1,1),(0,0),(1,1,1,1),(0,0,0,0),(1,0,1),(1,0,1),(0,0,0),(1,1,1),(0,0)));
+	return r;
+}
