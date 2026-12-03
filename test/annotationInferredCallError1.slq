@@ -1,0 +1,14 @@
+def twice(n:!ℕ)lifted⇒2*n;
+
+def generic[n:!ℕ](y:!𝔹^(n+1)):!𝔹^twice(n){
+	return y; /// error
+}
+def plain(n:!ℕ,y:!𝔹[]):!𝔹^twice(n){
+	return y; /// error
+}
+def nested(n:!ℕ){
+	def inner(y:!𝔹^(n+1)):!𝔹^twice(n){
+		return y; /// error
+	}
+	return inner(vector(n+1,true));
+}

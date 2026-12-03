@@ -1,0 +1,19 @@
+// args: --run
+
+def twice(n:!ℕ)lifted⇒2*n;
+
+def generic[n:!ℕ](y:!𝔹^twice(n)):!𝔹^twice(n){ // (the return type annotation calls a function whose return type is inferred)
+	return y;
+}
+def plain(n:!ℕ):!𝔹^twice(n){
+	return vector(twice(n),false);
+}
+def nested(n:!ℕ){
+	def inner(y:!𝔹^twice(n)):!𝔹^twice(n){ return y; }
+	return inner(vector(twice(n),true));
+}
+def main(){
+	r:=(generic[2](vector(twice(2),true)),plain(1),nested(1));
+	assert(r==((1,1,1,1),(0,0),(1,1)));
+	return r;
+}
