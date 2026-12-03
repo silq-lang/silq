@@ -1,0 +1,46 @@
+// args: --run
+
+def apply(const g:𝟙 →qfree 𝔹,x:𝔹)qfree{ x⊕=g(); return x; }
+
+def classicalMadeQuantum(){ // (the reversal of a function that calls a classical function that a coercion makes quantum)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	y:=apply(g,0:𝔹);
+	a:=measure(dup(y));
+	z:=reverse(apply)(g,y);
+	return (a,measure(z));
+}
+def classicalParameter(){ // (the parameter of the coerced function is classical)
+	k:=λ(c:!𝔹)qfree⇒c;
+	g:=k coerce !𝔹 →qfree 𝔹;
+	h:=λ(x:𝔹)qfree{ x⊕=g(true); return x; };
+	y:=h(0:𝔹);
+	a:=measure(dup(y));
+	z:=reverse(h)(y);
+	return (a,measure(z));
+}
+def mfreeCoerced(){ // (a `qfree` function coerced to an `mfree` type)
+	k:=λ(x:𝔹)qfree{ x:=X(x); return x; };
+	g:=k coerce 𝔹 →mfree 𝔹;
+	h:=λ(x:𝔹)mfree⇒g(x);
+	y:=h(0:𝔹);
+	a:=measure(dup(y));
+	z:=reverse(h)(y);
+	return (a,measure(z));
+}
+def withQubit(){ // (a closure that also captures a qubit)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	q:=0:𝔹;
+	h:=λ(x:𝔹)qfree{ x⊕=g(); x⊕=q; return x; };
+	y:=h(0:𝔹);
+	a:=measure(dup(y));
+	z:=reverse(h)(y);
+	forget(q=0:𝔹);
+	return (a,measure(z));
+}
+def main(){
+	r:=(classicalMadeQuantum(),classicalParameter(),mfreeCoerced(),withQubit());
+	assert(r==((1,0),(1,0),(1,0),(1,0)));
+	return r;
+}

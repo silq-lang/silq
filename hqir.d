@@ -300,6 +300,11 @@ struct FunctionValue {
 	QReg[] qCapMovedR;
 	bool spent = false;
 
+	QReg[] quantumCaptures(bool moved) { // (the quantum parts of the `const` or the moved captures for a direct call, `null` for units: none if the value has no quantum part, see `Value.newFunction`)
+		if(qcg) return moved ? qCapMovedR : qCapConstR;
+		return (moved ? info.movedCaptures : info.constCaptures).filter!(cap => cap.hasQuantum).map!(cap => cast(QReg) null).array;
+	}
+
 	FunctionValue getSpent(CCGen ccg, QCGen qcg) {
 		auto r = this;
 		r.ccg = ccg;
@@ -429,6 +434,10 @@ final class Value {
 		if((!qtype || qtype is sc.ctx.qtUnit) && (!qtypeConst || qtypeConst is sc.ctx.qtUnit) && (!qtypeMoved || qtypeMoved is sc.ctx.qtUnit)) {
 			foreach(val; chain(constCaptures, movedCaptures)) {
 				if(val.hasQuantum) sc.qcg.deallocUnit(val.qreg);
+			}
+			if(typeHasQuantum(fi.fd.ftype)) { // (a value of a quantum function type without quantum part, as for `genPromote`: its captures have none, e.g., a function that a coercion makes quantum; the calls of `implCall` pass units for them, see `directCaptures`)
+				assert(qtypeConst || qtypeMoved);
+				v._creg = qtype ? sc.ccg.qfuncPack(v._creg, qtype) : sc.ccg.qfuncPack2(v._creg, qtypeConst, qtypeMoved);
 			}
 			v.func = FunctionValue(fi, cCapR[]);
 			return v;
@@ -4177,10 +4186,10 @@ class ScopeWriter {
 				ccg.checkLtInt(check, ctx.intZero, len);
 			}
 		}
-		if(typeHasClassical(itemTy) && !v.hasClassical || typeHasQuantum(itemTy) && !v.hasQuantum) {
+		if(typeHasClassical(itemTy) && !v.hasClassical || typeHasQuantum(itemTy) && !v.hasQuantum && !typeHasQDep(itemTy) && getQTypeRaw(itemTy, null) !is ctx.qtUnit) {
 			return valAbort(itemTy); // (a vector of length zero: the check fails)
 		}
-		return valNewQ(rc, rq);
+		return valNewQ(rc, rq); // (without quantum part if the items have none, e.g., closures whose captures have none, see `valPack`)
 	}
 
 	Value implIndexDupCInt(Value v, CReg bits, CReg i) {
@@ -5087,10 +5096,10 @@ class ScopeWriter {
 			auto qiAp = appender!(QReg[]);
 			cAp.put(ci.target.func.cCapR);
 			if(hasConstCapture(ci.captureAnnotation)) {
-				qcAp.put(ci.target.func.qCapConstR);
+				qcAp.put(ci.target.func.quantumCaptures(false));
 			}
 			if(hasMovedCapture(ci.captureAnnotation)) {
-				qiAp.put(ci.target.func.qCapMovedR);
+				qiAp.put(ci.target.func.quantumCaptures(true));
 			}
 
 			assert(ci.args.length == ci.targetF.params.length);
@@ -5428,7 +5437,7 @@ class ScopeWriter {
 			auto qiAp = appender!(QReg[]);
 			cAp.put(ci.target.func.cCapR);
 			if(hasConstCapture(ci.captureAnnotation)) {
-				qcAp.put(ci.target.func.qCapConstR); // (e.g., `reverse(f)(z):=…` for `f` with `const` quantum captures)
+				qcAp.put(ci.target.func.quantumCaptures(false)); // (e.g., `reverse(f)(z):=…` for `f` with `const` quantum captures)
 			}
 			assert(!ci.target.func.qCapMovedR.length, "reverse call with moved captures");
 
@@ -7726,7 +7735,10 @@ class ScopeWriter {
 				auto cfunc = ccg.qfuncInner(arg.creg);
 				if(!arg.hasQuantum) return cfunc;
 				auto qtype = ccg.qfuncQType(arg.creg);
-				if(qtype is ctx.qtUnit) return cfunc;
+				if(qtype is ctx.qtUnit) { // (e.g., a component of a tuple whose value has no quantum part, see `valUnpack`)
+					qcg.deallocUnit(arg.qreg);
+					return cfunc;
+				}
 				auto bv = new CReg();
 				qcg.writeMOp(opMeasureBitvec, [bv], [], [qtype], [], [arg.qreg]);
 				string op = hasMoved ? "silq_builtin.qfunc_moved_bitvec" : "silq_builtin.qfunc_const_bitvec";
@@ -7736,7 +7748,10 @@ class ScopeWriter {
 				if(!arg.hasQuantum) return cfunc;
 				auto qtypes = ccg.qfuncQType2(arg.creg);
 				auto qtypeConst = qtypes[0], qtypeMoved = qtypes[1];
-				if(qtypeConst is ctx.qtUnit && qtypeMoved is ctx.qtUnit) return cfunc;
+				if(qtypeConst is ctx.qtUnit && qtypeMoved is ctx.qtUnit) {
+					qcg.deallocUnit(arg.qreg);
+					return cfunc;
+				}
 				auto qcCap = new QReg(), qiCap = new QReg();
 				qcg.writeQOp(opUnpack(2), [qcCap, qiCap], [qtypeConst, qtypeMoved], [], [arg.qreg]);
 				auto bvConst = new CReg();
@@ -8579,7 +8594,12 @@ class ScopeWriter {
 		qiCall[0] = qiCap;
 
 		auto r = subsc.valNewQ(conv.cod.from);
-		subsc.qcg.writeMOp(opCallMeasureIndirect, [r.creg], [r.qreg], cCall, qcCall, qiCall);
+		if(fromTy.annotation <= ast_ty.Annotation.none) {
+			subsc.qcg.writeMOp(opCallMeasureIndirect, [r.creg], [r.qreg], cCall, qcCall, qiCall);
+		} else { // (as for the calls of `dumpIndirect`, so that a reversal of the conversion of a `qfree` or `mfree` function can run the call backwards, e.g., `reverse(f)(g,x)` for `f` that calls `g`, a classical function that a coercion makes quantum)
+			subsc.ccg.writeCOp(opCallClassical(null), [r.creg], cCall);
+			subsc.qcg.writeQOp(fromTy.annotation >= ast_ty.Annotation.qfree ? opCallQfree(null) : opCallMfree(null), [r.qreg], cCall, qcCall, qiCall);
+		}
 		subsc.qcg.forget(qcCall[1]);
 		r = subsc.genConvert(conv.cod, r);
 

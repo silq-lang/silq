@@ -1,0 +1,99 @@
+// args: --run
+
+def made()qfree{ x:=1:𝔹; g:=λ()qfree⇒dup(x); forget(x); return g; }
+def madeVector(m:!ℕ)qfree{ x:=vector(m+1,1:𝔹); g:=λ()qfree⇒dup(x); forget(x); return g; }
+def apply(const g:𝟙 →qfree 𝔹)qfree⇒g();
+def applyConsumed(g:𝟙 →qfree 𝔹){ v:=measure(g()); m:=measure(g); return (v,m()); }
+def applyGeneric[τ:qtype](const g:𝟙 →qfree τ)qfree⇒g();
+def returned(){ k:=λ()qfree⇒1:!𝔹; g:=k coerce 𝟙 →qfree 𝔹; return λ()qfree⇒g(); }
+
+def direct(){ // (a closure that captures a classical function that a coercion makes quantum)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	h:=λ()qfree⇒g();
+	return (measure(h()),measure(h()));
+}
+def fromFunction(m:!ℕ){ // (a closure that a `qfree` function returns for classical arguments, coerced)
+	g:=madeVector(m) coerce 𝟙 →qfree 𝔹^(m+1);
+	h:=λ()qfree⇒g();
+	v:=measure(h());
+	w:=made() coerce 𝟙 →qfree 𝔹;
+	h2:=λ()qfree⇒w();
+	return (v.length,measure(h2()));
+}
+def zeroLength(){ // (captures of zero-length quantum vectors, also moved)
+	n:=0;
+	x:=vector(n,0:𝔹);
+	h:=λ()qfree⇒dup(x);
+	v:=measure(h());
+	y:=vector(n,0:𝔹);
+	h2:=λ()qfree⇒y;
+	w:=measure(h2());
+	u:=measure(x);
+	return (v.length,w.length,u.length);
+}
+def passed(){ // (as arguments, returned, captured again, measured, in a tuple, coerced)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	h:=λ()qfree⇒g();
+	h2:=λ()qfree⇒h();
+	a:=measure(apply(h));
+	b:=measure(applyGeneric(h2));
+	c:=applyConsumed(h);
+	r:=returned();
+	d:=measure(r());
+	m:=measure(h2);
+	t:=(h2,2);
+	e:=measure(t[0]());
+	h3:=h2 coerce 𝟙 →mfree 𝔹;
+	f:=measure(h3());
+	return (a,b,c,d,m(),e,f);
+}
+def component(){ // (a component of a tuple whose value has no quantum part, measured)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	h:=λ()qfree⇒g();
+	a:=(h,2)[0];
+	b:=(g,2)[0];
+	ma:=measure(a);
+	mb:=measure(b);
+	return (ma(),mb());
+}
+def branches(c:!𝔹){ // (merged with a closure that captures a qubit)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	q:=0:𝔹;
+	h:=if c then λ()qfree⇒g() else λ()qfree⇒dup(q);
+	if c { h2:=λ()qfree⇒g(); } else { h2:=λ()qfree⇒dup(q); }
+	v:=(measure(h()),measure(h2()));
+	forget(q=0:𝔹);
+	return v;
+}
+def controlled(){ // (under quantum control and in loops)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	h:=λ()qfree⇒g();
+	q:=H(0:𝔹);
+	r:=0:𝔹;
+	if q { r⊕=h(); }
+	s:=measure(r)==measure(q);
+	c:=0:!ℕ;
+	for i in 0..3 { if measure(h()) { c+=1; } }
+	j:=0:!ℕ;
+	while j<2 { if measure(h()) { c+=1; } j+=1; }
+	return (s,c);
+}
+def reversed(){ // (the reversal of a closure that calls one)
+	k:=λ()qfree⇒1:!𝔹;
+	g:=k coerce 𝟙 →qfree 𝔹;
+	h:=λ(x:𝔹)qfree{ x⊕=g(); return x; };
+	y:=h(0:𝔹);
+	a:=measure(dup(y));
+	z:=reverse(h)(y);
+	return (a,measure(z));
+}
+def main(){
+	r:=(direct(),fromFunction(2),zeroLength(),passed(),component(),branches(true),branches(false),controlled(),reversed());
+	assert(r==((1,1),(3,1),(0,0,0),(1,1,(1,1),1,1,1,1),(1,1),(1,1),(0,0),(1,5),(1,0)));
+	return r;
+}
