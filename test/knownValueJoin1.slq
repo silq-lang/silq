@@ -1,0 +1,79 @@
+// args: --run
+
+def known(c:!𝔹,n:!ℕ):!𝔹^n{ // (the join of `!𝔹^k` after `k:=n` and of `!𝔹^n`)
+	k:=n;
+	z:=vector(k,false);
+	if c { z=vector(n,true); }
+	return z;
+}
+def constant(c:!𝔹):!𝔹^3{
+	k:=3;
+	z:=vector(k,false);
+	if c { z=vector(3,true); }
+	return z;
+}
+def arithmetic(c:!𝔹,n:!ℕ,m:!ℕ):!𝔹^(n+m){ // (known values and the laws of arithmetic)
+	k:=m+n;
+	z:=vector(k,false);
+	if c { z=vector(n+m,true); }
+	return z;
+}
+def conditionalExpression(c:!𝔹,n:!ℕ):!𝔹^n{
+	k:=n;
+	return if c then vector(k,true) else vector(n,false);
+}
+def qubits(c:!𝔹,n:!ℕ):𝔹^n{
+	k:=n;
+	z:=vector(k,0:𝔹);
+	if c { forget(z=vector(k,0:𝔹)); z:=vector(n,1:𝔹); }
+	return z;
+}
+def branchLocal(c:!𝔹,n:!ℕ):!𝔹^n{ // (a local of a branch, which the merge does not keep)
+	if c { m:=n; z:=vector(m,false); } else { z:=vector(n,true); }
+	return z;
+}
+def constLocal(c:!𝔹,n:!ℕ):!𝔹^(n+1){
+	if c { const m:=n+1; z:=vector(m,false); } else { z:=vector(1+n,true); }
+	return z;
+}
+def pair(c:!𝔹,n:!ℕ):!𝔹^n×!𝔹^n{
+	if c { m:=n; z:=(vector(m,false),vector(m,true)); } else { z:=(vector(n,true),vector(n,false)); }
+	return z;
+}
+def nested(c:!𝔹,d:!𝔹,n:!ℕ):!𝔹^(2·n){
+	if c { m:=n; if d { k:=m+m; z:=vector(k,false); } else { z:=vector(2·m,true); } } else { z:=vector(2·n,true); }
+	return z;
+}
+def quantumControl(c:𝔹,n:!ℕ):𝔹^n×𝔹{
+	if c { m:=n; z:=vector(m,0:𝔹); } else { z:=vector(n,0:𝔹); }
+	return (z,c);
+}
+def continued(const k:!ℕ,n:!ℕ):!𝔹^(1+n){ // (the code after the conditional continues a loop that returns, see `--remove-loops`)
+	if k<5 { const m:=n+1; z:=vector(m,false); j:=0; while j<k { j+=1; return vector(n+1,true); } } else { z:=vector(1+n,true); }
+	return z;
+}
+def loopLocal(n:!ℕ,k:!ℕ):!𝔹^n{ // (a local of the body of a loop)
+	z:=vector(n,false);
+	for i in 0..k { m:=n; z=vector(m,true); }
+	return z;
+}
+def whileLocal(n:!ℕ,k:!ℕ):!𝔹^n{
+	z:=vector(n,false);
+	i:=0;
+	while i<k { m:=n; z=vector(m,true); i+=1; }
+	return z;
+}
+def preserved(k:!ℕ):(!ℕ^1)^2{ // (the body keeps the lengths of the values that the loop starts with)
+	x:=(vector(1,0:!ℕ),vector(1,0:!ℕ));
+	for i in 0..k { n:=x[0].length; x=(vector(n,i:!ℕ),vector(n,1:!ℕ)); }
+	return x;
+}
+def main(){
+	r:=(known(true,2),known(false,2),constant(true),constant(false),arithmetic(true,1,1),arithmetic(false,1,1),conditionalExpression(true,2),conditionalExpression(false,1),measure(qubits(true,2)),measure(qubits(false,1)));
+	assert(r==((1,1),(0,0),(1,1,1),(0,0,0),(1,1),(0,0),(1,1),(0,),(1,1),(0,)));
+	s:=(branchLocal(true,2),branchLocal(false,1),constLocal(true,1),constLocal(false,0),pair(true,1),pair(false,1));
+	assert(s==((0,0),(1,),(0,0),(1,),((0,),(1,)),((1,),(0,))));
+	t:=(nested(true,true,1),nested(true,false,1),nested(false,false,1),measure(quantumControl(1:𝔹,1)),continued(0,1),continued(1,1),continued(5,1),loopLocal(2,1),loopLocal(1,0),whileLocal(2,2),preserved(2));
+	assert(t==((0,0),(1,1),(1,1),((0,),1),(0,0),(1,1),(1,1),(1,1),(0,),(1,1),((1,),(1,))));
+	return (r,s,t);
+}

@@ -1,0 +1,39 @@
+def different(c:!𝔹):!𝔹^1{
+	if c { k:=1; z:=vector(k,false); } else { k:=2; z:=vector(k,true); }
+	return z; /// error
+}
+def changed(c:!𝔹,n:!ℕ):!𝔹^n{ // (the branch changes the variable)
+	k:=n;
+	z:=vector(k,false);
+	if c { k=n+1; z=vector(k,true); }
+	return z; /// error
+}
+def facts(n:!ℕ,m:!ℕ):!𝔹^n{ // (not by facts, which do not hold where the branches merge)
+	z:=vector(n,false);
+	if n=m { z=vector(m,true); } else { z=vector(m,false); }
+	return z; /// error
+}
+def branchLocal(c:!𝔹,n:!ℕ):!𝔹^n{ // (a local of a branch whose known value differs)
+	if c { m:=n+1; z:=vector(m,false); } else { z:=vector(n,true); }
+	return z; /// error
+}
+def quantumControl(c:𝔹,n:!ℕ){
+	if c { m:=n+1; z:=vector(m,0:𝔹); } else { z:=vector(n,0:𝔹); }
+	return (z,c); /// error
+}
+def loopLocal(n:!ℕ,k:!ℕ):!𝔹^n{
+	z:=vector(n,false);
+	for i in 0..k { m:=n+1; z=vector(m,true); }
+	return z; /// error
+}
+def grown(k:!ℕ):(!ℕ^1)^2{ // (not by the known value `1` of `n` in the analysis of the first iteration)
+	x:=(vector(1,0:!ℕ),vector(1,0:!ℕ));
+	for i in 0..k { n:=x[0].length; x=(vector(n+1,i:!ℕ),vector(n+1,1:!ℕ)); }
+	return x; /// error
+}
+def outerLoop(n:!ℕ,k:!ℕ):!𝔹^n{ // (not with the known value of a variable from outside of a loop at its merge, as `--remove-loops` passes the variable to the function of the loop, which knows no value for it)
+	l:=n;
+	z:=vector(l,false);
+	for i in 0..k { z=vector(n,true); }
+	return z; /// TODO
+}
