@@ -1,0 +1,13 @@
+// args: --run
+
+def f(a:𝔹,j:!𝔹){
+	v0:=dup(a);
+	w:=dup(a);
+	if v0 { if j { x:=a; assert(false); } } /// run_error
+	forget(w);
+	return a;
+}
+def main(){
+	r:=measure(f(H(0:𝔹),true));
+	return r;
+}

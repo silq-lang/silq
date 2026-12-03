@@ -1172,6 +1172,7 @@ struct CondRet {
 
 		foreach (name, ref var; w.vars) {
 			if(!var.value) continue;
+			assert(!var.borrowed, format("variable %s borrowed at a conditional return", name.str));
 			if(var.carried.length) ScopeWriter.splitCarried(var);
 			CReg creg = null;
 			if(var.value.hasClassical) {
@@ -2661,6 +2662,7 @@ struct Variable {
 	ast_decl.Declaration decl;
 	Value value;
 	Carried[] carried; // (the splits of the conditionals whose branches abort without consuming it, see `ScopeWriter.carry`)
+	bool borrowed; // (the version of a branch that has the value of the version from before the conditional, which an enclosing writer keeps: a use that consumes it, on a path that aborts, gets a copy, see `ScopeWriter.genSplit`)
 }
 
 struct Carried {
@@ -2937,7 +2939,10 @@ class ScopeWriter {
 	}
 
 	void carry(CondAny cond, ScopeWriter aborts) { // (where the code after a conditional continues one branch, as the paths under `cond` abort, see `ast.semantic_.statementSemanticImpl(IteExp)`: the quantum variables that the analysis does not split, as those paths do not consume them, are split where they are first consumed, so that the values that the branches or the code after the conditional uncompute from them can read them until then, see `splitCarried`)
-		foreach(name, ref var; vars) if(var.value && var.value.hasQuantum) var.carried ~= Carried(cond, this, aborts);
+		foreach(name, ref var; vars) if(var.value && var.value.hasQuantum) {
+			assert(!var.borrowed, format("variable %s borrowed at a conditional return", name.str));
+			var.carried ~= Carried(cond, this, aborts);
+		}
 	}
 
 	static void splitCarried(ref Variable var) { // (the splits that `carry` defers: the parts of the paths that abort are deallocated there)
@@ -3223,6 +3228,7 @@ class ScopeWriter {
 		if (p.decl !is decl && isDup) {
 			for(auto d = decl.promotedFrom; d; d = d.promotedFrom) { // TODO: is there a better way to do this?
 				if(d is p.decl) {
+					assert(!p.borrowed, format("Variable %s promoted while borrowed", name.str));
 					auto prev = cast(ast_decl.VarDecl) p.decl, new_ = cast(ast_decl.VarDecl) decl;
 					assert(prev && new_);
 					auto conv = ast_conv.typeExplicitConversion!true(prev.vtype, new_.vtype, ast_exp.TypeAnnotationType.annotation);
@@ -3238,7 +3244,12 @@ class ScopeWriter {
 		if(isDup || copy) {
 			v = valDup(v);
 		} else {
+			if(p.borrowed) {
+				assert(onAbortingPath(name), format("Variable %s consumed while borrowed", name.str));
+				v = valDup(v); // (on a path that aborts under quantum control, which does not need the value: a copy, which it deallocates where it aborts, see `genSplit`)
+			}
 			p.value = null;
+			p.borrowed = false;
 		}
 		if (p.decl !is decl) {
 			// (a const use may find a split of the declaration, or a merge of such splits, e.g., in a type that mentions the version from before an `if` statement)
@@ -3336,6 +3347,11 @@ class ScopeWriter {
 	void checkEmpty(bool isAbort) {
 		foreach(name, ref var; vars) {
 			if(!var.value) continue;
+			if(var.borrowed) { // (an enclosing writer keeps it, see `genSplit`)
+				var.value = null;
+				var.borrowed = false;
+				continue;
+			}
 			if(!var.value.hasQuantum) continue;
 			assert(isAbort, format("variable %s not consumed", name.str));
 			if(var.carried.length) splitCarried(var);
@@ -3433,6 +3449,13 @@ class ScopeWriter {
 			assert(t.d0 || continuesOther(sc0), format("Split variable %s missing in if-false", id));
 			triples ~= t;
 		}
+		auto bs0 = cast(ast_scope.BlockScope) sc0, bs1 = cast(ast_scope.BlockScope) sc1;
+		bool passes(ast_decl.Declaration outer) { // (under quantum control, where no branch returns: a variable whose versions all branches that do not diverge keep and merge, which only paths that abort consume, is not split, as those paths do not need its value, see `getVar`, and the version after the conditional keeps the value of the version from before it, see `keepLent`; the analysis keeps the dependencies on it, see `ast.scope_.Scope.passesThrough`)
+			if(!bs0 || !bs1 || !ast_scope.Scope.passesThrough(bs1) || outer.getId !in (bs1.diverges ? bs0 : bs1).keptValues) return false; // (the merge records them for the branches that do not diverge)
+			foreach(bs; [bs0, bs1]) if(!bs.diverges && !bs.mergedVars.any!(d => d.mergedInto && d.mergedInto.getId == outer.getId)) return false; // (not one that a branch forgets at its end)
+			auto p = vars.getPtr(outer.getId);
+			return p && p.value && p.value.hasQuantum && !p.carried.length && p.decl is outer;
+		}
 		foreach(t; splitOrder(triples.map!(t => t.outer).array, sc0, sc1).map!(i => triples[i])) {
 			auto id = t.outer.getId;
 			auto d1 = t.d1;
@@ -3440,6 +3463,16 @@ class ScopeWriter {
 			auto vtype = typeForDecl(t.outer);
 			assert(!d1 || typeForDecl(d1) == vtype, format("Split variable %s changed type in if-true", id));
 			assert(!d0 || typeForDecl(d0) == vtype, format("Split variable %s changed type in if-false", id));
+			if(passes(t.outer)) {
+				auto v = vars[id].value;
+				void lend(ScopeWriter w, ast_decl.Declaration d) {
+					w.vars[d.getId] = Variable(d, v, null, true);
+					w.debugVar(d, v);
+				}
+				lend(if1, d1 ? d1 : t.outer);
+				lend(if0, d0 ? d0 : t.outer);
+				continue;
+			}
 			auto v = getVar(t.outer, false);
 			Value v0, v1;
 			valSplit(cond, v0, v1, v);
@@ -3524,6 +3557,10 @@ class ScopeWriter {
 			assert(d0 && d1, format("Merged variable %s missing in a branch", outer.getId));
 			QReg[2] ps = [part(if0, d0), part(if1, d1)];
 			parts ~= ps;
+			if(keepLent(outer, if0.vars.getPtr(d0.getId), if1.vars.getPtr(d1.getId))) {
+				merged ~= vars[outer.getId].value._qreg;
+				continue;
+			}
 			auto ty = typeForDecl(outer);
 			auto r1 = if1.genSubtype(if1.getVar(d1, false), typeForDecl(d1), ty);
 			auto r0 = if0.genSubtype(if0.getVar(d0, false), typeForDecl(d0), ty);
@@ -3558,6 +3595,21 @@ class ScopeWriter {
 
 	Value genWitness(ast_decl.VarDecl witness, Expression value) { // (the value of a witness of a merge in this branch, with the type of the witness, e.g., `!ℕ` for the static witness `1:!𝔹`, see `ast.scope_.Scope.mergeWitnesses`)
 		return genSubtype(genExpr(value), value.type, witness.vtype);
+	}
+
+	bool keepLent(ast_decl.Declaration outer, Variable*[] versions...) { // (the merged version of a variable that the conditional did not split has the value of the version from before it, see `genSplit`)
+		auto lent = versions.filter!(p => p && p.value && p.borrowed).array;
+		if(!lent.length) return false;
+		assert(lent.length == versions.length, format("Variable %s lent to some branches only", outer.getId.str));
+		auto p = vars.getPtr(outer.getId);
+		assert(p && p.value is lent[0].value, format("Lent variable %s not kept", outer.getId.str));
+		p.decl = outer;
+		debugVar(outer, p.value);
+		foreach(q; lent) {
+			q.value = null;
+			q.borrowed = false;
+		}
+		return true;
 	}
 
 	void genMerge(CondAny cond, ScopeWriter if0, ScopeWriter if1, ast_decl.Declaration[] merged = null) {
@@ -3600,6 +3652,7 @@ class ScopeWriter {
 		auto order = mergeOrder(triples.map!(t => t.outer).array, triples.map!(t => [typeForDecl(t.outer), typeForDecl(t.d1), typeForDecl(t.d0)]).array).map!(i => triples[i]);
 		foreach(t; order) {
 			auto outer = t.outer;
+			if(keepLent(outer, if0.vars.getPtr(t.d0.getId), if1.vars.getPtr(t.d1.getId))) continue;
 			// TODO types as part of merge result?
 			auto ty = typeForDecl(outer);
 			auto ty1 = typeForDecl(t.d1), ty0 = typeForDecl(t.d0);
@@ -3617,6 +3670,7 @@ class ScopeWriter {
 		if(e.blscope_ && e.blscope_ is nscope && !scopeFree) {
 			forgetUncomputedAtSplit();
 			foreach(decl; e.blscope_.forgottenVarsOnEntry) {
+				if(dropLent(decl, nscope.diverges)) continue;
 				valForget(getVar(decl, false));
 			}
 		}
@@ -3641,6 +3695,7 @@ class ScopeWriter {
 			scope loc = PushLocation(ctx, locEnd(e.loc));
 			foreach(decl; e.blscope_.forgottenVars) {
 				if(ast_ty.readByMerge(decl)) continue; // (see `genCompoundStmt`)
+				if(dropLent(decl, false)) continue;
 				valForget(getVar(decl, false));
 			}
 		}
@@ -4844,6 +4899,7 @@ class ScopeWriter {
 			auto outer = decl.splitFrom;
 			assert(outer.scope_ is nscope);
 			assert(outer.splitInto == [decl]);
+			if(moveLent(this, outer, sub, decl)) continue;
 			sub.defineVar(decl, getVar(outer, false));
 		}
 		bool aborted = false;
@@ -4855,6 +4911,7 @@ class ScopeWriter {
 				auto outer = decl.mergedInto;
 				assert(outer.scope_ is nscope);
 				assert(outer.mergedFrom == [decl]);
+				if(moveLent(sub, decl, this, outer)) continue;
 				defineVar(outer, sub.getVar(decl, false));
 			}
 		}
@@ -5560,6 +5617,7 @@ class ScopeWriter {
 		foreach(outer; nscope.uncomputedAtSplitByForget) {
 			auto p = vars.getPtr(outer.getId);
 			if(!p || !p.value) continue;
+			assert(!p.borrowed, format("Variable %s uncomputed while borrowed", outer.getId.str));
 			auto d = p.decl;
 			auto v = getVar(d, false);
 			if(v.hasQuantum) {
@@ -5575,6 +5633,7 @@ class ScopeWriter {
 		assert(nscope == e.blscope_);
 		forgetUncomputedAtSplit();
 		foreach(decl; nscope.forgottenVarsOnEntry) {
+			if(dropLent(decl, nscope.diverges)) continue;
 			valForget(getVar(decl, false));
 		}
 		auto r = genStmts(e.s);
@@ -5595,12 +5654,41 @@ class ScopeWriter {
 				auto p = vars.getPtr(decl.getId);
 				if(!p || !p.value || p.decl !is decl) continue;
 			}
+			if(dropLent(decl, !r.mayPass)) continue;
 			Value v = getVar(decl, false);
 			if(!v.hasQuantum) continue;
 			if(!r.mayPass) qcg.deallocError(v.qreg);
 			else valForget(v);
 		}
 		return r;
+	}
+
+	bool onAbortingPath(Id name) { // (within a block that aborts on all of its paths, nested in the writer that keeps the value of the borrowed variable, see `genSplit`)
+		for(auto w = this; w; w = w.parent) {
+			if(auto bs = cast(ast_scope.BlockScope) w.nscope) if(bs.diverges) return true;
+			auto p = w.vars.getPtr(name);
+			if(p && p.value && !p.borrowed) return false;
+		}
+		return false;
+	}
+
+	static bool moveLent(ScopeWriter from, ast_decl.Declaration d, ScopeWriter to, ast_decl.Declaration nd) { // (into or out of a nested block, a version that an enclosing writer keeps, see `genSplit`)
+		auto p = from.vars.getPtr(d.getId);
+		if(!p || !p.value || !p.borrowed || p.decl !is d) return false;
+		to.vars[nd.getId] = Variable(nd, p.value, null, true);
+		to.debugVar(nd, p.value);
+		p.value = null;
+		p.borrowed = false;
+		return true;
+	}
+
+	bool dropLent(ast_decl.Declaration decl, bool aborts) { // (a version that an enclosing writer keeps, see `genSplit`, which a path that aborts does not need)
+		auto p = vars.getPtr(decl.getId);
+		if(!p || !p.value || !p.borrowed) return false;
+		assert(aborts, format("Variable %s forgotten while borrowed", decl.getId.str));
+		p.value = null;
+		p.borrowed = false;
+		return true;
 	}
 
 	Result genStmts(Expression[] stmts, Result result = Result.passes(), ItePartialReturn first = null) {
@@ -6103,6 +6191,7 @@ class ScopeWriter {
 				if(!w.detPassthrough) r.detPassthrough = false;
 				foreach(name, ref var; w.vars) {
 					if(!var.value) continue;
+					assert(!var.borrowed, format("variable %s borrowed at a conditional return", name.str));
 					if(var.carried.length) splitCarried(var);
 					auto valUnreachable = Value.newReg(null, cond.isQuantum ? r.withCond(r.nscope, cond.invert()).qcg.allocError() : null);
 					r.vars[name] = Variable(var.decl, r.valMerge(cond, valUnreachable, var.value));
@@ -6239,6 +6328,7 @@ class ScopeWriter {
 			auto outer = decl.splitFrom;
 			assert(outer.scope_ is nscope);
 			assert(outer.splitInto == [decl]);
+			if(moveLent(this, outer, sub, decl)) continue;
 			sub.defineVar(decl, getVar(outer, false));
 		}
 		if(auto fd = cast(ast_scope.FunctionScope) e.blscope_.parent ? e.blscope_.parent.getFunction() : null) {
@@ -6259,6 +6349,7 @@ class ScopeWriter {
 				auto outer = decl.mergedInto;
 				assert(outer.scope_ is nscope);
 				assert(outer.mergedFrom == [decl]);
+				if(moveLent(sub, decl, this, outer)) continue;
 				auto ty = typeForDecl(outer);
 				defineVar(outer, sub.genSubtype(sub.getVar(decl, false), typeForDecl(decl), subst.length ? ty.substitute(subst) : ty)); // (the merged type can be wider, e.g., if it mentions a `const` local of the block)
 			}
@@ -6342,6 +6433,7 @@ class ScopeWriter {
 			auto outer = decl.mergedInto;
 			auto ty = typeForDecl(outer);
 			assert(outer.mergedFrom.canFind(decl)); // (the aborting branch may merge as well, e.g., if it aborts under quantum control)
+			if(keepLent(outer, scCont.vars.getPtr(decl.getId))) continue;
 			auto v0 = scCont.getVar(decl, false);
 			if(contUnreachable) {
 				defineVar(outer, scFail.valError(rv.witness, ty));

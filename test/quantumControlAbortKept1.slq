@@ -1,0 +1,90 @@
+// args: --run
+
+def conditionDependency(a:𝔹,j:!𝔹){
+	v0:=dup(a);
+	if v0 { if j { x:=a; assert(false); } }
+	return a;
+}
+def conditionDependencyModified(a:𝔹,j:!𝔹){
+	v0:=dup(a);
+	if v0 { if j { a:=X(a); assert(false); } }
+	return a;
+}
+def classicalOuter(a:𝔹,k:!𝔹,j:!𝔹){
+	v0:=dup(a);
+	if k { if v0 { if j { x:=a; assert(false); } } }
+	return a;
+}
+def conditionMovedOnPath(a:𝔹,k:!𝔹,j:!𝔹){
+	v0:=dup(a);
+	e:=v0;
+	if k { if v0 { if j { x:=(a,e); assert(false); } } }
+	return (a,e);
+}
+def laterUse(a:𝔹,const b:𝔹,j:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=a; assert(false); } }
+	z:=dup(w); forget(z);
+	return (a,w);
+}
+def explicitForget(a:𝔹,const b:𝔹,j:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=a; assert(false); } }
+	forget(w);
+	return a;
+}
+def inBranch(a:𝔹,const b:𝔹,j:!𝔹){
+	if b {
+		y:=dup(a);
+		if j { x:=a; assert(false); }
+		z:=dup(y); forget(z);
+	}
+	return a;
+}
+def mergedVersions(a:𝔹,const b:𝔹,j:!𝔹){
+	if b { y:=dup(a); if j { x:=a; assert(false); } }
+	else { y:=dup(a); }
+	z:=dup(y); forget(z);
+	return a;
+}
+def nestedQuantum(a:𝔹,const b:𝔹,j:!𝔹){
+	v0:=dup(a);
+	if v0 { if b { y:=dup(a); if j { x:=H(a); assert(false); } forget(y); } }
+	return (a,v0);
+}
+def forgottenOnPath(a:𝔹,k:!𝔹,j:!𝔹){
+	v0:=dup(a);
+	if k { if v0 { if j { y:=a; forget(y=1:𝔹); assert(false); } } }
+	return a;
+}
+def bothBranches(a:𝔹,const b:𝔹,j:!𝔹,k:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=a; assert(false); } } else { if k { y:=(a,w); assert(false); } }
+	z:=dup(w); forget(z);
+	return (a,w);
+}
+def definedInOther(a:𝔹,const b:𝔹,j:!𝔹){
+	if b { if j { x:=a; assert(false); } else { t:=dup(a); } u:=dup(t); forget(u); forget(t); }
+	return a;
+}
+def changedInOther(a:𝔹,e:𝔹,const b:𝔹,j:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=(a,e); assert(false); } else { e:=X(e); } }
+	z:=dup(w); forget(z);
+	return (a,e,w);
+}
+def vectorConsumed[n:!ℕ](a:𝔹^n,const b:𝔹,j:!𝔹){
+	w:=dup(a);
+	if b { if j { x:=a; assert(false); } }
+	z:=dup(w); forget(z);
+	return (a,w);
+}
+def main(){
+	c:=H(0:𝔹);
+	d:=1:𝔹;
+	r:=(measure(conditionDependency(1:𝔹,false)),measure(conditionDependencyModified(0:𝔹,false)),measure(classicalOuter(1:𝔹,true,false)),measure(conditionMovedOnPath(1:𝔹,true,false)),measure(laterUse(1:𝔹,c,false)),measure(explicitForget(0:𝔹,c,false)),measure(inBranch(0:𝔹,c,false)),measure(mergedVersions(1:𝔹,c,false)),measure(nestedQuantum(1:𝔹,c,false)),measure(forgottenOnPath(1:𝔹,true,false)),measure(bothBranches(1:𝔹,c,false,false)),measure(definedInOther(1:𝔹,c,false)),measure(changedInOther(1:𝔹,0:𝔹,d,false)),measure(vectorConsumed(vector(2,1:𝔹),c,false)));
+	m:=measure(c);
+	n:=measure(d);
+	assert(r==(1,0,1,(1,1),(1,1),0,0,1,(1,1),1,(1,1),1,(1,1,1),((1,1),(1,1))));
+	return r;
+}
