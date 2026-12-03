@@ -1,0 +1,24 @@
+def same2[l:!ℕ](a:!𝔹^l,b:!𝔹^l):!𝔹^l⇒a;
+def changed(m:!ℕ,k:!ℕ,j:!ℕ){ // (not for a variable that the loop changes, whose version at the start of the body is another one)
+	if m=k {
+		y:=vector(m,false);
+		for i in 0..j { z:=same2(y,vector(k,true)); /// error
+			k+=1; }
+		r:=y;
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def changedBefore(m:!ℕ,k:!ℕ,j:!ℕ){
+	if m=k {
+		y:=vector(m,false);
+		for i in 0..j { k+=1; z:=same2(y,vector(k,true)); } /// error
+		r:=y;
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def afterBranch[m:!ℕ,k:!ℕ](j:!ℕ){ // (not after the branch with the fact)
+	y:=vector(m,false);
+	if m=k { z:=0; }
+	for i in 0..j { y=same2(vector(k,true),y); } /// error
+	return y;
+}

@@ -1,3 +1,5 @@
+// args: --run
+
 def inLoop[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
 	w:=vector(n,false);
 	for i in 0..2 {
@@ -9,8 +11,10 @@ def loopInBranch[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
 	w:=vector(n,false);
 	if n=m {
 		for i in 0..2 {
-			w=y:!𝔹^n; /// TODO
+			w=y:!𝔹^n;
 		}
 	}
 	return w;
 }
+
+def main()⇒(inLoop[3,2](1,0),loopInBranch[3,2](0,1));

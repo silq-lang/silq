@@ -1,0 +1,65 @@
+// args: --run
+
+def g[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ x[0]:=X(x[0]); return x; }
+def same2[l:!ℕ](a:!𝔹^l,b:!𝔹^l):!𝔹^l⇒a;
+def branchFact[m:!ℕ,k:!ℕ](j:!ℕ){ // (the fact `m=k` of the branch around the loop holds in its body, where the loop does not change `m` and `k`)
+	if m=k {
+		y:=vector(m,0:𝔹);
+		for i in 0..j { y:=g[k](y); }
+		r:=measure(y);
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def assertFact[m:!ℕ,k:!ℕ](j:!ℕ){
+	assert(m=k);
+	y:=vector(m,0:𝔹);
+	while j>0 { y:=g[k](y); j-=1; }
+	return measure(y);
+}
+def bothOutside[m:!ℕ,k:!ℕ](j:!ℕ){ // (both types are from the branch)
+	if m=k {
+		x:=vector(m,false);
+		y:=vector(k,true);
+		for i in 0..j { x=same2(y,x); }
+		r:=x;
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def loopMerge[m:!ℕ,k:!ℕ](j:!ℕ){ // (the merge of the loop)
+	if m=k {
+		y:=vector(m,0:𝔹);
+		for i in 0..j { forget(y); y:=vector(k,1:𝔹); }
+		r:=measure(y);
+		s:=r:!𝔹^m;
+	}else{ s:=vector(m,true); }
+	return s;
+}
+def nestedLoops[m:!ℕ,k:!ℕ](j:!ℕ){
+	if m=k {
+		y:=vector(m,0:𝔹);
+		for i in 0..j { for l in 0..2 { y:=g[k](y); } }
+		r:=measure(y);
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def doWhileFact[m:!ℕ,k:!ℕ](j:!ℕ){
+	if m=k {
+		y:=vector(m,0:𝔹);
+		do { y:=g[k](y); j-=1; } while j>0;
+		r:=measure(y);
+	}else{ r:=vector(m,true); }
+	return r;
+}
+def returning[m:!ℕ,k:!ℕ](j:!ℕ):!𝔹^m{ // (a loop that returns, whose function continues after it)
+	if m=k {
+		y:=vector(k,false);
+		for i in 0..j { if i=5 { return y; } y=same2(vector(m,true),y); }
+		return y;
+	}
+	return vector(m,false);
+}
+def main(){
+	r:=(branchFact[2,2](3),branchFact[1,2](1),assertFact[2,2](1),bothOutside[1,1](2),bothOutside[1,2](0),loopMerge[2,2](1),loopMerge[2,2](0),loopMerge[1,3](1),nestedLoops[1,1](1),doWhileFact[2,2](2),returning[2,2](2),returning[1,2](2));
+	assert(r==((1,0),(1,),(1,0),(1,),(1,),(1,1),(0,0),(1,),(0,),(0,0),(1,1),(0,)));
+	return r;
+}
