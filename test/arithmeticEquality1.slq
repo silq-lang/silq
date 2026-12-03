@@ -1,0 +1,47 @@
+// args: --run
+
+def g[k:!ℕ](x:!𝔹^k,y:!𝔹^k)⇒(x,y);
+def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+
+def swapped[n:!ℕ,m:!ℕ](x:!𝔹^n,y:!𝔹^m):!𝔹^(n+m){ // (commutativity)
+	return y~x;
+}
+def associated[n:!ℕ,m:!ℕ,k:!ℕ](x:!𝔹^(n+(m+k))):!𝔹^((k+n)+m){
+	return x;
+}
+def distributed[n:!ℕ,m:!ℕ](x:!𝔹^(n·(m+1))):!𝔹^(m·n+n){
+	return x;
+}
+def squared[n:!ℕ](x:!𝔹^((n+1)^2)):!𝔹^(n·n+2·n+1){
+	return x;
+}
+def called[n:!ℕ,m:!ℕ](x:!𝔹^twice(n+m)):!𝔹^twice(m+n){ // (the arguments of a call)
+	return x;
+}
+def subtracted[n:!ℕ,m:!ℕ](x:!𝔹^((m+n+1) sub (m+1))):!𝔹^n{ // (`sub` subtracts, where the result is not negative)
+	return x;
+}
+def bools[k:!ℕ](x:!𝔹^(2·(1 sub k))):!𝔹^((1 sub k)+(1 sub k)){ // (`1 sub k` is a `!𝔹`)
+	return x;
+}
+def inferred[n:!ℕ,m:!ℕ](x:!𝔹^(n+m),y:!𝔹^(m+n)){ // (generic inference)
+	return g(x,y);
+}
+def merged[n:!ℕ,m:!ℕ](x:!𝔹^(n+m),y:!𝔹^(m+n),c:!𝔹):!𝔹^(n+m){
+	z:=x;
+	if c { z=y; }
+	return z;
+}
+def conditionalExpression[n:!ℕ,m:!ℕ](x:!𝔹^(n+m),y:!𝔹^(m+n),c:!𝔹)⇒if c then x else y;
+def qubits[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(m+n){
+	return x~y;
+}
+def looped[n:!ℕ,m:!ℕ](x:!𝔹^(n+m),y:!𝔹^(m+n)):!𝔹^(n+m){
+	for i in 0..2 { x=y; }
+	return x;
+}
+def main(){
+	r:=(swapped[1,2]((true,),(false,false)),associated[1,1,1]((true,false,true)),distributed[2,1]((true,true,false,false)),squared[1]((true,false,true,false)),called[1,1](vector(twice(2),true)),subtracted[2,1]((true,false)),bools[0]((false,true)),inferred[1,1]((true,false),(false,true)),merged[1,1]((true,true),(false,false),true),conditionalExpression[1,1]((true,true),(false,true),false),measure(qubits[1,2](vector(1,1:𝔹),(0:𝔹,1:𝔹))),looped[1,1]((true,true),(false,true)));
+	assert(r==((0,0,1),(1,0,1),(1,1,0,0),(1,0,1,0),(1,1,1,1),(1,0),(0,1),((1,0),(0,1)),(0,0),(0,1),(1,0,1),(0,1)));
+	return r;
+}

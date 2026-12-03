@@ -1,0 +1,47 @@
+// args: --run
+
+def g[k:!ℕ](x:𝔹^k,y:𝔹^k)qfree⇒(x,y);
+def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+def inc(x:!ℕ)lifted:!ℕ⇒x+1;
+
+def shifted[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^(n+1){ // (an expression in terms of another one)
+	if n=m+1 { return y; }
+	return vector(n+1,false);
+}
+def solved[n:!ℕ,m:!ℕ](y:!𝔹^n):!𝔹^3{ // (facts whose sides are both expressions, which determine the values)
+	if n+m=4 && n-m=2 { return y; }
+	return vector(3,false);
+}
+def called[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^(twice(n)+1){ // (a deterministic call)
+	if twice(n)=m+1 { return y; }
+	return vector(twice(n)+1,true);
+}
+def doubled[n:!ℕ,m:!ℕ](y:!𝔹^(2·m+2)):!𝔹^(2·n){ // (a product)
+	if n=m+1 { return y; }
+	return vector(2·n,false);
+}
+def nestedCalls[n:!ℕ,m:!ℕ](y:!𝔹^twice(m)):!𝔹^twice(inc(n)){ // (facts between calls whose arguments are calls)
+	if twice(inc(n))=twice(m) { return y; }
+	if twice(n)=twice(inc(n)) { return vector(twice(n),true); }
+	return vector(twice(inc(n)),false);
+}
+def inferred[n:!ℕ,m:!ℕ](x:𝔹^(n+1),y:𝔹^(m+2)){ // (generic inference)
+	if n=m+1 { (x,y):=g(x,y); }
+	return (measure(x),measure(y));
+}
+def merged[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^(n+1){
+	z:=vector(n+1,false);
+	if m+1=n { z=y; }
+	return z;
+}
+def conditionalExpression[n:!ℕ,m:!ℕ](y:!𝔹^(m+2))⇒if n=m+1 then y else vector(n+1,true);
+def distinct(i:!ℕ,j:!ℕ){ // (the alias analysis)
+	a:=vector(4,0:𝔹);
+	if i=j+1 && i<4 { (a[i],a[j]):=(X(a[i]),X(a[j])); }
+	return measure(a);
+}
+def main(){
+	r:=(shifted[2,1]((true,false,true)),shifted[3,1]((true,false,true)),solved[3,1]((true,false,true)),solved[2,2]((true,true)),called[1,1]((false,true,false)),called[1,2]((false,true,false,true)),doubled[2,1]((true,false,true,false)),nestedCalls[1,2](vector(twice(2),true)),nestedCalls[1,1](vector(twice(1),true)),inferred[2,1](vector(3,1:𝔹),vector(3,0:𝔹)),merged[2,1]((true,false,true)),conditionalExpression[2,1]((false,false,true)),distinct(2,1),distinct(2,0));
+	assert(r==((1,0,1),(0,0,0,0),(1,0,1),(0,0,0),(0,1,0),(1,1,1),(1,0,1,0),(1,1,1,1),(0,0,0,0),((1,1,1),(0,0,0)),(1,0,1),(0,0,1),(0,1,1,0),(0,0,0,0)));
+	return r;
+}

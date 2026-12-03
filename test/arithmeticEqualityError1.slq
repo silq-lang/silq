@@ -1,0 +1,50 @@
+def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+
+def different[n:!ℕ,m:!ℕ](x:!𝔹^(n+m)):!𝔹^(m+n+1){
+	return x; /// error
+}
+def sumProduct[n:!ℕ,m:!ℕ](x:!𝔹^(n·m)):!𝔹^(n+m){
+	return x; /// error
+}
+def subtracted[n:!ℕ,m:!ℕ](x:!𝔹^((n+m) sub (m+1))):!𝔹^n{
+	return x; /// error
+}
+def divided[n:!ℕ](x:!𝔹^((n div 2)·2)):!𝔹^n{
+	return x; /// error
+}
+def diverging[u:!ℕ](xs:𝔹^u){ // (no arithmetic with values of `⊥`)
+	m:=(u coerce ⊥);
+	(xs₀:_^m)~xs₁:=xs; /// error
+}
+def converted[n:!ℕ](x:!𝔹^((n+1) coerce !𝔹)):!𝔹^(n+1){ // (the conversion to `!𝔹` does not keep the value, e.g., `2 coerce !𝔹` is `1`)
+	return x; /// error
+}
+def called[n:!ℕ,m:!ℕ](x:!𝔹^twice(n+m)):!𝔹^(twice(n)+twice(m)){ // (calls are compared by their arguments)
+	return x; /// error
+}
+def joined[n:!ℕ,m:!ℕ](x:!𝔹^(n+m),y:!𝔹^(n+m+1),c:!𝔹):!𝔹^(m+n){ // (the join of the types of the branches)
+	z:=x;
+	if c { z=y; }
+	return z; /// error
+}
+def shifted[n:!ℕ,m:!ℕ](y:!𝔹^(m+1)):!𝔹^(n+1){
+	if n=m+1 { return y; } /// error
+	return vector(n+1,false);
+}
+def after[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^(n+1){
+	if n=m+1 { }
+	return y; /// error
+}
+def otherBranch[n:!ℕ,m:!ℕ](y:!𝔹^(m+2)):!𝔹^(n+1){
+	if n=m+1 { return vector(n+1,false); }
+	return y; /// error
+}
+def contradicting[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n=1 && n=2 { return y; } /// error
+	return vector(n,false);
+}
+def ordered(i:!ℕ,j:!ℕ){
+	a:=vector(4,0:𝔹);
+	if i=j+1 { (a[i],a[j+1]):=(X(a[i]),X(a[j+1])); } /// error
+	return measure(a);
+}
