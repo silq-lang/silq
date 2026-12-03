@@ -1,0 +1,16 @@
+def inLoop[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	w:=vector(n,false);
+	for i in 0..2 {
+		if n=m { w=y; }
+	}
+	return w;
+}
+def loopInBranch[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	w:=vector(n,false);
+	if n=m {
+		for i in 0..2 {
+			w=y:!𝔹^n; /// TODO
+		}
+	}
+	return w;
+}

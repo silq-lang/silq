@@ -1,0 +1,76 @@
+def id[k:!ℕ](v:𝔹^k)⇒v;
+def afterBranch[n:!ℕ,m:!ℕ](y:𝔹^m):𝔹^n{
+	if n=m { y:=id(y); }
+	return y; /// error
+}
+def mergedType[n:!ℕ,m:!ℕ](x:𝔹^m):𝔹^n{
+	if n=m { x:=id(x:𝔹^n); }
+	return x; /// error
+}
+def annotatedInBranch[n:!ℕ,m:!ℕ](x:𝔹^m):𝔹^n{
+	if n=m { x:=x:𝔹^n; } else { x:=id(x); }
+	return x; /// error
+}
+def conditionalExpression[n:!ℕ,m:!ℕ](y:!𝔹^m,z:!𝔹^m):!𝔹^n{
+	return if n=m then y else z; /// error
+}
+def conditionalExpressionOther[n:!ℕ,m:!ℕ](y:!𝔹^m,z:!𝔹^n):!𝔹^n{
+	return if n=m then z else y; /// error
+}
+def inferred[n:!ℕ,m:!ℕ](y:!𝔹^m,z:!𝔹^m){
+	if n=m { return y; }
+	return z;
+}
+def callInferred(){
+	r:=inferred[2,3](vector(3,true),vector(3,false));
+	return r:!𝔹^2; /// error
+}
+def g[n:!ℕ](x:!𝔹^n,y:!𝔹^n)⇒(x,y);
+def redefined(a:!ℕ,b:!ℕ){
+	k:=a;
+	y:=vector(b,false);
+	if k=b {
+		k=k+1;
+		x:=vector(k,false);
+		return g(x,y); /// error
+	}
+	return (y,y);
+}
+def quantumCondition(i:𝔹,j:𝔹,a:𝔹^2){
+	if i=j { a[i]:=H(a[j]); } /// error
+	return (i,j,a);
+}
+def aliasAfter[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	if i≠j { a[i]:=X(a[i]); }
+	(a[i],a[j]):=(H(a[i]),X(a[j])); /// error
+	return a;
+}
+def aliasEqual[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	if i=j { (a[i],a[j]):=(H(a[i]),X(a[j])); } /// error
+	return a;
+}
+def assertInBranch[n:!ℕ,m:!ℕ](c:!𝔹,y:𝔹^m):𝔹^n{
+	if c { assert(n=m); }
+	return y; /// error
+}
+def assertAfter[n:!ℕ,m:!ℕ](y:𝔹^m):𝔹^n{
+	z:=y:𝔹^n; /// error
+	assert(n=m);
+	return z;
+}
+def disequality[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n≠m { return y; } /// error
+	return vector(n,false);
+}
+def otherBranch[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n=m { } else { return y; } /// error
+	return y;
+}
+def disjunction[n:!ℕ,m:!ℕ,k:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n=m||n=k { return y; } /// error
+	return vector(n,false);
+}
+def notDiverging[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n≠m { y=y; }
+	return y; /// error
+}

@@ -1,0 +1,47 @@
+// args: --run
+
+def asserted[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	assert(n=m);
+	return y;
+}
+def afterReturn[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n≠m { return vector(n,false); }
+	return y;
+}
+def afterAbort[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n≠m { assert(false); }
+	return y;
+}
+def merged[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	z:=vector(n,false);
+	if n=m { z=y; }
+	return z;
+}
+def bothDefine[n:!ℕ,m:!ℕ](y:!𝔹^m,c:!𝔹):!𝔹^n{
+	if n=m {
+		if c { z:=y; } else { z:=vector(m,true); }
+		return z;
+	}
+	return vector(n,false);
+}
+def conditionalExpression[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	return if n=m then y else vector(n,true);
+}
+def knownValues(a:!ℕ,b:!ℕ){
+	n:=a; m:=b;
+	x:=vector(n,false);
+	y:=vector(m,true);
+	if n=m { return (x,y):!𝔹^a×!𝔹^a; }
+	return (vector(a,true),vector(a,true));
+}
+def changedAfter[b:!ℕ](a:!ℕ,y:!𝔹^b){
+	k:=a;
+	z:=vector(k,false);
+	if k=b { k=k+1; z=y; }
+	return (z,k);
+}
+def main(){
+	r:=(asserted[2,2]((true,false)),afterReturn[2,2]((false,true)),afterAbort[2,2]((true,true)),merged[2,2]((false,true)),merged[2,3]((false,true,true)),bothDefine[2,2]((false,true),false),conditionalExpression[2,2]((false,true)),conditionalExpression[2,1]((false,)),knownValues(2,2),changedAfter(2,(true,false)),changedAfter(1,(true,false)));
+	assert(r==((1,0),(0,1),(1,1),(0,1),(0,0),(1,1),(0,1),(1,1),((0,0),(1,1)),((1,0),3),((0,),1)));
+	return r;
+}

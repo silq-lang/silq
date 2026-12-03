@@ -1,0 +1,15 @@
+// args: --run
+
+def g[k:!ℕ](x:𝔹^k,y:𝔹^k):𝔹^k×𝔹^k{ return (y,x); }
+def sameKnownValue(a:!ℕ){
+	n:=a; m:=a;
+	x:=vector(n,0:𝔹);
+	y:=vector(m,1:𝔹);
+	(x,y):=g(x,y);
+	return (measure(x),measure(y));
+}
+def main(){
+	r:=sameKnownValue(2);
+	assert(r==((1,1),(0,0)));
+	return r;
+}

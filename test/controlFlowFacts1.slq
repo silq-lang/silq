@@ -1,0 +1,43 @@
+// args: --run
+
+def g[k:!ℕ](x:𝔹^k,y:𝔹^k):𝔹^k×𝔹^k{ return (y,x); }
+def inference[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m){
+	if n=m { (x,y):=g(x,y); }
+	return (measure(x),measure(y));
+}
+def returnType[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n=m { return y; }
+	return vector(n,false);
+}
+def constant[n:!ℕ](y:!𝔹^n):!𝔹^3{
+	if n=3 { return y; }
+	return (true,true,true);
+}
+def nested[n:!ℕ,m:!ℕ,k:!ℕ](z:!𝔹^k):!𝔹^n{
+	if n=m { if m=k { return z; } }
+	return vector(n,false);
+}
+def conjunction[n:!ℕ,m:!ℕ,k:!ℕ](z:!𝔹^k):!𝔹^n{
+	if n=m && m=k { return z; }
+	return vector(n,false);
+}
+def negation[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if ¬(n≠m) { return y; }
+	return vector(n,false);
+}
+def otherBranch[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n≠m { return vector(n,false); } else { return y; }
+}
+def disjunction[n:!ℕ,m:!ℕ,k:!ℕ](z:!𝔹^k):!𝔹^n{
+	if n≠m || m≠k { return vector(n,false); }
+	return z;
+}
+def annotation[n:!ℕ,m:!ℕ](y:!𝔹^m):!𝔹^n{
+	if n=m { z:=y:!𝔹^n; return z; }
+	return vector(n,false);
+}
+def main(){
+	r:=(inference((0,1):𝔹^2,(1,1):𝔹^2),returnType[2,2]((true,false)),constant((true,false,true)),nested[2,2,2]((false,true)),conjunction[2,2,2]((true,true)),negation[2,2]((false,false)),otherBranch[2,2]((true,false)),disjunction[2,2,2]((false,true)),returnType[2,3]((true,false,true)),annotation[2,2]((false,true)));
+	assert(r==(((1,1),(0,1)),(1,0),(1,0,1),(0,1),(1,1),(0,0),(1,0),(0,1),(0,0),(0,1)));
+	return r;
+}

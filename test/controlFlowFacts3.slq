@@ -1,0 +1,28 @@
+// args: --run
+
+def distinctIndices[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	if i≠j { (a[i],a[j]):=(X(a[i]),X(a[j])); }
+	return a;
+}
+def sameIndex[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	if i=j { a[i]:=X(a[j]); }
+	return a;
+}
+def controlledByComponent[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	if i≠j { if a[i] { a[j]:=X(a[j]); } }
+	return a;
+}
+def constantIndices[n:!ℕ](i:!ℕ,a:𝔹^n){
+	if i=1 { (a[i],a[0]):=(X(a[i]),X(a[0])); }
+	return a;
+}
+def assertedDistinct[n:!ℕ](i:!ℕ,j:!ℕ,a:𝔹^n){
+	assert(i≠j);
+	(a[i],a[j]):=(a[j],X(a[i]));
+	return a;
+}
+def main(){
+	r:=(measure(distinctIndices(0,2,(1,0,0):𝔹^3)),measure(sameIndex(1,1,(1,0,0):𝔹^3)),measure(controlledByComponent(0,2,(1,0,0):𝔹^3)),measure(constantIndices(1,(1,0,0):𝔹^3)),measure(assertedDistinct(0,1,(1,0,0):𝔹^3)));
+	assert(r==((0,0,1),(1,1,0),(1,0,1),(0,1,0),(0,0,0)));
+	return r;
+}
