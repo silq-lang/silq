@@ -2810,7 +2810,21 @@ struct QState{
 		auto rf=reverseFunction(arg.closure.fun);
 		return makeClosure(type,Closure(rf,reverseClosureContext(rf,arg)));
 	}
+	// a classical value of the shape of `v` (see `zeroLike`), for results that do not matter
+	static Value classicalDummy(Value v){
+		if(v.isClassical()) return v;
+		if(v.tag==Value.Tag.array_) return makeArray(v.type.getClassical(),v.array_.map!classicalDummy.array);
+		return makeDummy(v.type.getClassical(),(Expression e){
+			enforce(0,text("cannot determine size `",e,"` of dummy value"));
+			return Value.init;
+		});
+	}
 	Value measure(Value arg,bool renormalize=true){
+		if(!state.length){ // no basis states (a ghost state whose quantum data failed, see `map`): its classical results do not matter
+			auto result=classicalDummy(arg);
+			arg.forget(this);
+			return result;
+		}
 		MapX!(Value,R) candidates;
 		R one=0;
 		foreach(k,v;state){

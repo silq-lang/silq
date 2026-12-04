@@ -1,0 +1,18 @@
+// args: --run
+
+def widen(const x:int[8])lifted:int[16]{
+	return ((x as 𝔹^8)~vector(8,x[7])) as int[16];
+}
+
+def main(){
+	den:=0:int[16];
+	r:=0:int[16];
+	if den≠0{ // (the branch has amplitude zero: the simulator executes it in a ghost state)
+		q:=(5:int[16]) div den; // (fails in the ghost state, which loses its basis states)
+		r+=q*widen(3:!int[8]); // (the result of the call is measured in a state without basis states)
+	}
+	forget(den=0:int[16]);
+	x:=measure(r);
+	assert(x=0);
+	return x;
+}
