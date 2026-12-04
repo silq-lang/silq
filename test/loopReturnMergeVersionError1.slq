@@ -1,0 +1,17 @@
+def takeQ[n:!ℕ](v:𝔹^(n+2)):!ℕ{ w:=measure(v); return w.length; }
+def different(n:!ℕ,c:!𝔹,j:!ℕ){
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=n+1; x:=vector(a,0:𝔹); } else { x:=vector(n+2,1:𝔹); }
+	return takeQ[n](x); /// error
+}
+def bothDifferent(n:!ℕ,c:!𝔹,j:!ℕ){
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=n+2; x:=vector(a,0:𝔹); } else { b:=n+2; x:=vector(1+b,1:𝔹); }
+	return takeQ[n](x); /// error
+}
+def changedAfter(n:!ℕ,c:!𝔹,j:!ℕ){ // (the known value of `a` mentions the version of `n` before the branch changes it: in terms of the merged `n`, the lengths differ)
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=n+2; n+=1; x:=vector(a,0:𝔹); } else { x:=vector(n+2,1:𝔹); }
+	return takeQ[n](x); /// error
+}
+def changedBoth(n:!ℕ,c:!𝔹){ // (the known value of `a` mentions the version of `n` from before the conditional, which the merge does not keep)
+	if c { n+=1; a:=n+1; x:=vector(a,0:𝔹); } else { n+=1; x:=vector(n+1,1:𝔹); }
+	return takeQ[n sub 1](x); /// TODO
+}

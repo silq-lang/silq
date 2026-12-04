@@ -1,0 +1,24 @@
+// args: --run
+
+def takeQ[n:!ℕ](v:𝔹^(n+2)):!ℕ{ w:=measure(v); return w.length; }
+def oneLocal(n:!ℕ,c:!𝔹,j:!ℕ){ // (the loop with the `return` merges a version of `n` into the first branch, and the analysis splits `n` into both branches for the `return`: the types mention those versions)
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=n+2; x:=vector(a,0:𝔹); } else { x:=vector(n+2,1:𝔹); }
+	return takeQ[n](x);
+}
+def otherLocal(n:!ℕ,c:!𝔹,j:!ℕ){
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } x:=vector(n+2,0:𝔹); } else { b:=n+1; x:=vector(1+b,1:𝔹); }
+	return takeQ[n](x);
+}
+def bothLocals(n:!ℕ,c:!𝔹,j:!ℕ){
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=n+2; x:=vector(a,0:𝔹); } else { b:=n+1; x:=vector(1+b,1:𝔹); }
+	return takeQ[n](x);
+}
+def twoValues(n:!ℕ,c:!𝔹,j:!ℕ){
+	if c { w:=0; while w<j { w+=1; if w>9 { return (0,0); } } a:=n+2; x:=vector(a,0:𝔹); y:=vector(a,1:𝔹); } else { x:=vector(n+2,1:𝔹); y:=vector(n+2,0:𝔹); }
+	return (takeQ[n](x),takeQ[n](y));
+}
+def main(){
+	r:=(oneLocal(1,true,2),oneLocal(1,true,12),oneLocal(2,false,0),otherLocal(1,true,1),otherLocal(2,false,1),bothLocals(1,true,3),bothLocals(3,false,0),twoValues(1,true,1),twoValues(2,false,0));
+	assert(r==(3,0,4,3,4,3,5,(3,3),(4,4)));
+	return r;
+}
