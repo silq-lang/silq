@@ -1,0 +1,30 @@
+// args: --run
+def sumProduct(n:!ℕ,c:!𝔹):!𝔹^(n+n){ // (locals of both branches, whose known values are the same by the laws of arithmetic)
+	if c { m:=n+n; x:=vector(m,false); } else { k:=2·n; x:=vector(k,true); }
+	return x;
+}
+def bothSame(n:!ℕ,c:!𝔹):!𝔹^(n+1){
+	if c { m:=n+1; x:=vector(m,false); } else { k:=1+n; x:=vector(k,true); }
+	return x;
+}
+def pair(n:!ℕ,c:!𝔹):!𝔹^(n·2)×!𝔹^(n·2){ // (two values of the same length)
+	if c { m:=n·2; x:=vector(m,false); y:=vector(m,true); } else { k:=n+n; x:=vector(k,true); y:=vector(k,false); }
+	return (x,y);
+}
+def qubits(n:!ℕ,c:!𝔹){
+	if c { m:=n+2; x:=vector(m,0:𝔹); } else { k:=2+n; x:=vector(k,1:𝔹); }
+	return measure(x:𝔹^(n+2));
+}
+def nested(n:!ℕ,c:!𝔹,d:!𝔹):!𝔹^(2·n){
+	if c { if d { m:=n+n; x:=vector(m,false); } else { l:=n·2; x:=vector(l,true); } } else { k:=2·n; x:=vector(k,true); }
+	return x;
+}
+def constLocals(n:!ℕ,c:!𝔹):!𝔹^(n+n){ // (`const` locals of the branches)
+	if c { const m:=n+n; x:=vector(m,false); } else { const k:=2·n; x:=vector(k,true); }
+	return x;
+}
+def main(){
+	r:=(sumProduct(2,true),sumProduct(1,false),bothSame(1,false),pair(1,true),qubits(1,false),nested(1,true,false),nested(1,false,true),constLocals(1,true),constLocals(1,false));
+	assert(r==((0,0,0,0),(1,1),(1,1),((0,0),(1,1)),(1,1,1),(1,1),(1,1),(0,0),(1,1)));
+	return r;
+}

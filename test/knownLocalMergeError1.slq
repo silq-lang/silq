@@ -1,0 +1,13 @@
+def different(n:!ℕ,c:!𝔹):!𝔹^(n+n){
+	if c { m:=n+n; x:=vector(m,false); } else { k:=n+1; x:=vector(k,true); }
+	return x; /// error
+}
+def changed(n:!ℕ,c:!𝔹){ // (a variable that a branch changes: its version before the conditional is not available after it)
+	if c { n+=1; m:=n; x:=vector(m,false); } else { k:=n+1; x:=vector(k,true); }
+	return x:!𝔹^(n+1); /// error
+}
+def inLoop(n:!ℕ,c:!𝔹,j:!ℕ):!𝔹^(n+n){ // (not in loops, whose merges keep the forms of the types, which `--remove-loops` matches for the parameters of the functions of the loops)
+	x:=vector(n+n,false);
+	for i in 0..j { if c { m:=n+n; x=vector(m,false); } else { k:=2·n; x=vector(k,true); } }
+	return x; /// TODO
+}
