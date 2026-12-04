@@ -1,0 +1,27 @@
+// args: --run
+
+def forLoop(n:!ℕ,c:!𝔹,j:!ℕ){ // (`--remove-loops` recomputes the measured `x` from the logged value of `a`, which has no known value)
+	x:=vector(n+n,0:𝔹);
+	for i in 0..j { if c { a:=n·2; measure(x); x:=vector(a,0:𝔹); } else { measure(x); x:=vector(n·2,1:𝔹); } }
+	return measure(x:𝔹^(n+n));
+}
+def whileLoop(n:!ℕ,c:!𝔹,j:!ℕ){
+	x:=vector(n+n,0:𝔹); i:=0;
+	while i<j { if c { a:=n·2; measure(x); x:=vector(a,0:𝔹); } else { measure(x); x:=vector(n·2,1:𝔹); } i+=1; }
+	return measure(x:𝔹^(n+n));
+}
+def forConstant(c:!𝔹,j:!ℕ){ // (a type without variables)
+	x:=vector(3,0:𝔹);
+	for i in 0..j { if c { a:=3; measure(x); x:=vector(a,0:𝔹); } else { measure(x); x:=vector(3,1:𝔹); } }
+	return measure(x:𝔹^3);
+}
+def doWhileConstant(c:!𝔹,j:!ℕ){
+	x:=vector(3,0:𝔹); i:=0;
+	do { if c { a:=3; measure(x); x:=vector(a,0:𝔹); } else { measure(x); x:=vector(3,1:𝔹); } i+=1; } while i<j;
+	return measure(x:𝔹^3);
+}
+def main(){
+	r:=(forLoop(1,true,2),forLoop(1,false,2),forLoop(2,true,0),whileLoop(1,true,2),whileLoop(1,false,1),forConstant(true,2),forConstant(false,1),doWhileConstant(true,2),doWhileConstant(false,1));
+	assert(r==((0,0),(1,1),(0,0,0,0),(0,0),(1,1),(0,0,0),(1,1,1),(0,0,0),(1,1,1)));
+	return r;
+}
