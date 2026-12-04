@@ -5647,14 +5647,23 @@ class ScopeWriter {
 		}
 		auto r = genStmts(e.s);
 		scope loc = PushLocation(ctx, e.loc);
+		auto w = this; // (of the paths that pass: after a conditional return, those under the condition that it does not return, as for the statements after it, see `genStmts`)
+		if(r.isConditionalReturn) {
+			w = r.retCond.invert().addToScope(nscope, this);
+			w.vars = vars;
+		}
 		if(r.mayPass) foreach(decl; nscope.mergedVars) { // (the merge converts them after the forgets, e.g., from `𝔹^n` for a local `n`)
 			auto ty = typeForDecl(decl);
 			if(ty) foreach(id; ast_ty.freeIdentifiers(ty)) {
 				if(id.meaning && nscope.forgottenVars.canFind!(d => d is id.meaning || d.isSplitFrom(id.meaning))) { // (or for a version of a variable from outside of the block, e.g., `n` in `x:𝔹^n` if the other branch consumes `n`)
-					pinTypeDeep(ty);
+					w.pinTypeDeep(ty);
 					break;
 				}
 			}
+		}
+		if(w !is this) { // (the merge converts them in this writer, after `CondRet.replaceCondRet`)
+			auto c = r.retCond.invert();
+			carryPinned(w, c.condC ? CondAny(c.condC) : CondAny(c.condQ));
 		}
 		foreach(decl; nscope.forgottenVars) {
 			if(ast_ty.readByMerge(decl)) continue; // (classical: the merge reads it to convert the merged variables whose types mention it into unions, see `ast.type.eliminateVariables`)
@@ -5663,12 +5672,13 @@ class ScopeWriter {
 				auto p = vars.getPtr(decl.getId);
 				if(!p || !p.value || p.decl !is decl) continue;
 			}
-			if(dropLent(decl, !r.mayPass)) continue;
-			Value v = getVar(decl, false);
+			if(w.dropLent(decl, !r.mayPass)) continue;
+			Value v = w.getVar(decl, false);
 			if(!v.hasQuantum) continue;
 			if(!r.mayPass) qcg.deallocError(v.qreg);
-			else valForget(v);
+			else w.valForget(v);
 		}
+		if(w !is this) vars = w.vars;
 		return r;
 	}
 

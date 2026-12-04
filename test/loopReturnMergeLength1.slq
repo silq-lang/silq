@@ -1,0 +1,29 @@
+// args: --run
+
+def known(n:!ℕ,c:!𝔹,j:!ℕ):!𝔹^n{ // (the type of `x` in the first branch mentions a local, the type of the merge does not)
+	if c { w:=0; while w<j { w+=1; if w>9 { return vector(n,false); } } a:=1+n; x:=vector(a sub 1,false); } else { x:=vector(n,true); }
+	return x;
+}
+def union(n:!ℕ,c:!𝔹,j:!ℕ):!ℕ{ // (the merge reads the local for the witness of the union)
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=2+n; x:=vector(a sub 1,0:𝔹); } else { x:=vector(n,1:𝔹); }
+	return measure(x).length;
+}
+def array(n:!ℕ,c:!𝔹,j:!ℕ):!ℕ{ // (the merge converts the vector to an array)
+	if c { w:=0; while w<j { w+=1; if w>9 { return 0; } } a:=2+n; x:=vector(a sub 1,0:𝔹); } else { x:=vector(n,1:𝔹):𝔹[]; }
+	return measure(x).length;
+}
+def two(n:!ℕ,c:!𝔹,j:!ℕ):!ℕ×!ℕ{ // (two values whose types mention the local)
+	if c { w:=0; while w<j { w+=1; if w>9 { return (0,0); } } a:=2+n; x:=vector(a,0:𝔹); y:=vector(a,true); } else { x:=vector(n,1:𝔹); y:=vector(n,false); }
+	return (measure(x).length,y.length);
+}
+def main(){
+	k:=(known(3,true,2),known(3,true,12),known(3,false,2));
+	assert(k[0]==(false,false,false)&&k[1]==(false,false,false)&&k[2]==(true,true,true));
+	u:=(union(3,true,2),union(3,true,12),union(3,false,2));
+	assert(u==(4,0,3));
+	a:=(array(3,true,2),array(3,true,12),array(3,false,2));
+	assert(a==(4,0,3));
+	t:=(two(3,true,2),two(3,true,12),two(3,false,2));
+	assert(t==((5,5),(0,0),(3,3)));
+	return (k,u,a,t);
+}
