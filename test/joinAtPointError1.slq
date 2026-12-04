@@ -1,0 +1,15 @@
+def different(n:!ℕ,i:!ℕ){
+	k:=n+1;
+	t:=(vector(k,false),vector(n,true));
+	return t[i]:!𝔹^n; /// error
+}
+def factOutside(n:!ℕ,m:!ℕ,i:!ℕ){
+	t:=(vector(n,false),vector(m,true));
+	if n=m { x:=t[i]:!𝔹^n; }
+	return t[i]:!𝔹^n; /// error
+}
+def literalDifferent(n:!ℕ){
+	k:=n+1;
+	v:=[(vector(k,false),1:!ℕ),(vector(n,true),2:!ℤ)];
+	return v:(!𝔹^n×!ℤ)^2; /// error
+}

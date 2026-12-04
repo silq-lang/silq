@@ -4328,8 +4328,9 @@ class ScopeWriter {
 			}
 		} else {
 			Expression cty = ast_ty.bottom;
+			ast_exp.EqualityContext here; // (the components are at the same point, as for the type of the element, see `ast.semantic_.checkIndex`)
 			foreach(ty; types) {
-				cty = ast_ty.joinTypes(cty, ty);
+				cty = ast_ty.joinTypes(cty, ty, &here);
 				assert(!!cty);
 			}
 			auto vecTy1 = ast_ty.vectorTy(cty, types.length);

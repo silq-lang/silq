@@ -1,0 +1,51 @@
+// args: --run
+
+def pair[τ:ctype](a:τ,b:τ){ return (a,b); }
+def literal(n:!ℕ){
+	k:=n;
+	v:=[(vector(k,false),1:!ℕ),(vector(n,true),2:!ℤ)];
+	return v:(!𝔹^n×!ℤ)^2;
+}
+def indexed(n:!ℕ,i:!ℕ){
+	k:=n;
+	t:=(vector(k,false),vector(n,true));
+	return t[i]:!𝔹^n;
+}
+def indexedQuantum(n:!ℕ,i:!ℕ){
+	k:=n;
+	t:=(vector(k,0:𝔹),vector(n,1:𝔹));
+	x:=t[i];
+	return measure(x:𝔹^n,t);
+}
+def written(n:!ℕ,i:!ℕ){
+	k:=n;
+	t:=(vector(n,false),vector(n,true));
+	t[i]=vector(k,true);
+	return t:(!𝔹^n)^2;
+}
+def sliced(n:!ℕ,i:!ℕ){
+	k:=n;
+	t:=(vector(k,false),vector(n,true),vector(n,false));
+	return t[i..i+1]:(!𝔹^n)^1;
+}
+def concatenated(n:!ℕ,m:!ℕ){
+	k:=n;
+	a:=vector(m,vector(k,false));
+	b:=vector(m,vector(n,true));
+	return (a~b):(!𝔹^n)^(m+m);
+}
+def inferred(n:!ℕ){
+	k:=n;
+	return pair(vector(k,false),vector(n,true)):(!𝔹^n)^2;
+}
+def fact(n:!ℕ,m:!ℕ,i:!ℕ){
+	if n=m {
+		t:=(vector(n,false),vector(m,true));
+		return t[i]:!𝔹^n;
+	}
+	return vector(n,true);
+}
+def main(){
+	r:=(literal(2),indexed(2,1),indexedQuantum(1,0),written(2,0),sliced(1,1),concatenated(1,1),inferred(1),fact(2,2,0),fact(1,2,0));
+	return r;
+}
