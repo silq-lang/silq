@@ -1,0 +1,16 @@
+def same2[a:!ℕ](u:!𝔹^a,v:!𝔹^a):!𝔹^a⇒u;
+def different(m:!ℕ){
+	x:=vector(m,false);
+	n:=m+2;
+	return same2(vector(n sub 1,true),x); /// error
+}
+def changed(m:!ℕ){
+	x:=vector(m,false);
+	n:=m+1;
+	n+=1;
+	return same2(vector(n sub 1,true),x); /// error
+}
+def otherVariable(m:!ℕ,n:!ℕ){ // (no known value)
+	x:=vector(m,false);
+	return same2(vector(n sub 0,true),x); /// error
+}

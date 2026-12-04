@@ -1,0 +1,30 @@
+// args: --run
+def same2[a:!ℕ](u:!𝔹^a,v:!𝔹^a):!𝔹^a⇒u;
+def flip2[a:!ℕ](u:𝔹^a,v:𝔹^a)qfree:𝔹^a×𝔹^a{ u[0]:=X(u[0]); return (u,v); }
+def subtracted(m:!ℕ):!𝔹^m{ // (the value of a generic parameter that the first argument determines, which does not simplify to a variable, by the known value of `n`)
+	x:=vector(m,false);
+	n:=m+1;
+	return same2(vector(n sub 1,true),x);
+}
+def withParameter(m:!ℕ,k:!ℕ):!𝔹^m{ // (by the laws of arithmetic)
+	n:=m+k;
+	return same2(vector(n sub k,true),vector(m,false));
+}
+def qubits(m:!ℕ){
+	n:=m+2;
+	(u,v):=flip2(vector(n sub 2,0:𝔹),vector(m,0:𝔹));
+	return (measure(u),measure(v));
+}
+def inLoop[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{ // (in a loop, see `knownValueLoop1`)
+	for i in 0..k { n:=x.length+1; x=same2(vector(n sub 1,i%2==0),x); }
+	return x;
+}
+def withFact(m:!ℕ,l:!ℕ):!𝔹^m{ // (by a fact)
+	if m=l+1 { return same2(vector(l+1,true),vector(m,false)); }
+	return vector(m,false);
+}
+def main(){
+	r:=(subtracted(2),withParameter(2,3),qubits(2),inLoop([false,false],3),withFact(2,1),withFact(2,0));
+	assert(r==((1,1),(1,1),((1,0),(0,0)),(1,1),(1,1),(0,0)));
+	return r;
+}
