@@ -1,0 +1,59 @@
+// args: --run
+def g[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ x[0]:=X(x[0]); return x; }
+def h[n:!ℕ](x:!𝔹^n):!𝔹^n{ x[0]=!x[0]; return x; }
+def forLength[m:!ℕ](x:𝔹^m,k:!ℕ):𝔹^m{ // (the known value of a local of the body from the type of the value of the iteration, which mentions a variable from outside of the loop that the loop does not change)
+	for i in 0..k { n:=x.length; x:=g[n](x); }
+	return x;
+}
+def whileLength[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{
+	i:=0;
+	while i<k { n:=x.length; x=h[n](x); i+=1; }
+	return x;
+}
+def doWhileLength[m:!ℕ](x:𝔹^m,k:!ℕ){ // (the type of `x` after the loop mentions `n`, see `knownValueLoopError1`)
+	i:=0;
+	do { n:=x.length; x:=g[n](x); i+=1; } while i<k;
+	return measure(x);
+}
+def doWhileLocal[m:!ℕ](x:!𝔹^m,k:!ℕ){ // (the type at the end of the body, `!𝔹^n`, is the one at its start by the known value of `n`)
+	i:=0;
+	do { n:=m; x=x:!𝔹^n; x[0]=!x[0]; i+=1; } while i<k;
+	return x;
+}
+def repeatLength[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{
+	repeat k { n:=x.length; x=h[n](x); }
+	return x;
+}
+def parameterValue[m:!ℕ](x:𝔹^m,k:!ℕ):𝔹^m{ // (a local of the body whose known value is a variable from outside of the loop)
+	for i in 0..k { n:=m; x:=g[n](x); }
+	return x;
+}
+def arithmetic[m:!ℕ](x:!𝔹^(m+1),k:!ℕ):!𝔹^(m+1){ // (by the laws of arithmetic)
+	for i in 0..k { n:=m; x=h[1+n](x); }
+	return x;
+}
+def notCarried[m:!ℕ](x:!𝔹^m,k:!ℕ):!ℕ{ // (a value that the loop does not change)
+	r:=0;
+	for i in 0..k { n:=x.length; y:=h[n](x); r+=y.length; }
+	return r;
+}
+def nested[m:!ℕ](x:𝔹^m,k:!ℕ):𝔹^m{
+	for i in 0..k { for j in 0..3 { n:=x.length; x:=g[n](x); } }
+	return x;
+}
+def outerChanges(m:!ℕ,k:!ℕ):!ℕ{ // (a variable that an outer loop changes, but not the inner one)
+	r:=0;
+	for i in 0..k {
+		m+=1;
+		x:=vector(m,false);
+		for j in 0..3 { n:=x.length; x=h[n](x); }
+		r+=x.length;
+		if x[0] { r+=1; }
+	}
+	return r;
+}
+def main(){
+	r:=(measure(forLength(vector(2,0:𝔹),3)),whileLength([false,true],1),doWhileLength(vector(1,0:𝔹),0),doWhileLocal([false,false],3),repeatLength([true,false,true],2),measure(parameterValue(vector(2,0:𝔹),1)),arithmetic[1]([false,false],3),notCarried([true,false],3),measure(nested(vector(2,0:𝔹),1)),outerChanges(1,3));
+	assert(r==((1,0),(1,1),(1,),(1,0),(1,0,1),(1,0),(1,0),6,(1,0),12));
+	return r;
+}

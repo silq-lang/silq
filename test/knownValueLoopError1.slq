@@ -1,0 +1,42 @@
+def h[n:!ℕ](x:!𝔹^n):!𝔹^n{ x[0]=!x[0]; return x; }
+def same2[l:!ℕ](a:!𝔹^l,b:!𝔹^l):!𝔹^l⇒a;
+def changed(m:!ℕ,k:!ℕ){ // (a variable that the loop changes: its later iterations see another value)
+	x:=vector(m,false);
+	r:=0;
+	for i in 0..k { n:=m; y:=same2(x,vector(n,true)); /// error
+		r+=y.length; m+=1; }
+	return r;
+}
+def changedKnown(m:!ℕ,k:!ℕ){
+	l:=m;
+	x:=vector(l,false);
+	r:=0;
+	for i in 0..k { n:=m; y:=same2(x,vector(n,true)); /// error
+		r+=y.length; m+=1; }
+	return r;
+}
+def innerChanges[m:!ℕ](x:!𝔹^m,k:!ℕ){
+	r:=0;
+	for i in 0..k { n:=x.length; for j in 0..2 { y:=same2(x,vector(n,true)); /// error
+		r+=y.length; n+=1; } }
+	return r;
+}
+def outerKnown(m:!ℕ,k:!ℕ){ // (the known value of a variable from outside of the loop: `--remove-loops` passes `m` to the function of the loop, which captures `l`, whose known value mentions the `m` from outside of the loop)
+	l:=m+1;
+	x:=vector(l,false);
+	r:=0;
+	for i in 0..k { y:=h[m+1](x); /// TODO
+		r+=y.length; }
+	return r;
+}
+def outerLocal[m:!ℕ](x:!𝔹^m,k:!ℕ){ // (the known value of a local of an outer loop in an inner one, which `--remove-loops` passes to the function of the inner loop)
+	r:=0;
+	for i in 0..k { l:=x.length; for j in 0..2 { n:=l; y:=h[n](x); /// TODO
+		r+=y.length; } }
+	return r;
+}
+def doWhileExit[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{ // (after a `do`-`while` loop, the type of a value that it carries mentions the definitions of the body, which are available there, but without their known values, as `--remove-loops` returns them from the function of the loop)
+	i:=0;
+	do { n:=x.length; x=h[n](x); i+=1; } while i<k;
+	return x; /// TODO
+}
