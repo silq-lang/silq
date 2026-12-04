@@ -777,6 +777,16 @@ struct QState{
 			return value.classicalValue(σ);
 		}
 	}
+	static class ClassicalLookupQVal: QVal{ // (an element of a classical array of scalars at a quantum index, see `opIndex`)
+		Value[] table;
+		Value i;
+		this(Value[] table,Value i){ this.table=table; this.i=i; }
+		override Value get(ref Σ σ){
+			auto index=i.classicalValue(σ).asℤ();
+			enforce(0<=index&&index<table.length,"index out of bounds");
+			return table[to!size_t(index)];
+		}
+	}
 	static class IteQVal: QVal{
 		Value cond,then,othw;
 		this(Value cond,Value then,Value othw){
@@ -1447,6 +1457,19 @@ struct QState{
 			enforce(i.tag==Value.Tag.quval&&cast(QVar)i.quval&&!(cast(QVar)i.quval).consumedOnRead,"index operation currently unsupported");
 			final switch(tag){
 				case Tag.array_:
+					if(isClassical()){ // (a table of classical scalars: look up the element in each basis state instead of building a selection tree over all elements)
+						Expression next=null;
+						if(auto at=cast(ArrayTy)type) next=at.next;
+						else if(auto vt=cast(VectorTy)type) next=vt.next;
+						if(next&&next.isClassical()){
+							auto ntag=getTag(next);
+							auto qnext=next.getQuantum();
+							if(qnext&&ntag!=Tag.array_&&ntag!=Tag.record&&ntag!=Tag.closure){
+								enforce(array_.length,"array index out of bounds");
+								return makeQuval(qnext,new ClassicalLookupQVal(array_,i));
+							}
+						}
+					}
 					Value build(Value[] array_,size_t offset){ // TODO: this is a hack
 						if(array_.length==1) return array_[0];
 						auto cond=i.compare!"<"(makeInteger(ℤ(offset+array_.length/2)));
@@ -3002,6 +3025,21 @@ struct Interpreter(QState){
 		this.qstate=qstate;
 		this.hasFrame=hasFrame;
 	}
+	static QState.Value[void*] globalConstantCache; // (values of top-level constants, see `globalConstantKey`)
+	static void* globalConstantKey(Identifier id){ // (`null` if the identifier does not stand for a top-level constant)
+		auto vd=cast(VarDecl)id.meaning;
+		if(!vd||!vd.scope_||!cast(TopScope)vd.scope_||!vd.isSemFinal()||vd.isSemError()) return null;
+		static if(language==silq) if(id.classical) return cast(void*)vd+1; // (its classical version, see `getInitializer`)
+		return cast(void*)vd;
+	}
+	static bool isPlainClassical(QState.Value v){ // (a value that does not refer to the quantum state or to a context)
+		if(!v.isValid||!v.isClassical()) return false;
+		switch(v.tag){
+			case QState.Value.Tag.array_: return v.array_.all!(x=>isPlainClassical(x));
+			case QState.Value.Tag.closure,QState.Value.Tag.record,QState.Value.Tag.quval: return false;
+			default: return true;
+		}
+	}
 	bool consumeConst(Expression e){
 		return !cast(Identifier)e&&!cast(TupleExp)e&&!cast(VectorExp)e&&!cast(IndexExp)e&&!cast(SliceExp)e&&!cast(CatExp)e&&!cast(TypeAnnotationExp)e&&!cast(OpenExp)e&&e.isQfree();
 	}
@@ -3496,8 +3534,20 @@ struct Interpreter(QState){
 		pragma(inline,false) QState.Value doIt2Other()(Expression e){
 			if(auto id=cast(Identifier)e){
 				if(!id.meaning&&util.among(id.name,"π","pi")) return QState.π;
+				// the value of a top-level constant does not depend on the state: evaluate its initializer once
+				// (e.g., a large table such as a texture, which an index would otherwise rebuild for each lookup)
+				auto globalKey=globalConstantKey(id);
+				if(globalKey){
+					if(auto cached=globalKey in globalConstantCache)
+						return id.constLookup?*cached:QState.dupValue(*cached);
+				}
 				if(auto init=id.getInitializer()){
-					return doIt2(init);
+					auto r=doIt2(init);
+					if(globalKey&&isPlainClassical(r)){
+						globalConstantCache[globalKey]=r;
+						if(!id.constLookup) r=QState.dupValue(r);
+					}
+					return r;
 				}
 				auto r=lookupMeaning(qstate,id);
 				enforce(r.isValid,"this identifier lookup is not yet supported");
