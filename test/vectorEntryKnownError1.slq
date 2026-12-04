@@ -1,0 +1,11 @@
+def different(n:!ℕ):(!𝔹^n)^2{
+	k:=n+1;
+	return [vector(k,false),vector(n,true)]; /// error
+}
+def otherVariable(n:!ℕ,m:!ℕ):(!𝔹^n)^2{
+	return [vector(n,false),vector(m,true)]; /// error
+}
+def afterBranch(n:!ℕ,m:!ℕ):(!𝔹^n)^2{ // (the fact does not hold after the conditional)
+	if n=m { x:=0; }
+	return [vector(n,false),vector(m,true)]; /// error
+}

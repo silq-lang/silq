@@ -1,0 +1,29 @@
+// args: --run
+def knownLocal(n:!ℕ):(!𝔹^n)^2{ // (the entries of a vector literal whose types are the same by the known value of `k`)
+	k:=n;
+	return [vector(k,false),vector(n,true)];
+}
+def constant(){ // (and by the laws of arithmetic)
+	k:=3;
+	v:=[vector(k,false),vector(3,true),vector(1+2,false)];
+	return v:(!𝔹^3)^3;
+}
+def withFact(n:!ℕ,m:!ℕ):(!𝔹^n)^2{ // (by a fact)
+	if n=m { return [vector(n,false),vector(m,true)]; }
+	return vector(2,vector(n,false));
+}
+def qubits(n:!ℕ){
+	k:=n+1;
+	v:=[vector(k,0:𝔹),vector(n+1,1:𝔹)];
+	return measure(v:(𝔹^(n+1))^2);
+}
+def inLoop[m:!ℕ](x:!𝔹^m,j:!ℕ):!ℕ{ // (in a loop, see `knownValueLoop1`)
+	r:=0;
+	for i in 0..j { l:=x.length; v:=[x,vector(l,true)]; w:=v:(!𝔹^m)^2; r+=w[1].length; }
+	return r;
+}
+def main(){
+	r:=(knownLocal(2),constant(),withFact(2,2),withFact(1,2),qubits(1),inLoop([false,true],3));
+	assert(r==(((0,0),(1,1)),((0,0,0),(1,1,1),(0,0,0)),((0,0),(1,1)),((0,),(0,)),((0,0),(1,1)),6));
+	return r;
+}
