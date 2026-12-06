@@ -1,12 +1,9 @@
 
-def arcsin(q:!ℝ) lifted :!ℝ;
-def sqrt(q:!ℝ) lifted :!ℝ;
-
 def WState[n:!N](q0:𝔹,q1s:𝔹^n)mfree:𝔹×𝔹^n {
     if n+1==1{
         q0 := X(q0);
     } else {
-        theta := arcsin(1.0 / sqrt(n));
+        theta := asin(1.0 / sqrt(n));
         q0 := rotY(2*theta, q0);
 
         if !q0{
