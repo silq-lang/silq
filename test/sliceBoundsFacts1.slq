@@ -1,0 +1,51 @@
+// args: --run
+
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def g(a:𝔹,const b:𝔹)qfree:𝔹{ if b { a:=X(a); } return a; }
+// components through slices whose bounds have parameters, which only the checks of those bounds keep within the aggregate (`k+3≤4` for `x[k..k+3]` with `x:𝔹^4`), where both accesses run
+def readWithinBounds(x:(𝔹^2)^4,const k:!ℕ)qfree{
+	x[3][1]:=g(x[3][1],x[k..k+4][2][1]);
+	return x;
+}
+def borrowedRead(x:𝔹^4,y:𝔹,const k:!ℕ)qfree{
+	with { t:=x[3]; } do { if x[k..k+3][1] { y:=X(y); } }
+	return (x,y);
+}
+def borrowedWrite(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[3]; } do { x[k..k+3][1]:=X(x[k..k+3][1]); }
+	return x;
+}
+def conditionWrite(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { x[k..k+3][1]:=X(x[k..k+3][1]); }
+	return x;
+}
+def conditionRead(x:𝔹^4,const k:!ℕ)qfree{
+	if x[k..k+3][1] { x[3]:=X(x[3]); }
+	return x;
+}
+def pair(x:𝔹^4,const k:!ℕ)qfree{
+	(x[k..k+2][0],x[3]):=(X(x[k..k+2][0]),X(x[3]));
+	return x;
+}
+def twoBorrows(x:𝔹^4,y:𝔹,const k:!ℕ)qfree{
+	with { t:=x[k..k+3][1]; u:=x[3]; } do { t:=X(t); if u { y:=X(y); } }
+	return (x,y);
+}
+def inLoop(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[3]; } do { repeat 3 { x[k..k+3][1]:=X(x[k..k+3][1]); } }
+	return x;
+}
+def main(){
+	assert(measure(readWithinBounds(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(0:𝔹,1:𝔹),(0:𝔹,0:𝔹)),0))==((0,0),(0,0),(0,1),(0,1)));
+	assert(measure(borrowedRead(bits((0,0,1,1):!𝔹^4),0:𝔹,1),borrowedRead(bits((0,0,1,1):!𝔹^4),0:𝔹,0))==(((0,0,1,1),1),((0,0,1,1),0)));
+	assert(measure(borrowedWrite(bits((0,0,0,1):!𝔹^4),1))==(0,0,1,1));
+	assert(measure(conditionWrite(bits((0,0,0,1):!𝔹^4),0),conditionWrite(bits((0,0,0,0):!𝔹^4),1))==((0,1,0,1),(0,0,0,0)));
+	assert(measure(conditionRead(bits((0,1,0,0):!𝔹^4),0),conditionRead(bits((0,1,0,0):!𝔹^4),1))==((0,1,0,1),(0,1,0,0)));
+	assert(measure(pair(bits((0,0,0,0):!𝔹^4),2))==(0,0,1,1));
+	assert(measure(twoBorrows(bits((0,0,0,1):!𝔹^4),0:𝔹,0))==((0,1,0,1),1));
+	assert(measure(inLoop(bits((0,0,0,1):!𝔹^4),0),reverse(inLoop)(bits((0,1,0,1):!𝔹^4),0))==((0,1,0,1),(0,0,0,1)));
+}

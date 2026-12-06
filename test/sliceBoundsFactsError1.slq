@@ -1,0 +1,14 @@
+def g(a:𝔹,const b:𝔹)qfree:𝔹{ if b { a:=X(a); } return a; }
+// the facts of the bounds do not exclude the other component
+def readMayOverlap(x:(𝔹^2)^4,const k:!ℕ)qfree{
+	x[3][1]:=g(x[3][1],x[k..k+3][2][1]); /// error
+	return x;
+}
+def borrowedMayOverlap(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[3]; } do { x[k..k+2][1]:=X(x[k..k+2][1]); } /// error
+	return x;
+}
+def conditionMayOverlap(x:𝔹^4,const k:!ℕ)qfree{
+	if x[2] { x[k..k+3][1]:=X(x[k..k+3][1]); } /// error
+	return x;
+}
