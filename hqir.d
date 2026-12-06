@@ -2705,7 +2705,7 @@ struct Borrow {
 	Index[] indices;
 	Dummy dummy;
 	DummyTypes[] dummyTypes;
-	bool slice; // (a slice `sliceL..sliceR` of the variable, see `ScopeWriter.genSliceRead`)
+	bool slice; // (a slice `sliceL..sliceR` of the variable or of the component that `indices` select, see `ScopeWriter.genSliceRead`)
 	CReg sliceL, sliceR;
 }
 
@@ -6727,9 +6727,10 @@ class ScopeWriter {
 		}
 	}
 
-	Result genIndexRead(ast_exp.IndexExp ie, Expression lhse) {
+	Result genIndexRead(ast_exp.IndexExp ie, Expression lhse, ast_exp.SliceExp sl = null) { // (`sl`: a slice of the component `ie`, e.g., `x[i][l..r]`, which is moved out of it instead, see `genSliceRead`)
 		performUpcastReplacements(ie.replacements);
-		if(ast_ty.isEmpty(ie.type)) {
+		auto readTy = sl ? sl.type : ie.type;
+		if(ast_ty.isEmpty(readTy)) {
 			auto r = new CReg();
 			ccg.writeCOp(opAbort, [r], []);
 			return Result.aborts(r);
@@ -6737,7 +6738,7 @@ class ScopeWriter {
 
 		auto lhs = cast(ast_exp.Identifier) lhse;
 		assert(lhs, "IndexExp(byRef=true) read not into Identifier");
-		assert(lhs.type == ie.type);
+		assert(lhs.type == readTy);
 
 		auto chain = IndexChain(ie);
 		auto var = vars.getPtr(chain.base.meaning.getId);
@@ -6746,9 +6747,26 @@ class ScopeWriter {
 		if(var.carried.length) splitCarried(*var);
 
 		auto indices = chain.ie.map!(at => genIndex(at.a)).array;
+		Index li, ri;
+		if(sl) {
+			li = genIndex(sl.l);
+			ri = genIndex(sl.r);
+			assert(!li.isQuantum && !ri.isQuantum, "quantum slice bounds");
+		}
 		auto b = defineBorrow(lhs, indices[]);
+		if(sl) {
+			b.slice = true;
+			b.sliceL = li.creg;
+			b.sliceR = ri.creg;
+		}
 
 		Value moveOut(ref Value v, Expression baseTy, Index[] indices, out Dummy dummy, out DummyTypes[] dummyTypes, ScopeWriter w) {
+			if(!indices.length && sl) { // (the slice of the component, leaving a dummy of the slice's type, whose type the borrow records as for an index)
+				auto r = w.implSliceSwapOut(v, baseTy, sl.type, b.sliceL, b.sliceR, dummy);
+				dummyTypes ~= DummyTypes(dummy.type);
+				dummy.type = null;
+				return r;
+			}
 			if(!indices.length) {
 				auto creg = v.creg;
 				auto qtype = w.getQTypeRaw(baseTy, creg);
@@ -6839,6 +6857,7 @@ class ScopeWriter {
 	}
 
 	Result genSliceRead(ast_exp.SliceExp sl, Expression lhse) { // (moves the slice of a variable out, leaving a dummy, as for an index, see `genIndexRead`)
+		if(auto ie = cast(ast_exp.IndexExp) sl.e) return genIndexRead(ie, lhse, sl); // (a slice of a component)
 		if(ast_ty.isEmpty(sl.type)) {
 			auto r = new CReg();
 			ccg.writeCOp(opAbort, [r], []);
@@ -6864,6 +6883,7 @@ class ScopeWriter {
 	}
 
 	Result genSliceWrite(ast_exp.SliceExp sl, Expression rhse, ast_exp.DefineExp de) { // (writes the slice of a variable back, see `genSliceRead`)
+		if(auto ie = cast(ast_exp.IndexExp) sl.e) return genIndexWrite(ie, rhse, de, sl); // (a slice of a component)
 		auto rhs = cast(ast_exp.Identifier) rhse;
 		assert(rhs, "SliceExp(byRef=true) write not from Identifier");
 		if(ast_ty.isEmpty(sl.type)) {
@@ -6905,10 +6925,10 @@ class ScopeWriter {
 		return Result.passes();
 	}
 
-	Result genIndexWrite(ast_exp.IndexExp ie, Expression rhse, ast_exp.DefineExp de) {
+	Result genIndexWrite(ast_exp.IndexExp ie, Expression rhse, ast_exp.DefineExp de, ast_exp.SliceExp sl = null) { // (`sl`: a slice of the component `ie`, e.g., `x[i][l..r]`, see `genIndexRead`)
 		auto rhs = cast(ast_exp.Identifier) rhse;
 		assert(rhs, "IndexExp(byRef=true) write not from Identifier");
-		if(ast_ty.isEmpty(ie.type)) {
+		if(ast_ty.isEmpty(sl ? sl.type : ie.type)) {
 			auto r = new CReg();
 			ccg.writeCOp(opAbort, [r], []);
 			return Result.aborts(r);
@@ -6917,6 +6937,7 @@ class ScopeWriter {
 		Borrow b;
 		auto rhsv = getBorrow(rhs, b);
 		auto indices = b.indices;
+		assert(b.slice == !!sl);
 
 		auto chain = IndexChain(ie);
 		auto var = vars.getPtr(chain.base.meaning.getId());
@@ -6927,6 +6948,12 @@ class ScopeWriter {
 		auto baseTy2 = chain.base.type;
 
 		void moveIn(ref Value v, Value rhsv, Expression baseTy1, Expression baseTy2, Index[] indices, DummyTypes[] dummyTypes, ScopeWriter w) {
+			if(!indices.length && sl) { // (the slice of the component, see `genIndexRead`)
+				assert(b.dummy.type || dummyTypes.length==1 && dummyTypes[0].type);
+				auto dummyType = b.dummy.type ? b.dummy.type : dummyTypes[0].type;
+				w.implSliceSwapIn(v, baseTy1, baseTy2, rhs.type, b.sliceL, b.sliceR, Dummy(dummyType, b.dummy.creg, b.dummy.qtype), rhsv);
+				return;
+			}
 			if(!indices.length) {
 				auto tmp = w.valNewQ(b.dummy.creg, w.qcg.allocDummy(b.dummy.qtype));
 				assert(b.dummy.type || dummyTypes.length==1 && dummyTypes[0].type);
@@ -7058,7 +7085,7 @@ class ScopeWriter {
 			assert(!!itemTy2, format("Cannot index %s", baseTy2));
 			Value r;
 			Dummy dummy;
-			if(indices.length == 1) {
+			if(indices.length == 1 && !sl) {
 				r = w.genSubtype(rhsv, rhs.type, itemTy2);
 				dummy = b.dummy;
 				if(!dummy.type) {
@@ -7094,6 +7121,10 @@ class ScopeWriter {
 			foreach(c; e.components) consumeMoved(c);
 		}
 		foreach(at; chain.ie) consumeMoved(at.a);
+		if(sl) {
+			consumeMoved(sl.l);
+			consumeMoved(sl.r);
+		}
 
 		if(chain.base.type == typeForDecl(chain.base.meaning)) {
 			var.decl = chain.base.meaning;

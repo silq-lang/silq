@@ -1,0 +1,115 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def swap2(b:𝔹^2)qfree:𝔹^2{
+	(b[0],b[1]):=(b[1],b[0]);
+	return b;
+}
+def cflip[n:!ℕ](const c:𝔹,ψ:𝔹^n)qfree:𝔹^n=>if c then flip(ψ) else ψ;
+def single(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	x[1][1..3]:=flip(x[1][1..3]);
+	return x;
+}
+def twoRows(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0][0..2],x[1][0..2]):=(flip(x[0][0..2]),swap2(x[1][0..2]));
+	return x;
+}
+def sameRow(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0][0..2],x[0][2..4]):=(x[0][2..4],x[0][0..2]);
+	return x;
+}
+def indexAndSlice(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0][3],x[0][0..2]):=(X(x[0][3]),flip(x[0][0..2]));
+	return x;
+}
+def rowAndSlice(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[1],x[0][1..3]):=(flip(x[1]),flip(x[0][1..3]));
+	return x;
+}
+def dynamicRow(x:(𝔹^4)^3,i:!ℕ)qfree:(𝔹^4)^3{
+	x[i][1..3]:=flip(x[i][1..3]);
+	return x;
+}
+def deeper(x:((𝔹^2)^2)^2)qfree:((𝔹^2)^2)^2{
+	x[1][0][0..2]:=swap2(x[1][0][0..2]);
+	return x;
+}
+def tupleRow(t:𝔹^2×!𝔹×𝔹^3)qfree:𝔹^2×!𝔹×𝔹^3{
+	t[2][1..3]:=flip(t[2][1..3]);
+	return t;
+}
+def tupleComponents(t:(𝔹×!𝔹×𝔹)×(!𝔹×𝔹),i:!ℕ)qfree:𝔹^3×𝔹^2{
+	t[i][0..2]:=flip(t[i][0..2]);
+	return t;
+}
+def arrayRows(x:(𝔹^3)[],i:!ℕ)qfree:(𝔹^3)[]{
+	x[i][0..2]:=flip(x[i][0..2]);
+	return x;
+}
+def measured(x:(𝔹^3)^2){
+	x[1][0..2]:=measure(x[1][0..2]);
+	return x;
+}
+def loop(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	for i in 0..2{ x[i][i..i+2]:=flip(x[i][i..i+2]); }
+	return x;
+}
+def readOtherRow(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	x[0][0..2]:=cflip(x[1][0],x[0][0..2]);
+	return x;
+}
+def classicalMatrix(x:(!ℕ^3)^2)qfree:(!ℕ^3)^2{
+	def swap2c(b:!ℕ^2)qfree:!ℕ^2{
+		(b[0],b[1]):=(b[1],b[0]);
+		return b;
+	}
+	x[1][1..3]:=swap2c(x[1][1..3]);
+	x[0][0..2]=(7,8);
+	return x;
+}
+def withTransformation(x:(𝔹^4)^2,y:𝔹)qfree:(𝔹^4)^2×𝔹{
+	with x[1][0..2]:=flip(x[1][0..2]) do { if x[1][0] { y:=X(y); } }
+	return (x,y);
+}
+def withTransformationVariable(x:𝔹^4,y:𝔹)qfree:𝔹^4×𝔹{
+	with x[0..2]:=flip(x[0..2]) do { if x[1] { y:=X(y); } }
+	return (x,y);
+}
+def reversible(x:(𝔹^4)^2,i:!ℕ)qfree:(𝔹^4)^2{
+	x[i][1..3]:=swap2(x[i][1..3]);
+	(x[0][0..1],x[1][3..4]):=(flip(x[0][0..1]),flip(x[1][3..4]));
+	return x;
+}
+def row(a:!𝔹,b:!𝔹,c:!𝔹,d:!𝔹)qfree:𝔹^4=>(a,b,c,d);
+def pair(a:!𝔹,b:!𝔹)qfree:𝔹^2=>(a,b);
+def bit(b:!𝔹)qfree:𝔹=>b;
+def main(){
+	assert(measure(single((row(0,0,0,0),row(0,0,0,0))))=((0,0,0,0),(0,1,1,0)));
+	assert(measure(twoRows((row(0,0,0,0),row(1,0,0,0))))=((1,1,0,0),(0,1,0,0)));
+	assert(measure(sameRow((row(1,0,0,1),row(0,0,0,0))))=((0,1,1,0),(0,0,0,0)));
+	assert(measure(indexAndSlice((row(0,0,0,0),row(0,0,0,0))))=((1,1,0,1),(0,0,0,0)));
+	assert(measure(rowAndSlice((row(0,0,0,0),row(0,0,0,0))))=((0,1,1,0),(1,1,1,1)));
+	assert(measure(dynamicRow((row(0,0,0,0),row(0,0,0,0),row(0,0,0,0)),2))=((0,0,0,0),(0,0,0,0),(0,1,1,0)));
+	assert(measure(deeper(((pair(0,1),pair(0,1)),(pair(0,1),pair(0,1)))))=(((0,1),(0,1)),((1,0),(0,1))));
+	(a,b,c):=tupleRow((vector(2,0:𝔹),true,vector(3,0:𝔹)));
+	assert(measure(a,b,c)=((0,0),true,(0,1,1)));
+	(r,s):=tupleComponents(((bit(0),true,bit(1)),(false,bit(1))),1);
+	assert(measure(r,s)=((0,1,1),(1,0)));
+	(u0,v0):=tupleComponents(((bit(0),true,bit(1)),(false,bit(1))),0);
+	assert(measure(u0,v0)=((1,0,1),(0,1)));
+	assert(measure(arrayRows([vector(3,0:𝔹),vector(3,0:𝔹)],1))=[(0,0,0),(1,1,0)]);
+	assert(measure(measured((vector(3,0:𝔹),vector(3,0:𝔹))))=((0,0,0),(0,0,0)));
+	assert(measure(loop((row(0,0,0,0),row(0,0,0,0))))=((1,1,0,0),(0,1,1,0)));
+	assert(measure(readOtherRow((row(0,0,0,0),row(1,0,0,0))))=((1,1,0,0),(1,0,0,0)));
+	assert(classicalMatrix(((1,2,3),(4,5,6)))=((7,8,3),(4,6,5)));
+	(u,v):=withTransformation((row(0,0,0,0),row(0,0,0,0)),0:𝔹);
+	assert(measure(u,v)=(((0,0,0,0),(0,0,0,0)),1));
+	(p,q):=withTransformationVariable(row(0,1,0,0),0:𝔹);
+	assert(measure(p,q)=((0,1,0,0),0));
+	w:=reversible((row(0,1,0,0),row(0,0,1,0)),1);
+	assert(measure(dup(w))=((1,1,0,0),(0,1,0,1)));
+	assert(measure(reverse(reversible)(w,1))=((0,1,0,0),(0,0,1,0)));
+}

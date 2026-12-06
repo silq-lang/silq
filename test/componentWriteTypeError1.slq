@@ -1,0 +1,9 @@
+def toArray[n:!ℕ](ψ:𝔹^n)qfree:𝔹[]=>ψ;
+def sliceOfRow(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	x[0][0..2]:=toArray(x[0][0..2]); /// error
+	return x;
+}
+def bitOfInteger(x:uint[2]^2){
+	x[0][1]:=(X(x[0][1]),0:𝔹); /// error
+	return x;
+}

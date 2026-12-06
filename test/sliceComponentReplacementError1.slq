@@ -1,0 +1,45 @@
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def f(k:!ℕ)mfree:!ℕ=>k;
+def overlapping(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0][0..2],x[0][1..3]):=(flip(x[0][0..2]),flip(x[0][1..3])); /// error
+	return x;
+}
+def indexInSlice(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0][0..2],x[0][1]):=(flip(x[0][0..2]),X(x[0][1])); /// error
+	return x;
+}
+def rowAndItsSlice(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	(x[0],x[0][1..3]):=(flip(x[0]),flip(x[0][1..3])); /// error
+	return x;
+}
+def mayOverlap(x:(𝔹^4)^2,i:!ℕ)qfree:(𝔹^4)^2{
+	(x[i][0..2],x[0][1..3]):=(flip(x[i][0..2]),flip(x[0][1..3])); /// error
+	return x;
+}
+def readOverlapping(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	x[0][0..2]:=flip(x[0][1..3]); /// error
+	return x;
+}
+def notQfreeIndex(x:(𝔹^4)^2)mfree:(𝔹^4)^2{
+	x[f(0)][0..2]:=flip(x[f(0)][0..2]); /// error
+	return x;
+}
+def tupleBounds(t:(𝔹×!𝔹×𝔹)^2,k:!ℕ)qfree:(𝔹^3)^2{
+	t[0][0..k]:=flip(t[0][0..k]); /// TODO
+	return t;
+}
+def tupleComponentBounds(t:(𝔹×!𝔹×𝔹)×(!𝔹×𝔹×𝔹),i:!ℕ,k:!ℕ)qfree:(𝔹^3)^2{
+	t[i][0..k]:=flip(t[i][0..k]); /// TODO
+	return t;
+}
+def quantumIndex(x:(𝔹^4)^2,const i:𝔹)qfree:(𝔹^4)^2{
+	x[i][0..2]:=flip(x[i][0..2]); /// TODO
+	return x;
+}
+def quantumIndexClassical(x:(!𝔹^4)^2,const i:𝔹)qfree:(𝔹^4)^2{
+	x[i][0..2]:=flip(x[i][0..2]); /// TODO
+	return x;
+}

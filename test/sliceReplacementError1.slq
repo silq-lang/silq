@@ -63,10 +63,6 @@ def reversedBounds(x:𝔹^4)qfree:𝔹^4{
 	x[2..0]:=flip(x[2..0]); /// error
 	return x;
 }
-def component(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
-	x[0][0..2]:=flip(x[0][0..2]); /// TODO
-	return x;
-}
 def tupleBounds(t:𝔹×!𝔹×𝔹,k:!ℕ)qfree:𝔹^3{
 	t[0..k]:=flip(t[0..k]); /// TODO
 	return t;

@@ -1,0 +1,7 @@
+y:=(1,2,3);
+y[0]:=4; /// error
+z:=(false,false,false);
+z[0..2]:=(true,true); /// error
+def main(){
+	return (y,z);
+}
