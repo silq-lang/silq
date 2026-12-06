@@ -1,0 +1,31 @@
+// args: --run
+
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+// writes of components in a branch of a quantum condition on another component, which a fact within the branch shows to be different
+def assertInBranch(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { assert(k<2); x[k]:=X(x[k]); }
+	return x;
+}
+def conditionInBranch(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { if k<2 { x[k]:=X(x[k]); } }
+	return x;
+}
+def assertBeforeCondition(x:𝔹^4,const k:!ℕ)qfree{
+	assert(k<2);
+	if x[3] { x[k]:=X(x[k]); }
+	return x;
+}
+def borrowInBranch(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { assert(k<2); with { t:=x[k]; } do { t:=X(t); } }
+	return x;
+}
+def main(){
+	assert(measure(assertInBranch(bits((0,0,0,1):!𝔹^4),1),assertInBranch(bits((0,0,0,0):!𝔹^4),1))==((0,1,0,1),(0,0,0,0)));
+	assert(measure(conditionInBranch(bits((0,0,0,1):!𝔹^4),0),conditionInBranch(bits((0,0,0,1):!𝔹^4),3))==((1,0,0,1),(0,0,0,1)));
+	assert(measure(assertBeforeCondition(bits((0,0,0,1):!𝔹^4),0))==(1,0,0,1));
+	assert(measure(borrowInBranch(bits((0,0,0,1):!𝔹^4),1),borrowInBranch(bits((0,0,0,0):!𝔹^4),0))==((0,1,0,1),(0,0,0,0)));
+}

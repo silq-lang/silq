@@ -1,0 +1,43 @@
+// args: --run
+
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+// the reversal checks the assertions as well, before the reversals of the statements after them, whose analysis may need their facts
+def checked(x:𝔹^4,const k:!ℕ)qfree{
+	assert(k<2);
+	x[k]:=X(x[k]);
+	return x;
+}
+def factInBranch(x:𝔹^5,const k:!ℕ)qfree{
+	if x[4] { assert(k<2); x[k]:=X(x[k]); }
+	return x;
+}
+def factBeforeCondition(x:𝔹^5,const k:!ℕ)qfree{
+	assert(k<2);
+	if x[4] { x[k]:=X(x[k]); }
+	return x;
+}
+def factInNestedBranch(x:𝔹^5,const k:!ℕ)qfree{
+	if x[1] { if x[2] { assert(k<1); with { t:=x[k]; } do { t:=X(t); } } }
+	return x;
+}
+def factInLoop(x:𝔹^4,const n:!ℕ)qfree{
+	for i in 0..n { assert(i<3); with { t:=x[3]; } do { x[i]:=X(x[i]); } }
+	return x;
+}
+def factInClassicalBranch(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[3]; } do { if k>0 { assert(k<3); x[k]:=X(x[k]); } }
+	return x;
+}
+def main(){
+	assert(measure(reverse(checked)(bits((0,1,0,0):!𝔹^4),1))==(0,0,0,0));
+	assert(measure(reverse(factInBranch)(bits((1,1,1,1,1):!𝔹^5),1),reverse(factInBranch)(bits((1,1,1,1,0):!𝔹^5),1))==((1,0,1,1,1),(1,1,1,1,0)));
+	assert(measure(reverse(factBeforeCondition)(bits((1,1,0,0,1):!𝔹^5),0))==(0,1,0,0,1));
+	assert(measure(reverse(factInNestedBranch)(bits((1,1,1,0,0):!𝔹^5),0),reverse(factInNestedBranch)(bits((1,0,1,0,0):!𝔹^5),0))==((0,1,1,0,0),(1,0,1,0,0)));
+	assert(measure(reverse(factInLoop)(bits((1,1,0,0):!𝔹^4),2))==(0,0,0,0));
+	assert(measure(reverse(factInClassicalBranch)(bits((0,0,1,0):!𝔹^4),2),reverse(factInClassicalBranch)(bits((0,0,1,0):!𝔹^4),0))==((0,0,0,0),(0,0,1,0)));
+	assert(measure(factInNestedBranch(bits((1,1,1,0,0):!𝔹^5),0))==(0,1,1,0,0));
+}

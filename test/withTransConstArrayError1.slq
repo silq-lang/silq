@@ -1,0 +1,12 @@
+def rereadConstArray(q:𝔹,const r:!𝔹[])mfree{
+	with{ c:=r[1]; a:=r[0]; b:=r[0]; }do{ if b { q:=X(q); } } /// error
+	return (q,r);
+}
+def rereadConstVector(q:𝔹,const r:!𝔹^2)mfree{
+	with{ c:=r[1]; a:=r[0]; b:=r[0]; }do{ if b { q:=X(q); } } /// error
+	return (q,r);
+}
+def readConstArray(q:𝔹,const r:!𝔹[])mfree{
+	with{ a:=r[0]; }do{ if a { q:=X(q); } } /// error
+	return (q,r);
+}
