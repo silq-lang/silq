@@ -1,0 +1,163 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def swap2(b:𝔹^2)qfree:𝔹^2{
+	(b[0],b[1]):=(b[1],b[0]);
+	return b;
+}
+def g(a:𝔹,b:𝔹^2)qfree:𝔹×𝔹^2{
+	return (X(a),swap2(b));
+}
+def single(x:𝔹^5)qfree:𝔹^5{
+	x[1..3]:=flip(x[1..3]);
+	return x;
+}
+def indexAndSlice(x:𝔹^4)qfree:𝔹^4{
+	(x[0],x[2..4]):=g(x[0],x[2..4]);
+	return x;
+}
+def twoSlices(x:𝔹^4)qfree:𝔹^4{
+	(x[0..2],x[2..4]):=(swap2(x[2..4]),flip(x[0..2]));
+	return x;
+}
+def offsets(x:𝔹^6,i:!ℕ)qfree:𝔹^6{
+	(x[i],x[i+1..i+3]):=g(x[i],x[i+1..i+3]);
+	return x;
+}
+def knownValue(x:𝔹^6,i:!ℕ)qfree:𝔹^6{
+	j:=i+1;
+	(x[i],x[j..j+2]):=(X(x[i]),swap2(x[j..j+2]));
+	return x;
+}
+def fact(x:𝔹^6,i:!ℕ,k:!ℕ)qfree:𝔹^6{
+	assert(k≤i);
+	(x[i],x[0..k]):=(X(x[i]),flip(x[0..k]));
+	return x;
+}
+def loop[n:!ℕ](x:𝔹^n)qfree:𝔹^n{
+	for i in 0..n div 2{
+		x[2·i..2·i+2]:=swap2(x[2·i..2·i+2]);
+	}
+	return x;
+}
+def classicalSlice(x:!ℕ^5,i:!ℕ)qfree:!ℕ^5{
+	def swap2c(b:!ℕ^2)qfree:!ℕ^2{
+		(b[0],b[1]):=(b[1],b[0]);
+		return b;
+	}
+	x[i..i+2]:=swap2c(x[i..i+2]);
+	return x;
+}
+def arraySlice(x:𝔹[])qfree:𝔹[]{
+	x[1..3]:=flip(x[1..3]);
+	return x;
+}
+def tupleSlice(t:𝔹×!𝔹×𝔹)qfree:𝔹×𝔹×𝔹{
+	t[1..3]:=flip(t[1..3]);
+	return t;
+}
+def measured(x:𝔹^4){
+	x[1..3]:=measure(x[1..3]);
+	return x;
+}
+def emptyAndWhole[n:!ℕ](x:𝔹^n)qfree:𝔹^n{
+	x[0..0]:=flip(x[0..0]);
+	x[0..n]:=flip(x[0..n]);
+	return x;
+}
+def withBody(x:𝔹^4,y:𝔹)mfree:𝔹^4×𝔹{
+	with c:=dup(y) do { x[0..2]:=flip(x[0..2]); }
+	return (x,y);
+}
+def ctl[n:!ℕ](const v:𝔹^n,w:𝔹)qfree:𝔹=>if v[0] then X(w) else w;
+def readSlice(x:𝔹^4)qfree:𝔹^4{
+	x[0]:=ctl(x[1..3],x[0]);
+	return x;
+}
+def readInBody(){
+	a:=((1,0,1),(1,1,0)):(𝔹^3)^2;
+	with { t:=a[1][0]; } do { y:=dup(a[1][1..3]); z:=measure(y); }
+	return (measure(a),z);
+}
+def cflip[n:!ℕ](const c:𝔹,ψ:𝔹^n)qfree:𝔹^n=>if c then flip(ψ) else ψ;
+def cflipv[n:!ℕ,m:!ℕ](const v:𝔹^n,ψ:𝔹^m)qfree:𝔹^m=>if v[1] then flip(ψ) else ψ;
+def loopRead(b:!ℕ,c:!ℕ){
+	x:=vector(4,0:𝔹);
+	x[b+2]:=X(x[b+2]);
+	for t in 0..c{ x[b..b+2]:=cflip(x[b+2],x[b..b+2]); }
+	return measure(x);
+}
+def readIndexInSlice(b:!𝔹){
+	x:=vector(3,0:𝔹);
+	if b { x[1]:=X(x[1]); }
+	x[0..2]:=cflip(x[1],x[0..2]);
+	return measure(x);
+}
+def readOverlappingSlice(){
+	x:=vector(4,0:𝔹);
+	x[2]:=X(x[2]);
+	x[0..2]:=cflipv(x[1..3],x[0..2]);
+	return measure(x);
+}
+def H_n[n:!ℕ](ψ:𝔹^n)mfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=H(ψ[k]); }
+	return ψ;
+}
+def reversed(a:𝔹^4)mfree:𝔹^4{
+	H_n(a[1..3]):=a[1..3];
+	a[1..3]:=H_n(a[1..3]);
+	return a;
+}
+def WState[n:!ℕ](q0:𝔹,q1s:𝔹^n)mfree:𝔹×𝔹^n{
+	if n+1=1{
+		q0:=X(q0);
+	}else{
+		θ:=asin(1.0/sqrt(n));
+		q0:=rotY(2·θ,q0);
+		if !q0{
+			(q1s[0],q1s[1..n]):=WState[n sub 1](q1s[0],q1s[1..n]);
+		}
+	}
+	return (q0,q1s);
+}
+def main(){
+	assert(measure(single(vector(5,0:𝔹)))=(0,1,1,0,0));
+	y:=vector(4,0:𝔹);
+	y[3]:=X(y[3]);
+	assert(measure(indexAndSlice(y))=(1,0,1,0));
+	z:=vector(4,0:𝔹);
+	z[3]:=X(z[3]);
+	assert(measure(twoSlices(z))=(1,0,1,1));
+	w:=vector(6,0:𝔹);
+	w[3]:=X(w[3]);
+	assert(measure(offsets(w,1))=(0,1,1,0,0,0));
+	v:=vector(6,0:𝔹);
+	v[3]:=X(v[3]);
+	assert(measure(knownValue(v,1))=(0,1,1,0,0,0));
+	assert(measure(fact(vector(6,0:𝔹),2,2))=(1,1,1,0,0,0));
+	u:=vector(6,0:𝔹);
+	(u[0],u[3]):=(X(u[0]),X(u[3]));
+	assert(measure(loop(u))=(0,1,1,0,0,0));
+	assert(classicalSlice((1,2,3,4,5),1)=(1,3,2,4,5));
+	assert(measure(arraySlice(vector(4,0:𝔹)))=[0,1,1,0]);
+	assert(measure(tupleSlice((0:𝔹,0:!𝔹,0:𝔹)))=(0,1,1));
+	assert(measure(measured(vector(4,0:𝔹)))=(0,0,0,0));
+	assert(measure(emptyAndWhole(vector(3,0:𝔹)))=(1,1,1));
+	(r,s):=withBody(vector(4,0:𝔹),1:𝔹);
+	assert(measure(r,s)=((1,1,0,0),1));
+	e:=vector(4,0:𝔹);
+	e[1]:=X(e[1]);
+	assert(measure(readSlice(e))=(1,1,0,0));
+	assert(readInBody()=(((1,0,1),(1,1,0)),(1,0)));
+	assert(loopRead(0,3)=(1,1,1,0));
+	assert(readIndexInSlice(1)=(1,0,0));
+	assert(readIndexInSlice(0)=(0,0,0));
+	assert(readOverlappingSlice()=(1,1,1,0));
+	assert(measure(reversed(vector(4,0:𝔹)))=(0,0,0,0));
+	(q0,q1s):=WState[3](0:𝔹,vector(3,0:𝔹));
+	(p0,p1s):=reverse(WState[3])(q0,q1s);
+	assert(measure(p0,p1s)=(0,(0,0,0)));
+}

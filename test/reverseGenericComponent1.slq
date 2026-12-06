@@ -1,0 +1,24 @@
+// args: --run
+
+def Hn[n:!ℕ](ψ:𝔹^n)mfree:𝔹^n{
+	ψ[0]:=H(ψ[0]);
+	return ψ;
+}
+def index(a:(𝔹^3)^2)mfree:(𝔹^3)^2{
+	Hn(a[0]):=a[0];
+	a[0]:=Hn(a[0]);
+	return a;
+}
+def slice(a:𝔹^5)mfree:𝔹^5{
+	Hn(a[1..4]):=a[1..4];
+	a[1..4]:=Hn(a[1..4]);
+	return a;
+}
+def main(){
+	a:=vector(2,vector(3,0:𝔹));
+	a[0][1]:=X(a[0][1]);
+	assert(measure(index(a))=((0,1,0),(0,0,0)));
+	b:=vector(5,0:𝔹);
+	b[2]:=X(b[2]);
+	assert(measure(slice(b))=(0,0,1,0,0));
+}

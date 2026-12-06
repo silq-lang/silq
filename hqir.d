@@ -2698,6 +2698,8 @@ struct Borrow {
 	Index[] indices;
 	Dummy dummy;
 	DummyTypes[] dummyTypes;
+	bool slice; // (a slice `sliceL..sliceR` of the variable, see `ScopeWriter.genSliceRead`)
+	CReg sliceL, sliceR;
 }
 
 class BorrowScope {
@@ -4413,6 +4415,151 @@ class ScopeWriter {
 
 		v = valNewQ(vc, vq);
 		return valNewQ(rc, rq);
+	}
+
+	Value implSliceSwapOut(ref Value v, Expression outerTy, Expression sliceTy, CReg li, CReg ri, ref Dummy dummy) { // (moves the slice `li..ri` of the aggregate `v` out, leaving a dummy of its quantum type, as for an index, see `implIndexSwapOut`)
+		Expression gotTy = null;
+		auto r = implSliceSwap(v, outerTy, outerTy, sliceLength(sliceTy), li, ri, (ref Expression ty, CReg rc, CReg qt) {
+			gotTy = ty;
+			dummy.type = ty;
+			dummy.creg = rc;
+			dummy.qtype = qt;
+			return valNewQ(rc, qcg.allocDummy(qt));
+		});
+		assert(gotTy);
+		return genSubtype(r, gotTy, sliceTy);
+	}
+
+	void implSliceSwapIn(ref Value v, Expression outerTy1, Expression outerTy2, Expression valueTy, CReg li, CReg ri, Dummy orig, Value p) {
+		Expression dummyTy = null;
+		auto r = implSliceSwap(v, outerTy1, outerTy2, sliceLength(orig.type), li, ri, (ref Expression ty, CReg rc, CReg qt) {
+			dummyTy = ty;
+			ty = valueTy;
+			return p;
+		});
+		assert(!!dummyTy);
+		auto tmp = valNewQ(orig.creg, qcg.allocDummy(orig.qtype));
+		tmp = genSubtype(tmp, orig.type, dummyTy);
+		valUndup(r, tmp);
+		valForget(tmp);
+	}
+
+	static Expression sliceLength(Expression sliceTy) { // (of a value of the type of a slice, a vector or a tuple)
+		if(auto vt = cast(ast_ty.VectorTy) sliceTy) return vt.num;
+		auto tt = cast(ast_ty.TupleTy) sliceTy;
+		assert(tt, format("not the type of a slice: %s", sliceTy));
+		return ast_exp.LiteralExp.makeInteger(tt.length);
+	}
+
+	Value implSliceSwap(ref Value v, Expression outerTy1, Expression outerTy2, Expression sliceLen, CReg li, CReg ri, Value delegate(ref Expression, CReg, CReg) repl) { // (as `implIndexSwap`, for a slice: `repl` replaces the slice, whose type, classical value and quantum type it gets)
+		outerTy1 = ast_exp.unfoldTypeVariable(outerTy1);
+		outerTy2 = ast_exp.unfoldTypeVariable(outerTy2);
+		if(auto tupTy2 = cast(ast_ty.TupleTy) outerTy2) { // (constant bounds, see `ast.semantic_.updatedSliceType`)
+			Expression[] types1;
+			if(auto tupTy1 = cast(ast_ty.TupleTy) outerTy1) {
+				types1 = tupTy1.types;
+			} else {
+				auto vecTy1 = cast(ast_ty.VectorTy) outerTy1;
+				assert(vecTy1, format("slicing %s", outerTy1));
+				types1 = vecTy1.next.repeat(tupTy2.length).array;
+			}
+			return implSliceSwapTuple(v, types1, outerTy2, li, ri, repl);
+		}
+		if(auto vecTy1 = cast(ast_ty.VectorTy) outerTy1) {
+			auto vecTy2 = cast(ast_ty.VectorTy) outerTy2;
+			assert(vecTy2, format("slice replacement %s -> %s", outerTy1, outerTy2));
+			CReg len = getVectorLength(vecTy1);
+			return implSliceSwapVector(v, vecTy1.next, vecTy2.next, len, sliceLen, li, ri, repl);
+		}
+		if(auto arrTy1 = cast(ast_ty.ArrayTy) outerTy1) {
+			auto arrTy2 = cast(ast_ty.ArrayTy) outerTy2;
+			assert(arrTy2, format("slice replacement %s -> %s", outerTy1, outerTy2));
+			CReg len;
+			auto vec0 = valArrayToVector(arrTy1.next, len, v), vec = vec0;
+			auto r = implSliceSwapVector(vec, arrTy1.next, arrTy2.next, len, sliceLen, li, ri, repl);
+			if(vec.creg !is vec0.creg) {
+				v = valVectorToArray(len, vec);
+			} else {
+				v = valNewQ(v.creg, vec.qreg);
+			}
+			return r;
+		}
+		if(auto tupTy1 = cast(ast_ty.TupleTy) outerTy1) {
+			return implSliceSwapTuple(v, tupTy1.types, outerTy2, li, ri, repl);
+		}
+		assert(false, format("Cannot slice %s", outerTy1));
+	}
+
+	Value implSliceSwapTuple(ref Value v, Expression[] types, Expression outerTy2, CReg li, CReg ri, Value delegate(ref Expression, CReg, CReg) repl) {
+		auto lo = ctx.asIndex(li, types.length + 1), hi = ctx.asIndex(ri, types.length + 1); // (slice bounds may be the length)
+		assert(lo && hi, "slice replacement of tuple with dynamic bounds");
+		auto l = lo.get(), r = hi.get();
+		if(l > r || r > types.length) { // (the slice fails, as for an index that is out of bounds, see `implIndexSwapTuple`)
+			Expression ty = ast_ty.bottom;
+			auto res = valAbort(ty);
+			auto p = repl(ty, res.creg, ctx.qtUnit);
+			valDeallocError(p);
+			return res;
+		}
+		auto vs = valUnpack(types, v);
+		auto stypes = types[l .. r];
+		auto rv = valPack(stypes, vs[l .. r]);
+		Expression ty = ast_ty.tupleTy(stypes);
+		auto p = repl(ty, rv.creg, getQTypeRaw(ty, rv.creg));
+		auto ptt = ty.isTupleTy();
+		assert(ptt && ptt.length == r - l, format("slice replacement with %s", ty));
+		auto ptypes = iota(ptt.length).map!(i => ptt[i]).array;
+		auto ps = valUnpack(ptypes, p);
+		auto types2 = types[0 .. l] ~ ptypes ~ types[r .. $];
+		auto v2 = valPack(types2, vs[0 .. l] ~ ps ~ vs[r .. $]);
+		v = genSubtype(v2, ast_ty.tupleTy(types2), outerTy2);
+		return rv;
+	}
+
+	Value implSliceSwapVector(ref Value v, Expression itemTy1, Expression itemTy2, CReg len, Expression sliceLen, CReg li, CReg ri, Value delegate(ref Expression, CReg, CReg) repl) {
+		if(itemTy1 !is itemTy2) {
+			auto conv = ast_conv.typeExplicitConversion!true(itemTy1, itemTy2, ast_exp.TypeAnnotationType.annotation);
+			assert(conv, format("not a subtype: %s -> %s", itemTy1, itemTy2));
+			itemTy1 = itemTy2;
+			v = implConvertVector(conv, len, v);
+		}
+		ccg.checkLeInt(true, li, ri);
+		ccg.checkLeInt(true, ri, len);
+		auto n1 = ccg.intSub(ri, li), n2 = ccg.intSub(len, ri), n12 = ccg.intSub(len, li);
+		Value v0, v12, v1, v2;
+		valVectorUncat(v0, v12, itemTy2, li, n12, len, v);
+		valVectorUncat(v1, v2, itemTy2, n1, n2, n12, v12);
+		Expression ty = ast_ty.vectorTy(itemTy2, sliceLen);
+		auto qt = typeHasQuantum(itemTy2) ? getVectorQType(itemTy2, n1, v1.creg) : ctx.qtUnit;
+		auto p = repl(ty, v1.creg, qt);
+		Expression pItemTy, pLen;
+		if(auto pvt = cast(ast_ty.VectorTy) ty) {
+			pItemTy = pvt.next;
+			pLen = pvt.num;
+		} else if(auto ptt = ty.isTupleTy()) {
+			pLen = ast_exp.LiteralExp.makeInteger(ptt.length);
+		} else assert(false, format("slice replacement with %s", ty));
+		if(pItemTy !is itemTy2) p = genSubtype(p, ty, ast_ty.vectorTy(itemTy2, pLen));
+		auto p2 = valVectorCat(itemTy2, n1, p, n2, v2);
+		v = valVectorCat(itemTy2, li, v0, n12, p2);
+		return v1;
+	}
+
+	Value valVectorCat(Expression itemTy, CReg lhsLen, Value lhs, CReg rhsLen, Value rhs) { // (as `valArrayCat`, for vectors)
+		CReg rItems = null;
+		if(typeHasClassical(itemTy)) {
+			rItems = ccg.boxCat(ctypeSilqTuple, lhsLen, lhs.creg, rhsLen, rhs.creg);
+		}
+		QReg qr = null;
+		auto lhsQt = typeHasQuantum(itemTy) ? getVectorQType(itemTy, lhsLen, lhs.creg) : ctx.qtUnit;
+		auto rhsQt = typeHasQuantum(itemTy) ? getVectorQType(itemTy, rhsLen, rhs.creg) : ctx.qtUnit;
+		if(lhsQt != ctx.qtUnit || rhsQt != ctx.qtUnit) {
+			qr = qcg.concat(lhsLen, lhsQt, lhs.qreg, rhsLen, rhsQt, rhs.qreg);
+		} else {
+			if(lhs.hasQuantum) qcg.deallocUnit(lhs.qreg);
+			if(rhs.hasQuantum) qcg.deallocUnit(rhs.qreg);
+		}
+		return valNewQ(rItems, qr);
 	}
 
 	Value implExpr(ast_exp.SliceExp e) {
@@ -6491,16 +6638,31 @@ class ScopeWriter {
 				return genIndexRead(ie, lhs);
 			}
 		}
+		if(auto sl = cast(ast_exp.SliceExp) rhs) {
+			if(sl.byRef) {
+				return genSliceRead(sl, lhs);
+			}
+		}
 		if(auto le = cast(ast_exp.LetExp) rhs) {
 			if(auto ie = cast(ast_exp.IndexExp) le.isForward(false)) {
 				if(ie.byRef) {
 					return genIndexRead(ie, lhs);
 				}
 			}
+			if(auto sl = cast(ast_exp.SliceExp) le.isForward(false)) {
+				if(sl.byRef) {
+					return genSliceRead(sl, lhs);
+				}
+			}
 		}
 		if(auto ie = cast(ast_exp.IndexExp) lhs) {
 			if(ie.byRef) {
 				return genIndexWrite(ie, rhs, e);
+			}
+		}
+		if(auto sl = cast(ast_exp.SliceExp) lhs) {
+			if(sl.byRef) {
+				return genSliceWrite(sl, rhs, e);
 			}
 		}
 
@@ -6662,6 +6824,73 @@ class ScopeWriter {
 		}
 		assert(b.dummy.type || b.dummyTypes.length);
 		defineVar(lhs.meaning, r);
+		return Result.passes();
+	}
+
+	Result genSliceRead(ast_exp.SliceExp sl, Expression lhse) { // (moves the slice of a variable out, leaving a dummy, as for an index, see `genIndexRead`)
+		if(ast_ty.isEmpty(sl.type)) {
+			auto r = new CReg();
+			ccg.writeCOp(opAbort, [r], []);
+			return Result.aborts(r);
+		}
+		auto lhs = cast(ast_exp.Identifier) lhse;
+		assert(lhs, "SliceExp(byRef=true) read not into Identifier");
+		auto base = cast(ast_exp.Identifier) sl.e;
+		assert(base, format("SliceExp(byRef=true) base not Identifier: %s", sl.e));
+		auto var = vars.getPtr(base.meaning.getId);
+		assert(var && var.value);
+		assert(var.decl is base.meaning);
+		if(var.carried.length) splitCarried(*var);
+		auto li = genIndex(sl.l), ri = genIndex(sl.r);
+		assert(!li.isQuantum && !ri.isQuantum, "quantum slice bounds");
+		auto b = defineBorrow(lhs, []);
+		b.slice = true;
+		b.sliceL = li.creg;
+		b.sliceR = ri.creg;
+		Value r = implSliceSwapOut(var.value, base.type, sl.type, li.creg, ri.creg, b.dummy);
+		defineVar(lhs.meaning, r);
+		return Result.passes();
+	}
+
+	Result genSliceWrite(ast_exp.SliceExp sl, Expression rhse, ast_exp.DefineExp de) { // (writes the slice of a variable back, see `genSliceRead`)
+		auto rhs = cast(ast_exp.Identifier) rhse;
+		assert(rhs, "SliceExp(byRef=true) write not from Identifier");
+		if(ast_ty.isEmpty(sl.type)) {
+			auto r = new CReg();
+			ccg.writeCOp(opAbort, [r], []);
+			return Result.aborts(r);
+		}
+		Borrow b;
+		auto rhsv = getBorrow(rhs, b);
+		assert(b.slice && !b.indices.length);
+		auto base = cast(ast_exp.Identifier) sl.e;
+		assert(base, format("SliceExp(byRef=true) base not Identifier: %s", sl.e));
+		auto var = vars.getPtr(base.meaning.getId());
+		assert(var && var.value);
+		if(var.carried.length) splitCarried(*var);
+		auto baseTy1 = typeForDecl(var.decl);
+		auto baseTy2 = base.type;
+		implSliceSwapIn(var.value, baseTy1, baseTy2, rhs.type, b.sliceL, b.sliceR, b.dummy, rhsv);
+		void consumeMoved(Expression e) { // (as for an index, see `genIndexWrite`)
+			if(cast(ast_exp.LambdaExp)e || cast(ast_decl.FunctionDef)e) return;
+			if(auto tae = cast(ast_exp.TypeAnnotationExp)e) return consumeMoved(tae.e);
+			if(auto id = cast(ast_exp.Identifier)e) {
+				if(id.meaning && cast(ast_decl.VarDecl)id.meaning && !id.meaning.isToplevelDeclaration() && !id.constLookup && !id.implicitDup)
+					valForget(genExpr(id));
+				return;
+			}
+			foreach(c; e.components) consumeMoved(c);
+		}
+		consumeMoved(sl.l);
+		consumeMoved(sl.r);
+		if(base.type == typeForDecl(base.meaning)) {
+			var.decl = base.meaning;
+		} else {
+			auto vd = new ast_decl.VarDecl(null);
+			vd.loc = sl.loc;
+			vd.vtype = base.type;
+			var.decl = vd;
+		}
 		return Result.passes();
 	}
 

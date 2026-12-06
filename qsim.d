@@ -3359,6 +3359,7 @@ struct Interpreter(QState){
 		return changed?QState.makeTuple(tupleTy(values.map!(v=>v.type).array),values):arg;
 	}
 	void unionViewAssigned(Expression lhs,AAssignExp.Replacement[] replacements){ // (the components of union types of an updated variable, e.g., after `a[i]=x` for `a:(⋃[n:!ℕ]. !ℕ^(n+1))^2` and `x:!ℕ^3`, see `unionView`)
+		if(auto sl=cast(SliceExp)lhs) lhs=sl.e;
 		while(auto idx=cast(IndexExp)lhs) lhs=idx.e;
 		auto id=cast(Identifier)lhs;
 		if(!id||!id.meaning) return;
@@ -3701,6 +3702,16 @@ struct Interpreter(QState){
 				return r;
 			}
 			if(auto sl=cast(SliceExp)e){
+				static if(language==silq) if(sl.byRef&&!sl.constLookup&&!sl.implicitDup){ // (a replacement moves the slice out of the aggregate, leaving holes, see `ast.semantic_.buildIndexReplacements`)
+					auto a=doIt2(sl.e);
+					auto l=doIt(sl.l),r=doIt(sl.r);
+					enforce(a.tag==QState.Value.Tag.array_&&l.isℤ()&&r.isℤ(),"bad slice for component replacement");
+					auto res=a[l..r];
+					res.array_=res.array_.dup;
+					res.type=evalType(closedType(e.type));
+					foreach(j;to!size_t(l.asℤ)..to!size_t(r.asℤ)) a.array_[j]=QState.Value.init;
+					return res;
+				}
 				QState.Value[] indices;
 				bool copy=false;
 				auto r=(sl.constLookup||sl.implicitDup?component!true(sl.e,indices,copy,rootInBounds(sl)):doIt(sl.e))[doIt(sl.l)..doIt(sl.r)];
@@ -3897,6 +3908,8 @@ struct Interpreter(QState){
 		QState.Value[] indices;
 		Location[] locations;
 		QState.Value[] temps; // (the computed quantum indices, which `read` and `assign` read several times, e.g., `i&3` and `f(i)`)
+		bool slice=false; // (the assignment writes the components `sliceL..sliceR` of the component that the indices select, see `getAssignable`)
+		ℤ sliceL,sliceR;
 		void release(ref QState state){
 			foreach(t;temps) t.forget(state);
 			temps=[];
@@ -3964,6 +3977,19 @@ struct Interpreter(QState){
 			enforce(readName in state.vars,format("missing variable `%s` for assignment",readName,));
 			auto var=state.vars[readName];
 			void doIt(ref QState.Value value,QState.Value[] indices,Location[] locations,QState.Value condition){
+				if(!indices.length&&slice){
+					static if(isCat) enforce(0,"cannot concat assign to slice");
+					enforce(!condition.isValid,"slice assignment under quantum condition not supported");
+					enforce(value.tag==QState.Value.Tag.array_&&rhs.tag==QState.Value.Tag.array_,"bad value for slice assignment");
+					enforce(0<=sliceL&&sliceL<=sliceR&&sliceR<=value.array_.length,"slice out of bounds");
+					enforce(rhs.array_.length==sliceR-sliceL,"length mismatch in slice assignment");
+					foreach(k,elem;rhs.array_){
+						auto j=to!size_t(sliceL)+k;
+						if(value.array_[j].isValid) elem.consumeOnRead();
+						state.assignTo(value.array_[j],elem);
+					}
+					return;
+				}
 				if(!indices.length){
 					if(value.isValid) rhs.consumeOnRead();
 					auto nrhs=rhs;
@@ -4057,6 +4083,15 @@ struct Interpreter(QState){
 				}
 			}
 			return Assignable!isCat(readName,writeName,[]);
+		}
+		static if(language==silq) if(auto sl=cast(SliceExp)lhs){ // (the write-back of a replaced slice, see `ast.semantic_.buildIndexReplacements`)
+			auto a=getAssignable!isCat(sl.e,replacements);
+			auto l=runExp(sl.l),r=runExp(sl.r);
+			enforce(l.isℤ()&&r.isℤ(),"bad slice bounds for assignment");
+			a.slice=true;
+			a.sliceL=l.asℤ;
+			a.sliceR=r.asℤ;
+			return a;
 		}
 		if(auto idx=cast(IndexExp)lhs){
 			auto a=getAssignable!isCat(idx.e,replacements);
@@ -4177,7 +4212,7 @@ struct Interpreter(QState){
 			enforce(tpl.e.length==rhs.array_.length,"length mismatch for pattern matching against array");
 			foreach(i;0..tpl.e.length)
 				assignTo!isCat(tpl.e[i],rhs.array_[i],replacements);
-		}else if(auto idx=cast(IndexExp)lhs){
+		}else if(cast(IndexExp)lhs||cast(SliceExp)lhs){
 			auto ass=getAssignable!isCat(lhs,replacements);
 			ass.assign(qstate,rhs);
 			ass.release(qstate);

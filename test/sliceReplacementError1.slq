@@ -1,0 +1,77 @@
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def grow[n:!ℕ](ψ:𝔹^n)qfree:𝔹^(n+1)=>ψ~(0:𝔹,);
+def f(k:!ℕ)mfree:!ℕ=>k;
+def overlapping(x:𝔹^4)qfree:𝔹^4{
+	(x[0..2],x[1..3]):=(flip(x[0..2]),flip(x[1..3])); /// error
+	return x;
+}
+def mayOverlap(x:𝔹^4,k:!ℕ)qfree:𝔹^4{
+	(x[0..k],x[1..3]):=(flip(x[0..k]),flip(x[1..3])); /// error
+	return x;
+}
+def indexInSlice(x:𝔹^4)qfree:𝔹^4{
+	(x[0..2],x[1]):=(flip(x[0..2]),X(x[1])); /// error
+	return x;
+}
+def indexMayBeInSlice(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	(x[i],x[1..3]):=(X(x[i]),flip(x[1..3])); /// error
+	return x;
+}
+def readSlice(x:𝔹^4)qfree:𝔹^4{
+	x[0..2]:=flip(x[1..3]); /// error
+	return x;
+}
+def readIndex(x:𝔹^4)qfree:𝔹^4{
+	x[0..2]:=(X(x[0]),X(x[1])); /// error
+	return x;
+}
+def cflip[n:!ℕ](const c:𝔹,ψ:𝔹^n)qfree:𝔹^n=>if c then flip(ψ) else ψ;
+def cflipv[n:!ℕ,m:!ℕ](const v:𝔹^n,ψ:𝔹^m)qfree:𝔹^m=>if v[1] then flip(ψ) else ψ;
+def constReadIndex(x:𝔹^3)qfree:𝔹^3{
+	x[0..2]:=cflip(x[1],x[0..2]); /// error
+	return x;
+}
+def constReadSlice(x:𝔹^4)qfree:𝔹^4{
+	x[0..2]:=cflipv(x[1..3],x[0..2]); /// error
+	return x;
+}
+def readInBody(){
+	a:=((1,0,1),(1,1,0)):(𝔹^3)^2;
+	with { t:=a[1][0]; } do { y:=dup(a[1][0..2]); forget(y); } /// error
+	return a;
+}
+def length(x:𝔹^4)qfree:𝔹^4{
+	x[0..2]:=grow(x[0..2]); /// error
+	return x;
+}
+def notQfree(x:𝔹^4)mfree:𝔹^4{
+	x[0..f(2)]:=flip(x[0..f(2)]); /// error
+	return x;
+}
+def quantumBound(x:𝔹^4,k:uint[2])qfree:𝔹^4×uint[2]{
+	x[0..k]:=flip(x[0..k]); /// error
+	return (x,k);
+}
+def outOfBounds(x:𝔹^4)qfree:𝔹^4{
+	x[3..5]:=flip(x[3..5]); /// error
+	return x;
+}
+def reversedBounds(x:𝔹^4)qfree:𝔹^4{
+	x[2..0]:=flip(x[2..0]); /// error
+	return x;
+}
+def component(x:(𝔹^4)^2)qfree:(𝔹^4)^2{
+	x[0][0..2]:=flip(x[0][0..2]); /// TODO
+	return x;
+}
+def tupleBounds(t:𝔹×!𝔹×𝔹,k:!ℕ)qfree:𝔹^3{
+	t[0..k]:=flip(t[0..k]); /// TODO
+	return t;
+}
+def assignment(x:!𝔹^4)qfree:!𝔹^4{
+	x[0..2]=(1,1); /// TODO
+	return x;
+}
