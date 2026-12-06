@@ -1,0 +1,37 @@
+// args: --run
+
+def ii[ℓ:!ℕ][n:!ℕ](xs:𝔹^n){
+	assert(ℓ>1);
+	with xs[n-1]⊕=xs[n-ℓ-1]{
+		if xs[n-1]&&xs[n-ℓ]{ xs[n-ℓ-1]:=rotY(2·acos(sqrt(1/n)),xs[n-ℓ-1]); }
+	}
+	return xs;
+}
+def atLeast[ℓ:!ℕ][n:!ℕ](xs:𝔹^n){
+	assert(ℓ≥2);
+	with xs[n-1]⊕=xs[n-ℓ-1]{
+		if xs[n-1] { xs[n-ℓ-1]:=X(xs[n-ℓ-1]); }
+	}
+	return xs;
+}
+def branch[ℓ:!ℕ][n:!ℕ](xs:𝔹^n){
+	if ℓ≤1 { return xs; }
+	(xs[n-1],xs[n-ℓ-1]):=(X(xs[n-ℓ-1]),xs[n-1]);
+	return xs;
+}
+def reversed(i:!ℕ,j:!ℕ){
+	assert(j<i);
+	x:=vector(3,0:𝔹);
+	x[0]:=X(x[0]);
+	(x[i+1],x[j]):=(X(x[j]),x[i+1]);
+	return measure(x);
+}
+def apart(i:!ℕ,j:!ℕ,x:𝔹^4){
+	assert(i≠j);
+	(x[i+1],x[j+1]):=(X(x[j+1]),x[i+1]);
+	return measure(x);
+}
+def main(){
+	r:=(measure(ii[2](vector(4,0:𝔹))),measure(ii[2]((1:𝔹,1:𝔹,0:𝔹,0:𝔹))),measure(atLeast[2]((0:𝔹,0:𝔹,0:𝔹,1:𝔹))),measure(branch[2]((1:𝔹,0:𝔹,0:𝔹,0:𝔹))),measure(branch[1]((1:𝔹,0:𝔹,0:𝔹))),reversed(1,0),apart(0,2,vector(4,0:𝔹)));
+	return r;
+}

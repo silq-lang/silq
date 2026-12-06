@@ -1,0 +1,12 @@
+def trivial[ℓ:!ℕ][n:!ℕ](xs:𝔹^n){
+	assert(ℓ≥0);
+	with xs[n-1]⊕=xs[n-ℓ-1]{ /// error
+		if xs[n-1] { xs[n-ℓ-1]:=X(xs[n-ℓ-1]); }
+	}
+	return xs;
+}
+def otherSide[ℓ:!ℕ][n:!ℕ](xs:𝔹^n){
+	if ℓ>1 { return xs; }
+	(xs[n-1],xs[n-ℓ-1]):=(X(xs[n-ℓ-1]),xs[n-1]); /// error
+	return xs;
+}
