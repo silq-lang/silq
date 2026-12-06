@@ -1,0 +1,47 @@
+// args: --check
+
+def afterAssertion(){
+	assert(false);
+	y:=H(1:𝔹);
+	return 0;
+	measure(y);
+}
+def afterBottom(){
+	x:=(H(0:𝔹) coerce ⊥);
+	y:=H(1:𝔹);
+	return x;
+	measure(y);
+}
+def afterBottomCall(f:!ℕ→⊥){
+	x:=f(1);
+	y:=H(1:𝔹);
+	return x;
+	measure(y);
+}
+def unusedAfter(){
+	assert(false);
+	y:=H(1:𝔹);
+	return 0;
+	z:=1;
+}
+def movedAfter(){
+	assert(false);
+	y:=H(1:𝔹);
+	return 0;
+	z:=y;
+}
+def inBranch(c:!𝔹,y:𝔹){
+	if c{
+		assert(false);
+		return 0;
+		measure(y);
+	}
+	return measure(y);
+}
+def inBranchAfter(c:!𝔹,y:𝔹){
+	if c{
+		assert(false);
+		return 0;
+	}
+	return measure(y);
+}

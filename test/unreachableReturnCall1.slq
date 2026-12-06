@@ -1,0 +1,17 @@
+// args: --run
+
+def f(){
+	assert(false);
+	y:=H(1:𝔹);
+	return 0;
+	measure(y);
+}
+def g(c:!𝔹){
+	if c{ return f(); }
+	return 1;
+}
+def main(){
+	x:=g(false)+1;
+	assert(x=2);
+	return x;
+}

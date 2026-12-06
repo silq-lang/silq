@@ -1,0 +1,30 @@
+def overlappingIndex(q:𝔹,x:𝔹^4)mfree{
+	with{ s:=x[0..2]; t:=x[1]; }do{ if s[0]&&t { q:=X(q); } } /// error
+	return (q,x);
+}
+def overlappingSlices(q:𝔹,x:𝔹^4)mfree{
+	with{ s:=x[0..2]; u:=x[1..3]; }do{ if s[0]&&u[1] { q:=X(q); } } /// error
+	return (q,x);
+}
+def maybeOverlapping(q:𝔹,x:𝔹^4,i:!ℕ)mfree{
+	if i<4{
+		with{ s:=x[0..2]; t:=x[i]; }do{ if s[0]&&t { q:=X(q); } } /// error
+	}
+	return (q,x);
+}
+def changedBound(q:𝔹,x:𝔹^4,k:!ℕ)mfree{
+	if k≤4{
+		with{ s:=x[0..k]; }do{ k=0; } /// error
+	}
+	return (q,x);
+}
+def changedBoundConstantLength(q:𝔹,x:𝔹^4,k:!ℕ)mfree{
+	if k+2≤4{
+		with{ s:=x[k..k+2]; }do{ if s[0] { q:=X(q); } k=0; } /// error
+	}
+	return (q,x);
+}
+def quantumReread(q:𝔹,x:𝔹^4)mfree{
+	with{ s:=x[0..2]; t:=x[0..2]; }do{ if s[0]&&t[1] { q:=X(q); } } /// error
+	return (q,x);
+}

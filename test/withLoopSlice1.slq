@@ -1,0 +1,45 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def sliceReplacement(x:𝔹^4)qfree{
+	with { t:=x[0]; } do { repeat 3 { x[1..3]:=flip(x[1..3]); x[3]:=X(x[3]); } }
+	return x;
+}
+def sliceRead(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[0]; } do { repeat 1 { if x[1..3][1] { y:=X(y); } } }
+	return (x,y);
+}
+def indexInBorrowedSlice(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[0..1]; } do { repeat 1 { y⊕=x[1]; with { s:=x[1..3]; } do { if s[0] { x[3]:=X(x[3]); } } } }
+	return (x,y);
+}
+def sliceOfComponent(m:(𝔹^3)^2,y:𝔹)qfree{
+	with { t:=m[0]; } do { repeat 1 { m[1][0..2]:=flip(m[1][0..2]); if m[1][2] { y:=X(y); } } }
+	return (m,y);
+}
+def forLoop(x:𝔹^5)qfree{
+	with { t:=x[4]; } do { for i in 0..3 { x[0..2]:=flip(x[0..2]); x[2..4]:=flip(x[2..4]); } }
+	return x;
+}
+def partReplacement(x:𝔹^4)qfree{
+	with { t:=x[0]; } do { repeat 1 { x[1..3]:=flip(x[1..3]); x[2]:=X(x[2]); } }
+	return x;
+}
+def bit(b:!𝔹)qfree:𝔹=>b;
+def main(){
+	x1:=sliceReplacement((bit(1),bit(0),bit(1),bit(0)));
+	assert(measure(x1)==(1,1,0,1));
+	(x2,y2):=sliceRead((bit(0),bit(0),bit(1),bit(0)),bit(0));
+	assert(measure(x2,y2)==((0,0,1,0),1));
+	(x3,y3):=indexInBorrowedSlice((bit(0),bit(1),bit(0),bit(0)),bit(0));
+	assert(measure(x3,y3)==((0,1,0,1),1));
+	(m4,y4):=sliceOfComponent(((bit(0),bit(0),bit(0)),(bit(1),bit(0),bit(1))),bit(0));
+	assert(measure(m4,y4)==(((0,0,0),(0,1,1)),1));
+	x5:=forLoop((bit(1),bit(0),bit(1),bit(0),bit(1)));
+	assert(measure(x5)==(0,1,0,1,1));
+	x6:=partReplacement((bit(0),bit(0),bit(0),bit(0)));
+	assert(measure(x6)==(0,1,0,0));
+}
