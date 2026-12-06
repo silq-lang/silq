@@ -1,0 +1,26 @@
+// args: --run
+
+def knownValue(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	j:=i+1;
+	(x[i],x[j]):=(X(x[i]),X(x[j]));
+	return x;
+}
+def notNegative(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	(x[i],x[2·i+1]):=(X(x[i]),X(x[2·i+1]));
+	return x;
+}
+def constant(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	(x[0],x[i+1]):=(X(x[0]),X(x[i+1]));
+	return x;
+}
+def withFact(x:𝔹^5,a:!ℕ,b:!ℕ)qfree:𝔹^5{
+	assert(a+1<b);
+	(x[1],x[b]):=(X(x[1]),X(x[b]));
+	return x;
+}
+def main(){
+	assert(measure(knownValue(vector(4,0:𝔹),1))=(0,1,1,0));
+	assert(measure(notNegative(vector(4,0:𝔹),1))=(0,1,0,1));
+	assert(measure(constant(vector(4,0:𝔹),2))=(1,0,0,1));
+	assert(measure(withFact(vector(5,0:𝔹),1,4))=(0,1,0,0,1));
+}

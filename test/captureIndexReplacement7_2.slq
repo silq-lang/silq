@@ -6,7 +6,7 @@ def main(){
 	(a[0],f):=(0:𝔹,(){ /// error
 		i:=1,j:=2;
 		(a[i],a[j]):=(a[j],a[i]); /// error
-		return a; /// error
+		return a;
 	});
 	return f;
 }

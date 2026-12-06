@@ -1,0 +1,18 @@
+def same(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	j:=i;
+	(x[i],x[j]):=(X(x[i]),X(x[j])); /// error
+	return x;
+}
+def mayBeEqual(x:𝔹^4,i:!ℕ)qfree:𝔹^4{
+	(x[i],x[2·i]):=(X(x[i]),X(x[2·i])); /// error
+	return x;
+}
+def integer(x:𝔹^4,i:!ℤ)qfree:𝔹^4{
+	(x[i],x[2·i+1]):=(X(x[i]),X(x[2·i+1])); /// error
+	return x;
+}
+def factOtherWay(x:𝔹^5,a:!ℕ,b:!ℕ)qfree:𝔹^5{
+	assert(b<a+1);
+	(x[1],x[b]):=(X(x[1]),X(x[b])); /// error
+	return x;
+}
