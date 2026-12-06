@@ -1,0 +1,30 @@
+// args: --run
+
+def swapIndices(x:!ℕ^4)qfree:!ℕ^4{
+	(x[0],x[1])=(x[1],x[0]);
+	return x;
+}
+def swapWithVariable(x:!ℕ^4,y:!ℕ)qfree:!ℕ^4×!ℕ{
+	(y,x[1])=(x[1],y);
+	return (x,y);
+}
+def swapSlices(x:!ℕ^4)qfree:!ℕ^4{
+	(x[0..2],x[2..4])=(x[2..4],x[0..2]);
+	return x;
+}
+def sliceAndIndex(x:!ℕ^4)qfree:!ℕ^4{
+	(x[0..2],x[2])=(x[1..3],x[0]);
+	return x;
+}
+def dynamic(x:!ℕ[],i:!ℕ,j:!ℕ)qfree:!ℕ[]{
+	assert(i<j);
+	(x[i],x[j])=(x[j],x[i]);
+	return x;
+}
+def main(){
+	assert(swapIndices((1,2,3,4))=(2,1,3,4));
+	assert(swapWithVariable((1,2,3,4),7)=((1,7,3,4),2));
+	assert(swapSlices((1,2,3,4))=(3,4,1,2));
+	assert(sliceAndIndex((1,2,3,4))=(2,3,1,4));
+	assert(dynamic([1,2,3,4],1,3)=[1,4,3,2]);
+}

@@ -462,6 +462,13 @@ private bool valueIsZero(Expression exp) {
 	return false;
 }
 
+private bool emptyByType(Expression ty) { // (a vector of length `0` or an empty tuple, whose values have no components; not an array type, of which `()` is a value as well)
+	ty = ast_exp.unfoldTypeVariable(ty);
+	if(auto vecTy = cast(ast_ty.VectorTy) ty) return valueIsZero(vecTy.num);
+	if(auto tupTy = cast(ast_ty.TupleTy) ty) return !tupTy.types.length;
+	return false;
+}
+
 private bool typeHasClassical(Expression ty) {
 	assert(ty);
 	if(ast_ty.isEmpty(ty)) return true;
@@ -4640,7 +4647,11 @@ class ScopeWriter {
 
 		ccg.checkLeInt(true, li, len);
 
-		if(li is ri && ast_ty.isSubtype(ast_ty.unit, e.type)) {
+		if(li is ri && ast_ty.isSubtype(ast_ty.unit, e.type) || emptyByType(e.type)) { // (empty: the same bounds, or by its type, e.g., `!ℕ^0` for `x[a+2..a+2]`, whose bounds are different registers: the value has no components)
+			if(li !is ri) {
+				ccg.checkLeInt(true, ri, len);
+				ccg.checkLeInt(true, li, ri);
+			}
 			valForget(v);
 			return genSubtype(valNewC(null), ast_ty.unit, e.type);
 		}

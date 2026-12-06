@@ -1,0 +1,70 @@
+// args: --run
+
+def constant(x:!ℕ^5)qfree:!ℕ^5{
+	x[1..3]=(7,8);
+	return x;
+}
+def bounds(x:!𝔹^4,i:!ℕ)qfree:!𝔹^4{
+	x[i..i+2]=vector(2,true);
+	return x;
+}
+def tuple(x:!ℕ^5)qfree:!ℕ^5{
+	(x[0..2],x[2])=((1,2),3);
+	return x;
+}
+def other(x:!ℕ^5)qfree:!ℕ^5{
+	x[0..2]=x[3..5];
+	return x;
+}
+def overlap(x:!ℕ^5)qfree:!ℕ^5{
+	x[0..2]=x[1..3];
+	return x;
+}
+def array(x:!ℕ[])qfree:!ℕ[]{
+	x[1..3]=(5,6);
+	return x;
+}
+def typeChange(x:!𝔹^4)qfree:!ℕ^4{
+	x[0..2]=(2,3);
+	return x;
+}
+def tupleAggregate(x:𝔹×!𝔹×!𝔹×𝔹)qfree:𝔹×!𝔹×!𝔹×𝔹{
+	x[1..3]=(true,false);
+	return x;
+}
+def loop(x:!ℕ^6,n:!ℕ)qfree:!ℕ^6{
+	for i in 0..n{ x[2·i..2·i+2]=(i,i+1); }
+	return x;
+}
+def conditional(x:!ℕ^4,b:!𝔹)qfree:!ℕ^4{
+	if b { x[1..3]=(0,0); }
+	return x;
+}
+def fact(x:!ℕ^6,i:!ℕ,k:!ℕ)qfree:!ℕ^6{
+	assert(k≤i);
+	(x[i],x[0..k])=(9,vector(k,7));
+	return x;
+}
+def quantumLocal(){
+	x:=vector(4,0:𝔹);
+	x[0..2]=(1:𝔹,1:𝔹);
+	x[2..4]=x[0..2];
+	(x[1],x[2..4])=(0:𝔹,(0:𝔹,1:𝔹));
+	return measure(x);
+}
+def main(){
+	assert(constant((1,2,3,4,5))=(1,7,8,4,5));
+	assert(bounds((false,false,false,false),1)=(false,true,true,false));
+	assert(tuple((0,0,0,0,0))=(1,2,3,0,0));
+	assert(other((1,2,3,4,5))=(4,5,3,4,5));
+	assert(overlap((1,2,3,4,5))=(2,3,3,4,5));
+	assert(array([1,2,3,4])=[1,5,6,4]);
+	assert(typeChange((false,true,false,true))=(2,3,0,1));
+	(a,b,c,d):=tupleAggregate((1:𝔹,false,true,0:𝔹));
+	assert(measure(a,b,c,d)=(1,true,false,0));
+	assert(loop((0,0,0,0,0,0),2)=(0,1,1,2,0,0));
+	assert(conditional((1,2,3,4),true)=(1,0,0,4));
+	assert(conditional((1,2,3,4),false)=(1,2,3,4));
+	assert(fact((0,0,0,0,0,0),3,2)=(7,7,0,9,0,0));
+	assert(quantumLocal()=(1,0,0,1));
+}

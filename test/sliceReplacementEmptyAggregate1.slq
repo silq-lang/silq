@@ -1,0 +1,15 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def main(){
+	x:=H(0:𝔹);
+	a:=(vector(10,x),)[3]; /// run_error
+	a[0..3]:=flip(a[0..3]);
+	a[0]:=X(a[0]);
+	(a[1..3],a[5])=(vector(2,0:𝔹),0:𝔹);
+	forget(a=array(10,x));
+	return x;
+}

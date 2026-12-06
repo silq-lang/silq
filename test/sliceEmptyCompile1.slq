@@ -1,0 +1,16 @@
+// args: --compile
+
+def total[n:!ℕ](v:!ℕ^n)qfree:!ℕ{
+	s:=0;
+	for i in 0..n{ s+=v[i]; }
+	return s;
+}
+def f(a:!ℕ,x:!ℕ^8,y:!ℕ[],z:𝔹^4){
+	t:=dup(z[a..a]);
+	forget(t);
+	return (total(x[a+2..a+2]),y[a+1..a+1],z);
+}
+def main(){
+	(s,y,z):=f(2,(0,1,2,3,4,5,6,7),[1,2,3],vector(4,0:𝔹));
+	return (s,y,measure(z));
+}

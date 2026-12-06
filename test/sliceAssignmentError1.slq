@@ -1,0 +1,21 @@
+def length(x:!ℕ^5)qfree:!ℕ^5{
+	x[1..3]=(7,8,9); /// error
+	return x;
+}
+def overlapping(x:!ℕ^5)qfree:!ℕ^5{
+	(x[0..2],x[1])=((1,2),3); /// error
+	return x;
+}
+def quantumAggregate(x:𝔹^4)qfree:𝔹^4{
+	x[0..2]=vector(2,0:𝔹); /// error
+	return x;
+}
+def overlappingSlices(x:!ℕ^5)qfree:!ℕ^5{
+	(x[0..2],x[1..3])=((1,2),(3,4)); /// error
+	return x;
+}
+def f(k:!ℕ)mfree:!ℕ=>k;
+def notQfree(x:!ℕ^5)mfree:!ℕ^5{
+	x[0..f(2)]=(1,2); /// error
+	return x;
+}
