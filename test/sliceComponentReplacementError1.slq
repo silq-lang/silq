@@ -27,19 +27,3 @@ def notQfreeIndex(x:(𝔹^4)^2)mfree:(𝔹^4)^2{
 	x[f(0)][0..2]:=flip(x[f(0)][0..2]); /// error
 	return x;
 }
-def tupleBounds(t:(𝔹×!𝔹×𝔹)^2,k:!ℕ)qfree:(𝔹^3)^2{
-	t[0][0..k]:=flip(t[0][0..k]); /// TODO
-	return t;
-}
-def tupleComponentBounds(t:(𝔹×!𝔹×𝔹)×(!𝔹×𝔹×𝔹),i:!ℕ,k:!ℕ)qfree:(𝔹^3)^2{
-	t[i][0..k]:=flip(t[i][0..k]); /// TODO
-	return t;
-}
-def quantumIndex(x:(𝔹^4)^2,const i:𝔹)qfree:(𝔹^4)^2{
-	x[i][0..2]:=flip(x[i][0..2]); /// TODO
-	return x;
-}
-def quantumIndexClassical(x:(!𝔹^4)^2,const i:𝔹)qfree:(𝔹^4)^2{
-	x[i][0..2]:=flip(x[i][0..2]); /// TODO
-	return x;
-}

@@ -4492,6 +4492,20 @@ class ScopeWriter {
 			return r;
 		}
 		if(auto tupTy1 = cast(ast_ty.TupleTy) outerTy1) {
+			auto n = tupTy1.types.length;
+			if(!ctx.asIndex(li, n + 1) || !ctx.asIndex(ri, n + 1)) { // (bounds that are not constants: the write-back to a tuple that the write-back of another component made of the vector that the read promoted it to, e.g., `t[2..4]` for `(t[0..k],t[2..4])=(v,w)`, is converted to a vector of the join first, see `ast.semantic_.updatedSliceType`)
+				auto vecTy2 = cast(ast_ty.VectorTy) outerTy2;
+				assert(vecTy2, format("slice replacement %s -> %s", outerTy1, outerTy2));
+				Expression cty = ast_ty.bottom;
+				ast_exp.EqualityContext here; // (the components are at the same point, as for an index, see `implIndexSwapTuple`)
+				foreach(ty; tupTy1.types) {
+					cty = ast_ty.joinTypes(cty, ty, &here);
+					assert(!!cty);
+				}
+				auto vecTy1 = ast_ty.vectorTy(cty, n);
+				v = genSubtype(v, tupTy1, vecTy1);
+				return implSliceSwapVector(v, vecTy1.next, vecTy2.next, ctx.literalInt(n), sliceLen, li, ri, repl);
+			}
 			return implSliceSwapTuple(v, tupTy1.types, outerTy2, li, ri, repl);
 		}
 		assert(false, format("Cannot slice %s", outerTy1));
@@ -6857,6 +6871,7 @@ class ScopeWriter {
 	}
 
 	Result genSliceRead(ast_exp.SliceExp sl, Expression lhse) { // (moves the slice of a variable out, leaving a dummy, as for an index, see `genIndexRead`)
+		performUpcastReplacements(sl.replacements); // (e.g., a tuple promoted to a vector for a slice with bounds that are not constants, see `ast.semantic_.promoteQuantumReadAggregates`)
 		if(auto ie = cast(ast_exp.IndexExp) sl.e) return genIndexRead(ie, lhse, sl); // (a slice of a component)
 		if(ast_ty.isEmpty(sl.type)) {
 			auto r = new CReg();

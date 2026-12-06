@@ -1,0 +1,39 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def promotingFirst(x:(!𝔹^2)^2,const i:𝔹,j:!ℕ)qfree:(𝔹^2)^2{
+	(x[i][0],x[j][1]):=(X(x[i][0]),X(x[j][1]));
+	return x;
+}
+def promotingLast(x:(!𝔹^2)^2,const i:𝔹,j:!ℕ)qfree:(𝔹^2)^2{
+	(x[j][1],x[i][0]):=(X(x[j][1]),X(x[i][0]));
+	return x;
+}
+def promotingSlice(x:(!𝔹^3)^2,const i:𝔹,j:!ℕ)qfree:(𝔹^3)^2{
+	(x[i][0..2],x[j][2]):=(flip(x[i][0..2]),X(x[j][2]));
+	return x;
+}
+def promotingTupleSlice(t:!ℕ×!𝔹×!ℕ×!𝔹,k:!ℕ):!ℕ^4{
+	if k≤3{
+		(t[0..k],t[3])=(vector(k,5),false);
+	}
+	return t;
+}
+def main(){
+	c:=H(0:𝔹);
+	x:=promotingFirst(((false,true),(false,false)),c,1);
+	(u,v):=measure(x,c);
+	assert(if v then u=((0,1),(1,1)) else u=((1,1),(0,1)));
+	d:=H(0:𝔹);
+	y:=promotingLast(((false,true),(false,false)),d,1);
+	(p,q):=measure(y,d);
+	assert(if q then p=((0,1),(1,1)) else p=((1,1),(0,1)));
+	e:=H(0:𝔹);
+	z:=promotingSlice(((false,true,false),(false,false,false)),e,0);
+	(r,s):=measure(z,e);
+	assert(if s then r=((0,1,1),(1,1,0)) else r=((1,0,1),(0,0,0)));
+	assert(promotingTupleSlice((1,true,2,true),2)=(5,5,2,0));
+}

@@ -1477,6 +1477,7 @@ struct QState{
 					}
 					enforce(array_.length,"array index out of bounds");
 					static Value checked(Value r,Value i,size_t length){
+						if(!r.isValid) return r; // (a hole, see `ite`)
 						auto type=r.type.getQuantum(); // (the result depends on the quantum index)
 						enforce(!!type,"index operation currently unsupported");
 						if(r.tag==Tag.array_){
@@ -2681,6 +2682,7 @@ struct QState{
 		//assert(then.type.getClassical==othw.type.getClassical,text(then.type," ",othw.type)); // TODO
 		assert(cond.type is Bool(false));
 	}do{
+		if(!then.isValid||!othw.isValid) return Value.init; // (a hole that the replacement of another component left, e.g., at `x[j][1]` for the read of `x[i][0]` with a quantum `i` in `(x[i][0],x[j][1]):=…`, which reads the rows elementwise, see `Value.opIndex`)
 		auto type=then.type;
 		final switch(Value.getTag(type)){
 			case Value.Tag.array_:
@@ -3979,14 +3981,16 @@ struct Interpreter(QState){
 			void doIt(ref QState.Value value,QState.Value[] indices,Location[] locations,QState.Value condition){
 				if(!indices.length&&slice){
 					static if(isCat) enforce(0,"cannot concat assign to slice");
-					enforce(!condition.isValid,"slice assignment under quantum condition not supported");
 					enforce(value.tag==QState.Value.Tag.array_&&rhs.tag==QState.Value.Tag.array_,"bad value for slice assignment");
 					enforce(0<=sliceL&&sliceL<=sliceR&&sliceR<=value.array_.length,"slice out of bounds");
 					enforce(rhs.array_.length==sliceR-sliceL,"length mismatch in slice assignment");
 					foreach(k,elem;rhs.array_){
 						auto j=to!size_t(sliceL)+k;
 						if(value.array_[j].isValid) elem.consumeOnRead();
-						state.assignTo(value.array_[j],elem);
+						auto nelem=elem;
+						if(condition.isValid) // (under a quantum index, elementwise as for an index, e.g., `x[i][l..r]` with a quantum `i`)
+							nelem=state.ite(condition,nelem,value.array_[j]);
+						state.assignTo(value.array_[j],nelem);
 					}
 					return;
 				}

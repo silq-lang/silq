@@ -1,0 +1,29 @@
+// args: --run
+
+def cx(const v:𝔹,w:𝔹)qfree:𝔹{
+	if v { w:=X(w); }
+	return w;
+}
+def indexRead(q:𝔹){
+	x:=((0:𝔹,0:𝔹),(0:𝔹,1:𝔹));
+	x[1][0]:=cx(x[q][1],x[1][0]);
+	return measure(x,q);
+}
+def sliceRead(q:𝔹){
+	x:=((0:𝔹,0:𝔹,1:𝔹),(0:𝔹,1:𝔹,0:𝔹));
+	x[1][0]:=cx(x[q][1..3][1],x[1][0]);
+	return measure(x,q);
+}
+def rowRead(q:𝔹){
+	x:=((0:𝔹,1:𝔹),(0:𝔹,0:𝔹));
+	(x[0][0],x[1][1]):=(cx(x[q][1],x[0][0]),X(x[1][1]));
+	return measure(x,q);
+}
+def main(){
+	assert(indexRead(0:𝔹)==(((0,0),(0,1)),0));
+	assert(indexRead(1:𝔹)==(((0,0),(1,1)),1));
+	assert(sliceRead(0:𝔹)==(((0,0,1),(1,1,0)),0));
+	assert(sliceRead(1:𝔹)==(((0,0,1),(0,1,0)),1));
+	assert(rowRead(0:𝔹)==(((1,1),(0,1)),0));
+	assert(rowRead(1:𝔹)==(((0,1),(0,1)),1));
+}

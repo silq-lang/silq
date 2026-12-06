@@ -1,0 +1,27 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for k in 0..n{ ψ[k]:=X(ψ[k]); }
+	return ψ;
+}
+def slices(a:!ℕ,b:!ℕ,c:!ℕ,x:𝔹^8){
+	d:=a+1;
+	for t in 0..c{ (x[b+1..d],x[d+1..8]):=(flip(x[b+1..d]),flip(x[d+1..8])); }
+	return x;
+}
+def indexAndSlice(a:!ℕ,c:!ℕ,x:𝔹^8){
+	d:=a+1;
+	for t in 0..c{ (x[d],x[d+1..8]):=(X(x[d]),flip(x[d+1..8])); }
+	return x;
+}
+def components(a:!ℕ,r:!ℕ,c:!ℕ,x:(𝔹^8)^2){
+	d:=a+1;
+	for t in 0..c{ (x[1][0..d],x[r][d+1..8]):=(flip(x[1][0..d]),flip(x[r][d+1..8])); }
+	return x;
+}
+def main(){
+	assert(measure(slices(3,1,1,vector(8,0:𝔹)))=(0,0,1,1,0,1,1,1));
+	assert(measure(slices(3,1,2,vector(8,0:𝔹)))=(0,0,0,0,0,0,0,0));
+	assert(measure(indexAndSlice(5,1,vector(8,0:𝔹)))=(0,0,0,0,0,0,1,1));
+	assert(measure(components(2,1,1,(vector(8,0:𝔹),vector(8,0:𝔹))))=((0,0,0,0,0,0,0,0),(1,1,1,0,1,1,1,1)));
+}
