@@ -1,0 +1,29 @@
+def changedAfter():𝔹^10{
+	n:=0;
+	while n≠10{ n+=1; }
+	n+=1;
+	return vector(n,0); /// error
+}
+def knownForm():𝔹^10{ // (at the end of the body, the known value of `n` is `n+1` of the version at its start: the fact is about the version after the loop, `n=10`)
+	n:=0;
+	do{ n+=1; }while n≠10;
+	return vector(n+1,0); /// error
+}
+def lessThan():𝔹^10{
+	n:=0;
+	while n<10{ n+=1; }
+	return vector(n,0); /// error
+}
+def returning(c:!𝔹):𝔹^10{
+	n:=0;
+	while n≠10{
+		if c { return vector(10,0); }
+		n+=1;
+	}
+	return vector(n,0); /// TODO
+}
+def bodyLocal():𝔹^10{
+	n:=0;
+	do{ k:=n+1; n+=1; }while k≠10;
+	return vector(k,0); /// TODO
+}

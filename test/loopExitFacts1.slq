@@ -1,0 +1,40 @@
+// args: --run
+
+def takeM[m:!ℕ](v:!𝔹^m):!ℕ⇒v.length;
+def whileLoop():𝔹^10{
+	n:=0;
+	while n≠10{ n+=1; }
+	return vector(n,0);
+}
+def doWhileLoop():𝔹^10{
+	n:=0;
+	do{ n+=1; }while n≠10;
+	return vector(n,0);
+}
+def disjunction(m:!ℕ):!𝔹^m×!𝔹^3{
+	n:=0; k:=0;
+	while n≠m||k≠3{
+		if n≠m { n+=1; }
+		if k≠3 { k+=1; }
+	}
+	return (vector(n,false),vector(k,true));
+}
+def nested(m:!ℕ){
+	r:=0;
+	for i in 0..2{
+		n:=0;
+		while n≠m{ n+=1; }
+		r+=takeM[m](vector(n,false));
+	}
+	return r;
+}
+def earlierVersion(k:!ℕ){ // (the fact is `n=k+5` for the version of `n` after the loop: the known value of `m` is the parameter `k`)
+	n:=k; m:=n;
+	while n≠m+5{ n+=1; }
+	return vector(n,false):!𝔹^(m+5);
+}
+def main(){
+	r:=(whileLoop(),doWhileLoop(),disjunction(2),nested(3),earlierVersion(1));
+	assert(r==([0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],([0,0],[1,1,1]),6,[0,0,0,0,0,0]));
+	return r;
+}
