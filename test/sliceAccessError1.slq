@@ -1,0 +1,65 @@
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def borrowedInRow(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { if x[0..2][0][0] { y:=X(y); } } /// error
+	return (x,y);
+}
+def rowWithBorrowed(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { z:=dup(x[0..2][0]); y⊕=z[1]; forget(z=x[0..2][0]); } /// error
+	return (x,y);
+}
+def borrowedSliceOfRow(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0..1]; } do { if x[0..2][0][0] { y:=X(y); } } /// error
+	return (x,y);
+}
+def g(a:𝔹,const b:𝔹)qfree:𝔹{ if b { a:=X(a); } return a; }
+def replacedInRow(x:(𝔹^2)^4)qfree{
+	x[0][0]:=g(x[0][0],x[0..2][0][0]); /// error
+	return x;
+}
+def depthThree(x:((𝔹^2)^2)^2,y:𝔹)qfree{
+	with { t:=x[0][0][0]; } do { if x[0][0..2][0][0] { y:=X(y); } } /// error
+	return (x,y);
+}
+def borrowedIndex(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[1]; } do { if x[0..4][1] { y:=X(y); } } /// error
+	return (x,y);
+}
+def replacedIndex(x:𝔹^4)qfree{
+	x[2]:=g(x[2],x[1..4][1]); /// error
+	return x;
+}
+def borrowedSlice(x:𝔹^6,y:𝔹)qfree{
+	with { s:=x[1..3]; } do { if x[0..4][2] { y:=X(y); } } /// error
+	return (x,y);
+}
+def replacedSlice(x:𝔹^6,y:𝔹)qfree{
+	with { s:=x[1..3]; } do { if x[2..5][0..2][0] { y:=X(y); } } /// error
+	return (x,y);
+}
+def maybeBorrowed(x:𝔹^4,y:𝔹,k:!ℕ)qfree{
+	with { t:=x[1]; } do { if x[0..4][k] { y:=X(y); } } /// error
+	return (x,y);
+}
+def sliceOfSliceWithBorrowed(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { z:=dup(x[0..3][0..2]); y⊕=z[1][1]; forget(z=x[0..3][0..2]); } /// error
+	return (x,y);
+}
+def controlBlocksWrite(x:𝔹^4)qfree{
+	if x[0..2][1] { x[1]:=X(x[1]); } /// error
+	return x;
+}
+def lowered(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { repeat 2 { if x[0..2][0][0] { y:=X(y); } } } /// error
+	return (x,y);
+}
+def quantumIndexMaybeBorrowed(x:𝔹^4,const q:uint[1],y:𝔹)qfree{
+	with { t:=x[1]; } do { if x[0..2][q] { y:=X(y); } } /// error
+	return (x,y);
+}
+def quantumIndexThenIndex(x:(𝔹^2)^4,const q:uint[1],y:𝔹)qfree{
+	with { t:=x[1][0]; } do { if x[0..2][q][0] { y:=X(y); } } /// error
+	return (x,y);
+}

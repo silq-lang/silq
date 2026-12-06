@@ -1,0 +1,78 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def otherRow(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { if x[0..2][1][0] { y:=X(y); } }
+	return (x,y);
+}
+def otherComponent(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { if x[0..2][0][1] { y:=X(y); } }
+	return (x,y);
+}
+def sliceWithBorrowed(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[0]; } do { if x[0..4][1] { y:=X(y); } }
+	return (x,y);
+}
+def outsideBorrowedSlice(x:𝔹^6,y:𝔹)qfree{
+	with { s:=x[1..3]; } do { if s[0]&&x[0..2][0]&&x[2..6][1..3][1] { y:=X(y); } }
+	return (x,y);
+}
+def g(a:𝔹,const b:𝔹)qfree:𝔹{ if b { a:=X(a); } return a; }
+def replacement(x:𝔹^4)qfree{
+	x[2]:=g(x[2],x[0..4][1]);
+	x[0..2]:=flip(x[0..2]);
+	x[3]:=g(x[3],x[1..3][1]);
+	return x;
+}
+def sliceOfSlice(x:(𝔹^2)^4,y:𝔹)qfree{
+	with { t:=x[0][0]; } do { z:=dup(x[1..4][0..2]); y⊕=z[1][1]; forget(z=dup(x[1..4][0..2])); }
+	return (x,y);
+}
+def transformation(x:𝔹^4,y:𝔹)qfree{
+	with { s:=x[0]; t:=dup(x[0..2][1]); } do { if s&&t { y:=X(y); } }
+	return (x,y);
+}
+def classicalTransformation(r:!𝔹^4,q:𝔹)qfree{
+	with { s:=r[0]; t:=r[0..2][0]; u:=r[0..2][1]; } do { if s&&t&&!u { q:=X(q); } }
+	return (r,q);
+}
+def control(x:(𝔹^2)^4)qfree{
+	if x[0..2][0][0] { x[1][0]:=X(x[1][0]); }
+	if x[0..2][0][1] { x[3]:=flip(x[3]); }
+	return x;
+}
+def quantumIndex(x:𝔹^4,const q:uint[1],y:𝔹)qfree{
+	with { t:=x[0]; } do { if x[1..3][q] { y:=X(y); } }
+	return (x,y);
+}
+def withinSlice(x:(𝔹^2)^5,y:𝔹,k:!ℕ)qfree{
+	with { t:=x[4][1]; } do { if x[0..3][k][1] { y:=X(y); } }
+	with { t:=x[1][1]; } do { if x[0..3][0..1][k][1] { y:=X(y); } }
+	return (x,y);
+}
+def bit(b:!𝔹)qfree:𝔹=>b;
+def main(){
+	m:=((bit(1),bit(1)),(bit(1),bit(0)),(bit(0),bit(0)),(bit(0),bit(1))):(𝔹^2)^4;
+	(m,y1):=otherRow(m,bit(0));
+	(m,y2):=otherComponent(m,bit(0));
+	(m,y3):=sliceOfSlice(m,bit(1));
+	m:=control(m);
+	assert(measure(m,y1,y2,y3)==(((1,1),(0,0),(0,0),(1,0)),1,1,1));
+	(x4,y4):=sliceWithBorrowed((bit(0),bit(1),bit(0),bit(0)),bit(0));
+	assert(measure(x4,y4)==((0,1,0,0),1));
+	(x5,y5):=outsideBorrowedSlice((bit(1),bit(1),bit(0),bit(0),bit(1),bit(0)),bit(0));
+	assert(measure(x5,y5)==((1,1,0,0,1,0),1));
+	x6:=replacement((bit(1),bit(1),bit(0),bit(0)));
+	assert(measure(x6)==(0,0,1,1));
+	(x7,y7):=transformation((bit(1),bit(1),bit(0),bit(0)),bit(0));
+	assert(measure(x7,y7)==((1,1,0,0),1));
+	(r8,q8):=classicalTransformation((1,0,1,1),bit(0));
+	assert(measure(q8)==1);
+	(x9,y9):=quantumIndex((bit(0),bit(0),bit(1),bit(0)),1:uint[1],bit(0));
+	assert(measure(x9,y9)==((0,0,1,0),1));
+	(m10,y10):=withinSlice(((bit(0),bit(1)),(bit(0),bit(0)),(bit(0),bit(1)),(bit(0),bit(0)),(bit(0),bit(0))):(𝔹^2)^5,bit(0),0);
+	assert(measure(m10,y10)==(((0,1),(0,0),(0,1),(0,0),(0,0)),0));
+}
