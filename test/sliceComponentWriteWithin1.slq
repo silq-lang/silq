@@ -1,0 +1,100 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+// writes through slices within slices that are disjoint from components that are borrowed or read
+def withinBorrowedBody(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[2]; } do { x[0..2][k]:=X(x[0..2][k]); }
+	return x;
+}
+def withinCondition(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { x[0..2][k]:=X(x[0..2][k]); }
+	return x;
+}
+def conditionWithin(x:𝔹^4,const k:!ℕ)qfree{
+	if x[0..2][k] { x[3]:=X(x[3]); }
+	return x;
+}
+def borrowWithinThenOther(x:𝔹^4,y:𝔹,const k:!ℕ)qfree{
+	with { t:=x[0..2][k]; u:=x[2]; } do { t:=X(t); if u { y:=X(y); } }
+	return (x,y);
+}
+def nestedWithin(x:(𝔹^2)^4,const k:!ℕ)qfree{
+	with { t:=x[2][0]; } do { x[0..2][k][0]:=X(x[0..2][k][0]); }
+	return x;
+}
+def nestedBorrowWithinThenOther(x:(𝔹^2)^4,y:𝔹,const k:!ℕ)qfree{
+	with { t:=x[0..2][k][0]; u:=x[2][0]; } do { t:=X(t); if u { y:=X(y); } }
+	return (x,y);
+}
+def sliceWithinSlice(x:𝔹^4,y:𝔹,const a:!ℕ)qfree{
+	with { t:=x[3]; } do { x[0..3][a..a+2]:=flip(x[0..3][a..a+2]); if t { y:=X(y); } }
+	return (x,y);
+}
+// reads through slices of slices within slices that are disjoint from a borrowed component
+def readsWithinSliceOfSlice(x:𝔹^4,y:𝔹,const a:!ℕ,const b:!ℕ)qfree{
+	with { t:=x[3]; } do { if x[0..3][a..b][0] { y:=X(y); } t:=X(t); }
+	with { t:=x[3]; } do { y⊕=x[0..3][a..a+1][0]; }
+	with { t:=x[3]; } do { z:=dup(x[0..3][a..b]); if z[0] { y:=X(y); } forget(z); }
+	return (x,y);
+}
+// in loops in the bodies of `with` statements (with `--remove-loops`, the slice is borrowed around the loop)
+def loopIndex(x:𝔹^4)qfree{
+	with { t:=x[3]; } do { for i in 0..2 { x[0..3][i]:=X(x[0..3][i]); } }
+	return x;
+}
+def loopFixed(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[2]; } do { repeat 3 { x[0..2][k]:=X(x[0..2][k]); } }
+	return x;
+}
+def loopSliceOfSlice(x:𝔹^4)qfree{
+	with { t:=x[0]; } do { for i in 0..2 { x[1..4][0..2][i]:=X(x[1..4][0..2][i]); } }
+	return x;
+}
+def loopSlice(x:𝔹^4)qfree{
+	with { t:=x[0]; } do { for i in 0..2 { x[1..4][i..i+1]:=flip(x[1..4][i..i+1]); } }
+	return x;
+}
+def loopBorrow(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[3]; } do { for i in 0..2 { with { u:=x[0..2][i]; } do { u:=X(u); if u { y:=X(y); } } } }
+	return (x,y);
+}
+def loopRead(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[3]; } do { for i in 0..2 { x[0..2][i]:=X(x[0..2][i]); if x[0..2][1] { y:=X(y); } } }
+	return (x,y);
+}
+def loopNested(x:(𝔹^2)^4)qfree{
+	with { t:=x[3][1]; } do { for i in 0..3 { x[0..3][i][1]:=X(x[0..3][i][1]); } }
+	return x;
+}
+def loopNestedRow(x:(𝔹^2)^4,const k:!ℕ)qfree{
+	with { t:=x[2][0]; } do { for j in 0..2 { x[0..2][k][j]:=X(x[0..2][k][j]); } }
+	return x;
+}
+def loopNestedSliceOfSlice(x:(𝔹^2)^4)qfree{
+	with { t:=x[3][0]; } do { for j in 0..2 { x[0..3][1..3][j][0]:=X(x[0..3][1..3][j][0]); } }
+	return x;
+}
+def main(){
+	assert(measure(withinBorrowedBody(bits((0,0,1,0):!𝔹^4),1))==(0,1,1,0));
+	assert(measure(withinCondition(bits((0,0,0,1):!𝔹^4),0),withinCondition(bits((0,0,0,0):!𝔹^4),1))==((1,0,0,1),(0,0,0,0)));
+	assert(measure(conditionWithin(bits((0,1,0,0):!𝔹^4),1),conditionWithin(bits((0,1,0,0):!𝔹^4),0))==((0,1,0,1),(0,1,0,0)));
+	assert(measure(borrowWithinThenOther(bits((0,0,1,0):!𝔹^4),0:𝔹,1))==((0,1,1,0),1));
+	assert(measure(nestedWithin(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(1:𝔹,0:𝔹),(0:𝔹,0:𝔹)),0))==((1,0),(0,0),(1,0),(0,0)));
+	assert(measure(nestedBorrowWithinThenOther(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(1:𝔹,0:𝔹),(0:𝔹,0:𝔹)),0:𝔹,1))==(((0,0),(1,0),(1,0),(0,0)),1));
+	assert(measure(sliceWithinSlice(bits((0,0,0,1):!𝔹^4),0:𝔹,1))==((0,1,1,1),1));
+	assert(measure(readsWithinSliceOfSlice(bits((0,1,0,0):!𝔹^4),0:𝔹,1,3),readsWithinSliceOfSlice(bits((1,0,0,0):!𝔹^4),0:𝔹,1,2))==(((0,1,0,1),1),((1,0,0,1),0)));
+	assert(measure(loopIndex(bits((0,0,0,0):!𝔹^4)),loopFixed(bits((0,0,0,0):!𝔹^4),1),loopSliceOfSlice(bits((0,0,0,0):!𝔹^4)),loopSlice(bits((0,0,0,0):!𝔹^4)))==((1,1,0,0),(0,1,0,0),(0,1,1,0),(0,1,1,0)));
+	assert(measure(loopBorrow(bits((0,1,0,0):!𝔹^4),0:𝔹),loopRead(bits((0,0,0,0):!𝔹^4),0:𝔹))==(((1,0,0,0),1),((1,1,0,0),1)));
+	assert(measure(loopNested(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(0:𝔹,1:𝔹))))==((0,1),(0,1),(0,1),(0,1)));
+	assert(measure(loopNestedRow(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(1:𝔹,0:𝔹),(0:𝔹,0:𝔹)),1))==((0,0),(1,1),(1,0),(0,0)));
+	assert(measure(loopNestedSliceOfSlice(((0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(0:𝔹,0:𝔹),(1:𝔹,0:𝔹))))==((0,0),(1,0),(1,0),(1,0)));
+	assert(measure(reverse(loopIndex)(bits((1,1,0,0):!𝔹^4)),reverse(withinBorrowedBody)(bits((0,1,1,0):!𝔹^4),1))==((0,0,0,0),(0,0,1,0)));
+}

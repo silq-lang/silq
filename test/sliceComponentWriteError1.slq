@@ -1,0 +1,62 @@
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def otherPathUnchecked(x:𝔹^4,const k:!ℕ)qfree{
+	x[0..2][1]:=X(x[1..k][0]); /// error
+	return x;
+}
+def directReadUnchecked(x:𝔹^4,const k:!ℕ)qfree{
+	x[1]:=X(x[0..k][1]); /// error
+	return x;
+}
+def overlapping(x:𝔹^4)qfree{
+	(x[0..2][1],x[1..3][0]):=(X(x[0..2][1]),X(x[1..3][0])); /// error
+	return x;
+}
+def arrayComponent(x:(𝔹[])^2)qfree{
+	x[0][0..2][1]:=X(x[0][0..2][1]); /// error
+	return x;
+}
+def quantumIndex(x:𝔹^4,const q:uint[1])qfree{
+	x[0..2][q]:=X(x[0..2][q]); /// error
+	return x;
+}
+def borrowedRead(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[0..2][1]; } do { if x[1] { y:=X(y); } } /// error
+	return (x,y);
+}
+def borrowedWithinSlice(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[1..3][0]; } do { x[0..2]:=flip(x[0..2]); } /// error
+	return (x,y);
+}
+def changedBound(x:𝔹^4,k:!ℕ)qfree{
+	if k+2≤4 {
+		with { t:=x[k..k+2][0]; } do { k=0; } /// error
+	}
+	return x;
+}
+def borrowedWrite(x:𝔹^4)qfree{
+	with { t:=x[1]; } do { x[0..2][1]:=X(x[0..2][1]); } /// error
+	return x;
+}
+def withinOverlapping(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[2]; } do { x[1..3][k]:=X(x[1..3][k]); } /// error
+	return x;
+}
+def borrowWithinOverlapping(x:𝔹^4,const k:!ℕ)qfree{
+	with { t:=x[0..3][k]; u:=x[2]; } do { t:=X(t); } /// error
+	return x;
+}
+def conditionWithinOverlapping(x:𝔹^4,const k:!ℕ)qfree{
+	if x[0..2][k] { x[1]:=X(x[1]); } /// error
+	return x;
+}
+def replacedWithinOverlapping(x:𝔹^4,const k:!ℕ)qfree{
+	(x[0..3][k],x[2]):=(X(x[0..3][k]),X(x[2])); /// error
+	return x;
+}
+def loopWithinOverlapping(x:𝔹^4)qfree{
+	with { t:=x[2]; } do { for i in 0..3 { x[0..3][i]:=X(x[0..3][i]); } } /// error
+	return x;
+}

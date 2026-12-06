@@ -1,0 +1,83 @@
+// args: --run
+
+def flip[n:!ℕ](ψ:𝔹^n)qfree:𝔹^n{
+	for j in 0..n{ ψ[j]:=X(ψ[j]); }
+	return ψ;
+}
+def index(x:𝔹^4)qfree{
+	x[0..2][1]:=X(x[0..2][1]);
+	return x;
+}
+def sliceOfSlice(x:𝔹^6)qfree{
+	x[1..5][1..3]:=flip(x[1..5][1..3]);
+	return x;
+}
+def nested(m:(𝔹^2)^4)qfree{
+	m[1..3][1][0]:=X(m[1..3][1][0]);
+	m[0][0..2][1]:=X(m[0][0..2][1]);
+	return m;
+}
+def bounds(x:𝔹^6,const k:!ℕ,const i:!ℕ)qfree{
+	x[k..k+3][i]:=X(x[k..k+3][i]);
+	return x;
+}
+def assignment(r:!ℕ^4){
+	r[1..3][0]=7;
+	r[0..4][2..4]=(8,9);
+	r[2..4][1]+=10;
+	return r;
+}
+def borrow(x:𝔹^4,y:𝔹)qfree{
+	with { t:=x[1..3][1]; } do { t:=X(t); if t { y:=X(y); } }
+	with { s:=x[0..4][0..2]; } do { s:=flip(s); }
+	return (x,y);
+}
+def loop(x:𝔹^4)qfree{
+	with { t:=x[0]; } do { repeat 2 { x[1..4][1]:=X(x[1..4][1]); x[1..3][0]:=X(x[1..3][0]); } }
+	return x;
+}
+def g(a:𝔹,const b:𝔹)qfree:𝔹{ if b { a:=X(a); } return a; }
+def replacementReads(x:𝔹^4)qfree{
+	x[0..2][1]:=g(x[0..2][1],x[2..4][0]);
+	return x;
+}
+def otherPath(x:𝔹^4)qfree{
+	x[0..2][1]:=X(x[1..3][0]);
+	x[2]:=X(x[0..4][2]);
+	return x;
+}
+def swap(x:𝔹^4)qfree{
+	(x[0..2][0],x[0..2][1]):=(x[0..2][1],x[0..2][0]);
+	return x;
+}
+def array(x:𝔹[])qfree{
+	x[0..2][1]:=X(x[0..2][1]);
+	return x;
+}
+def bit(b:!𝔹)qfree:𝔹=>b;
+def main(){
+	x1:=index((bit(0),bit(0),bit(0),bit(0)));
+	assert(measure(x1)==(0,1,0,0));
+	x2:=sliceOfSlice((bit(0),bit(0),bit(1),bit(0),bit(0),bit(0)));
+	assert(measure(x2)==(0,0,0,1,0,0));
+	m3:=nested(((bit(0),bit(0)),(bit(0),bit(0)),(bit(0),bit(0)),(bit(0),bit(0))):(𝔹^2)^4);
+	assert(measure(m3)==((0,1),(0,0),(1,0),(0,0)));
+	x4:=bounds((bit(0),bit(0),bit(0),bit(0),bit(0),bit(0)),2,1);
+	assert(measure(x4)==(0,0,0,1,0,0));
+	r5:=assignment((1,2,3,4));
+	assert(r5==(1,7,8,19));
+	(x6,y6):=borrow((bit(0),bit(0),bit(0),bit(0)),bit(0));
+	assert(measure(x6,y6)==((1,1,1,0),1));
+	x7:=loop((bit(0),bit(0),bit(0),bit(0)));
+	assert(measure(x7)==(0,0,0,0));
+	x8:=replacementReads((bit(0),bit(0),bit(1),bit(0)));
+	assert(measure(x8)==(0,1,1,0));
+	x9:=reverse(index)((bit(0),bit(1),bit(0),bit(0)));
+	assert(measure(x9)==(0,0,0,0));
+	x10:=otherPath((bit(0),bit(0),bit(0),bit(0)));
+	assert(measure(x10)==(0,1,1,0));
+	x11:=swap((bit(1),bit(0),bit(0),bit(1)));
+	assert(measure(x11)==(0,1,0,1));
+	x12:=array([bit(0),bit(0),bit(1)]);
+	assert(measure(x12)==[0,1,1]);
+}
