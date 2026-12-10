@@ -1,0 +1,27 @@
+// args: --run
+
+// a branch of a conditional expression whose value is an index out of bounds, which aborts before it evaluates the
+// indexed value: the branch aborts, and the other one consumes `x`
+def tuple(x:𝔹^2,c:!𝔹){
+	return if c then (measure(x),)[1] else measure(x);
+}
+def otherBranch(x:𝔹^2,c:!𝔹){
+	return if c then measure(x) else (measure(x),)[1];
+}
+def defined(x:𝔹^2,c:!𝔹){
+	y:=if c then (measure(x),)[1] else measure(x);
+	return y;
+}
+def literal(x:𝔹^2,c:!𝔹){
+	return if c then [measure(x)][1] else measure(x);
+}
+def nested(x:𝔹^2,c:!𝔹){
+	return (if c then (measure(x),)[1+0] else measure(x),);
+}
+def main(){
+	assert(tuple((1:𝔹,0:𝔹),false)==(1,0));
+	assert(otherBranch((0:𝔹,1:𝔹),true)==(0,1));
+	assert(defined((1:𝔹,1:𝔹),false)==(1,1));
+	assert(literal((0:𝔹,0:𝔹),false)==(0,0));
+	assert(nested((1:𝔹,0:𝔹),false)==((1,0),));
+}

@@ -1,0 +1,24 @@
+// args: --run
+
+// natural subtraction of multiples of the same value, e.g., `k sub (k+k)`, which is `0` for `k=0`, not `(1 sub 2)·k`,
+// which always fails: also the lengths of slices, e.g., `x[k+k..k]`
+def flip[n:!ℕ](v:𝔹^n)qfree:𝔹^n{
+	for j in 0..n { v[j]:=X(v[j]); }
+	return v;
+}
+def difference(k:!ℕ){
+	return (k sub (k+k),3*k sub k);
+}
+def length(k:!ℕ){
+	v:=vector(k sub 2*k,0:𝔹);
+	return measure(v):!𝔹[];
+}
+def replaced(x:𝔹^4,const k:!ℕ)qfree{
+	x[k+k..k]:=flip(x[k+k..k]);
+	return x;
+}
+def main(){
+	assert(difference(0)==(0,0));
+	assert(length(0)==[]);
+	assert(measure(replaced((0:𝔹,1:𝔹,0:𝔹,1:𝔹),0),reverse(replaced)((1:𝔹,1:𝔹,0:𝔹,0:𝔹),0))==((0,1,0,1),(1,1,0,0)));
+}

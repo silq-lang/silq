@@ -1,0 +1,75 @@
+// args: --run
+
+// facts that together imply that indices differ, e.g., `k<3` from `k<l` and `l<3`, or that an index is outside of a slice
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def flip[n:!ℕ](v:𝔹^n)qfree:𝔹^n{
+	for j in 0..n { v[j]:=X(v[j]); }
+	return v;
+}
+def chain(x:𝔹^4,const k:!ℕ,const l:!ℕ)qfree{
+	assert(k<l);
+	assert(l<3);
+	if x[3] { x[k]:=X(x[k]); }
+	return x;
+}
+def chainLong(x:𝔹^5,const k:!ℕ,const l:!ℕ,const m:!ℕ)qfree{
+	assert(k≤l);
+	assert(l<m);
+	assert(m≤4);
+	(x[k],x[4]):=(X(x[4]),x[k]);
+	return x;
+}
+def condition(x:𝔹^4,const k:!ℕ,const l:!ℕ)qfree{
+	assert(l≤2);
+	if k<l { with { t:=x[3]; } do { x[k]:=X(x[k]); } }
+	return x;
+}
+def loopBound(x:𝔹^4,const k:!ℕ)qfree{
+	assert(k≤3);
+	for i in 0..k { if x[3] { x[i]:=X(x[i]); } }
+	return x;
+}
+def loopCondition(x:𝔹^5,const k:!ℕ)qfree{
+	for i in 0..5 { if i<k { if k≤2 { if x[2] { x[i]:=X(x[i]); } } } }
+	return x;
+}
+def nestedLoops(x:𝔹^4)qfree{
+	for i in 0..3 { for j in 0..i { if x[3] { x[j]:=X(x[j]); } } }
+	return x;
+}
+def equation(x:𝔹^4,const k:!ℕ,const l:!ℕ,const m:!ℕ)qfree{
+	if k==l+1 { assert(l<m); assert(m≤2); if x[3] { x[k]:=X(x[k]); } }
+	return x;
+}
+def multiple(x:𝔹^4,const k:!ℕ,const l:!ℕ)qfree{
+	assert(2*k<l);
+	assert(l≤4);
+	if x[2] { x[k]:=X(x[k]); }
+	return x;
+}
+def slice(x:𝔹^6,const k:!ℕ,const l:!ℕ,const m:!ℕ)qfree{
+	assert(k<l);
+	assert(l≤m);
+	if x[k] { x[m..6]:=flip(x[m..6]); }
+	return x;
+}
+def sliceBelow(x:𝔹^6,const k:!ℕ,const l:!ℕ,const m:!ℕ)qfree{
+	assert(l≤k);
+	assert(k<m);
+	assert(m≤4);
+	if x[4] { x[l..k+1]:=flip(x[l..k+1]); }
+	return x;
+}
+def main(){
+	assert(measure(chain(bits((0,0,0,1):!𝔹^4),1,2),chainLong(bits((1,0,0,0,0):!𝔹^5),0,0,1))==((0,1,0,1),(1,0,0,0,1)));
+	assert(measure(condition(bits((0,0,0,0):!𝔹^4),1,2),loopBound(bits((0,0,0,1):!𝔹^4),3))==((0,1,0,0),(1,1,1,1)));
+	assert(measure(loopCondition(bits((0,0,1,0,0):!𝔹^5),2),nestedLoops(bits((0,0,0,1):!𝔹^4)))==((1,1,1,0,0),(0,1,0,1)));
+	assert(measure(equation(bits((0,0,0,1):!𝔹^4),2,1,2),multiple(bits((0,0,1,0):!𝔹^4),1,3))==((0,0,1,1),(0,1,1,0)));
+	assert(measure(slice(bits((0,1,0,0,0,0):!𝔹^6),1,2,4),sliceBelow(bits((0,0,0,0,1,0):!𝔹^6),3,1,4))==((0,1,0,0,1,1),(0,1,1,1,1,0)));
+	assert(measure(reverse(chain)(bits((0,1,0,1):!𝔹^4),1,2),reverse(loopBound)(bits((1,1,1,1):!𝔹^4),3))==((0,0,0,1),(0,0,0,1)));
+	assert(measure(reverse(nestedLoops)(bits((0,1,0,1):!𝔹^4)),reverse(slice)(bits((0,1,0,0,1,1):!𝔹^6),1,2,4))==((0,0,0,1),(0,1,0,0,0,0)));
+}

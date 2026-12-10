@@ -1,0 +1,38 @@
+// facts that do not imply that the indices differ: the values that they allow include the same index
+def flip[n:!ℕ](v:𝔹^n)qfree:𝔹^n{
+	for j in 0..n { v[j]:=X(v[j]); }
+	return v;
+}
+def notStrict(x:𝔹^4,const k:!ℕ,const l:!ℕ)qfree{
+	assert(k≤l);
+	assert(l≤3);
+	if x[3] { x[k]:=X(x[k]); } /// error
+	return x;
+}
+def tooHigh(x:𝔹^5,const k:!ℕ,const l:!ℕ)qfree{
+	assert(k<l);
+	assert(l≤4);
+	if x[3] { x[k]:=X(x[k]); } /// error
+	return x;
+}
+def wrongDirection(x:𝔹^4,const k:!ℕ,const l:!ℕ)qfree{
+	assert(l<k);
+	assert(l<3);
+	if x[3] { x[k]:=X(x[k]); } /// error
+	return x;
+}
+def loopBound(x:𝔹^5,const k:!ℕ)qfree{
+	assert(k≤4);
+	for i in 0..k { if x[3] { x[i]:=X(x[i]); } } /// error
+	return x;
+}
+def nestedLoops(x:𝔹^5)qfree{
+	for i in 0..5 { for j in 0..i { if x[3] { x[j]:=X(x[j]); } } } /// error
+	return x;
+}
+def slice(x:𝔹^6,const k:!ℕ,const l:!ℕ,const m:!ℕ)qfree{
+	assert(k≤l);
+	assert(l≤m);
+	if x[k] { x[m..6]:=flip(x[m..6]); } /// error
+	return x;
+}

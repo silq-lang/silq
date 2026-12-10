@@ -3708,7 +3708,14 @@ class ScopeWriter {
 			}
 			assert(!r.isReturn && !r.isConditionalReturn, "early return in compound expression");
 		}
-		auto r = genExprAs(fin, ty);
+		auto outerAbort = pendingAbort;
+		auto v = genExpr(fin);
+		if(ast_ty.isEmpty(fin.type) && pendingAbort is outerAbort && v.hasClassical) { // (the final expression does not complete, e.g., an index out of bounds, which aborts before it evaluates the indexed value: so does the compound, as a statement that aborts, see `implStmt(ReturnExp)`, and the code after it does not merge the variables that it does not consume, e.g., `x` in the first branch of `if c then (measure(x),)[1] else measure(x)`)
+			if(aborted) *aborted = true;
+			pendingAbort = v.creg;
+			return valError(v.creg, ty);
+		}
+		auto r = genSubtypeOf(v, fin, ty);
 		if(e.blscope_ && e.blscope_ is nscope && !scopeFree) {
 			scope loc = PushLocation(ctx, locEnd(e.loc));
 			foreach(decl; e.blscope_.forgottenVars) {
@@ -3722,7 +3729,10 @@ class ScopeWriter {
 
 	Value genExprAs(Expression e, Expression ty) {
 		assert(ty, "genExprAs(_, null)");
-		auto v = genExpr(e);
+		return genSubtypeOf(genExpr(e), e, ty);
+	}
+
+	Value genSubtypeOf(Value v, Expression e, Expression ty) { // (`v`, the value of `e`, as a value of type `ty`)
 		try {
 			return genSubtype(v, e.type, ty, e.type == ty ? null : ast_ty.statedType(e)); // (the witnesses of unions also from the type that the program states for `e`, as in the analysis)
 		} catch(AssertError exc) {

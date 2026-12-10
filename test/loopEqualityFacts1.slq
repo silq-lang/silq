@@ -1,0 +1,26 @@
+// args: --run
+
+// equalities of the variable of a `for` loop that counts down with variables of type `!ℕ`: in the function of the loop of
+// `--remove-loops`, the loop variable is the parameter of type `!ℤ`, converted to `!ℕ`, and so are the reversals of loops
+// that count up
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def descending(x:𝔹^7,const l:!ℕ)qfree{
+	for i in (6..-1..0] { if i==l { if x[l+1] { x[i]:=X(x[i]); } } }
+	return x;
+}
+def otherSide(x:𝔹^7,const l:!ℕ)qfree{
+	for i in (6..-1..0] { if l==i { if x[i+1] { x[l]:=X(x[l]); } } }
+	return x;
+}
+def ascending(x:𝔹^6,const l:!ℕ)qfree{
+	for i in 0..6 { if i==l { if x[l+1] { x[i]:=X(x[i]); } } }
+	return x;
+}
+def main(){
+	assert(measure(descending(bits((0,0,1,0,0,0,0):!𝔹^7),1),otherSide(bits((0,0,1,0,0,0,0):!𝔹^7),1))==((0,1,1,0,0,0,0),(0,1,1,0,0,0,0)));
+	assert(measure(reverse(ascending)(bits((0,1,1,0,0,0):!𝔹^6),1),reverse(descending)(bits((0,1,1,0,0,0,0):!𝔹^7),1))==((0,0,1,0,0,0),(0,0,1,0,0,0,0)));
+}
