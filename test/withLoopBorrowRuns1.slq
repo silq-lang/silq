@@ -1,0 +1,43 @@
+// args: --run
+
+// loops within the bodies of `with` statements whose borrowed slices are only within the aggregates where the loops run,
+// e.g., `x[k+1..8]` for `x[i]` in `for i in k+1..8 { … }`, which is not a slice for `k>7`: the borrows only happen there
+def parameterBound(x:𝔹^8,const k:!ℕ)qfree{
+	with { t:=x[0]; } do { for i in k+1..8 { x[i]:=X(x[i]); } }
+	return x;
+}
+def upTo(x:𝔹^6,const k:!ℕ,const n:!ℕ)qfree{
+	assert(n≤5);
+	s:=0:𝔹;
+	with t:=X(x[5]){ for i in k..n { s⊕=x[i]; } }
+	return (x,s);
+}
+def offset(x:𝔹^8,const k:!ℕ)qfree{
+	s:=0:𝔹;
+	with t:=X(x[0]){ for i in k..7 { s⊕=x[i+1]; } }
+	return (x,s);
+}
+def triangular(x:𝔹^8,const k:!ℕ)qfree{
+	assert(1≤k);
+	s:=0:𝔹;
+	with t:=X(x[0]){ for i in k..8 { for j in i..8 { s⊕=x[j]; } } }
+	return (x,s);
+}
+def main(){
+	x:=vector(8,0:𝔹);
+	x[2]:=X(x[2]); x[5]:=X(x[5]);
+	x:=parameterBound(x,3);
+	x:=parameterBound(x,8);
+	x:=parameterBound(x,10);
+	y:=vector(6,0:𝔹);
+	y[1]:=X(y[1]); y[3]:=X(y[3]);
+	(y,s1):=upTo(y,1,3);
+	(y,s2):=upTo(y,4,2);
+	(x,s3):=offset(x,2);
+	(x,s4):=offset(x,9);
+	(x,s5):=triangular(x,6);
+	(x,s6):=triangular(x,9);
+	r:=(measure(x),measure(y),measure(s1),measure(s2),measure(s3),measure(s4),measure(s5),measure(s6));
+	assert(r[0]==(0,0,1,0,1,0,1,1) && r[1]==(0,1,0,1,0,0) && r[2] && !r[3] && r[4] && !r[5] && r[6] && !r[7]);
+	return r;
+}

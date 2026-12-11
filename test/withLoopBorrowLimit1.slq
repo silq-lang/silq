@@ -8,7 +8,3 @@ def whileLoop(x:𝔹^4)qfree{
 	with { t:=x[3]; } do { i:=0; while i<2 { x[i]:=X(x[i]); i+=1; } forget(i=2); } /// TODO
 	return x;
 }
-def parameterBound(x:𝔹^8,const k:!ℕ)qfree{
-	with { t:=x[0]; } do { for i in k+1..8 { x[i]:=X(x[i]); } } /// TODO
-	return x;
-}
