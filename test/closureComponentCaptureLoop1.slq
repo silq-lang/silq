@@ -1,18 +1,95 @@
+// args: --run
+
 // closures within loops within the bodies of `with` statements that replace other components of the aggregates that the
-// closures access: the lowering of the loops by `--remove-loops` borrows the components that loops access while other
-// components of their aggregates are being replaced, but not those that closures in them access, so neither mode
-// supports them yet
+// closures access: the lowering of the loops by `--remove-loops` borrows the components that the closures access with the
+// ones that the loops access, e.g., `x[1..5]` for `x[i]` in `for i in 1..5 { … λ()qfree⇒dup(x[i]) … }`
 def closureInLoop(x:𝔹^5)qfree{
 	k:=vector(4,0:𝔹);
 	with t:=X(x[0]){
-		for i in 1..5 { k[i-1]⊕=(λ()qfree⇒dup(x[i]))(); } /// TODO
+		for i in 1..5 { k[i-1]⊕=(λ()qfree⇒dup(x[i]))(); }
 	}
 	return (x,k);
 }
 def comprehensionInLoop(x:𝔹^5)qfree{
 	k:=vector(2,0:𝔹);
 	with t:=X(x[0]){
-		for i in 0..2 { k[i]⊕=[dup(x[j]) for j in 1..3][i]; } /// TODO
+		for i in 0..2 { k[i]⊕=[dup(x[j]) for j in 1..3][i]; }
 	}
 	return (x,k);
+}
+def defInLoop(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { def g()qfree⇒dup(x[i]); k[i-1]⊕=g(); }
+	}
+	return (x,k);
+}
+def storedInLoop(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { g:=λ()qfree⇒dup(x[i]); k[i-1]⊕=g(); }
+	}
+	return (x,k);
+}
+def fixedInLoop(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 0..4 { k[i]⊕=(λ()qfree⇒dup(x[2]))(); }
+	}
+	return (x,k);
+}
+def nestedInLoop(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=(λ()qfree⇒(λ()qfree⇒dup(x[i]))())(); }
+	}
+	return (x,k);
+}
+def loopAndClosure(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=x[i]; k[i-1]⊕=(λ()qfree⇒dup(x[i]))(); }
+	}
+	return (x,k);
+}
+def nestedLoops(x:𝔹^5)qfree{
+	k:=vector(2,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..3 { for j in 3..5 { k[i-1]⊕=(λ()qfree⇒dup(x[j]))(); } }
+	}
+	return (x,k);
+}
+def repeatLoop(x:𝔹^5)qfree{
+	k:=0:𝔹;
+	with t:=X(x[0]){
+		repeat 3 { k⊕=(λ()qfree⇒dup(x[2]))(); }
+	}
+	return (x,k);
+}
+def sliceInLoop(x:𝔹^5)qfree{
+	k:=vector(2,0:𝔹);
+	with t:=X(x[0]){
+		for i in 0..2 { k[i]⊕=(λ()qfree⇒dup(x[1..3]))()[i]; }
+	}
+	return (x,k);
+}
+def main(){
+	x:=vector(5,0:𝔹);
+	x[1]:=X(x[1]); x[3]:=X(x[3]);
+	(x,k1):=closureInLoop(x);
+	(x,k2):=comprehensionInLoop(x);
+	(x,k3):=defInLoop(x);
+	(x,k4):=storedInLoop(x);
+	(x,k5):=fixedInLoop(x);
+	(x,k6):=nestedInLoop(x);
+	(x,k7):=loopAndClosure(x);
+	(x,k8):=nestedLoops(x);
+	(x,k9):=repeatLoop(x);
+	(x,k10):=sliceInLoop(x);
+	r:=(measure(x),measure(k1),measure(k2),measure(k3),measure(k4),measure(k5),measure(k6),measure(k7));
+	s:=(measure(k8),measure(k9),measure(k10));
+	assert(r[0]==(0,1,0,1,0) && r[1]==(1,0,1,0) && r[2]==(1,0) && r[3]==(1,0,1,0) && r[4]==(1,0,1,0));
+	assert(r[5]==(0,0,0,0) && r[6]==(1,0,1,0) && r[7]==(0,0,0,0));
+	assert(s[0]==(1,1) && !s[1] && s[2]==(1,0));
+	return (r,s);
 }

@@ -1,0 +1,38 @@
+// args: --run
+
+// the facts of the exits of loops that mention the versions of the variables before them, e.g., `n=n₀+5` after
+// `while n≠m+5 { n+=1; }` where `m` has the known value `n₀`, the version of `n` before the loop: with `--remove-loops`,
+// the versions after the loop become the versions after the lowered code, but not the others of the same names; and the
+// facts of the exits of `do`-`while` loops, whose conditions are at the ends of their bodies: they are about the variables
+// after the loops, also those with known values, e.g., `n=m+2` with `m:=g(k)`, also for `g(k)+2`
+def g(k:!ℕ)⇒k;
+def whileLoop(k:!ℕ){
+	n:=(λ()⇒k)(); m:=n;
+	while n≠m+5{ n+=1; }
+	return vector(n,false):!𝔹^(m+5);
+}
+def called(k:!ℕ){
+	n:=g(k); m:=n;
+	while n≠m+3{ n+=1; }
+	return vector(n,false):!𝔹^(m+3);
+}
+def doWhileLoop(k:!ℕ){
+	n:=g(k); m:=n;
+	do{ n+=1; }while n≠m+2;
+	return vector(n,false):!𝔹^(m+2);
+}
+def knownValue(k:!ℕ){
+	m:=k+1; n:=0;
+	do{ n+=1; }while n≠m+2;
+	return vector(n,false):!𝔹^(k+3);
+}
+def twoVariables(k:!ℕ){
+	n:=g(k); m:=n; j:=g(k+1); l:=j;
+	while n≠l+1{ n+=1; }
+	return vector(n,false):!𝔹^(j+1);
+}
+def main(){
+	r:=(whileLoop(1),called(2),doWhileLoop(3),knownValue(1),twoVariables(4));
+	assert(r[0].length==6 && r[1].length==5 && r[2].length==5 && r[3].length==4 && r[4].length==6);
+	return r;
+}
