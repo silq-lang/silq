@@ -1,0 +1,58 @@
+// args: --run
+
+def len[n:!ℕ](const x:!ℕ^n) ⇒ n;
+def isEmpty[n:!ℕ](const x:!ℕ^n) ⇒ n=0;
+def front[a:!ℕ,b:!ℕ](const x:!ℕ^(a+b)) ⇒ a;
+def size(n:!ℕ):!ℕ ⇒ n+1;
+def double(x:!ℕ)lifted:!ℕ ⇒ 2*x;
+def qubits(const q:𝔹[]) ⇒ q.length; // (of a quantum parameter)
+def viaCall(x:!ℕ[],j:!ℕ):!ℕ{
+	if len(x)=j { y:=x:!ℕ^j; return y.length; }
+	return 0;
+}
+def viaDefinition(x:!ℕ[],j:!ℕ):!ℕ{
+	k:=len(x);
+	if k=j { y:=x:!ℕ^j; return y.length+1; }
+	return 0;
+}
+def viaUnion(x:⋃[i:!ℕ]. !ℕ^i,j:!ℕ):!ℕ{
+	if len(x)=j { y:=x:!ℕ^j; return y.length+2; }
+	return 0;
+}
+def viaCondition(x:!ℕ[]):!ℕ{
+	if isEmpty(x) { y:=x:!ℕ^0; return y.length; }
+	return 1;
+}
+def viaTuple[a:!ℕ](x:!ℕ^(a+2),j:!ℕ):!ℕ{
+	if front[a,2](x)=j { y:=x:!ℕ^(j+2); return y.length; }
+	return 0;
+}
+def viaLengthOfQubits(const q:𝔹[],v:!ℕ[]):!ℕ{
+	if qubits(q)=v.length { w:=v:!ℕ^q.length; return w.length; }
+	return 0;
+}
+def called[n:!ℕ,m:!ℕ](x:!𝔹^double(n+m)):!𝔹^(double(n)+double(m)) ⇒ x; // (`2*(n+m)` and `2*n+2*m`)
+def inType(n:!ℕ):!ℕ{
+	x:=vector(size(n),0:!ℕ);
+	y:=x:!ℕ^(n+1);
+	return y.length;
+}
+def beforeDefinition(n:!ℕ):!ℕ{ // (analyzed before `twice`, whose body is analyzed on demand)
+	x:=vector(twice(n),0:!ℕ);
+	y:=x:!ℕ^(2·n);
+	return y.length;
+}
+def twice(n:!ℕ):!ℕ ⇒ 2·n;
+def nested[τs:*[]](x:⋃[i:!ℕ]. τs[i],j:!ℕ)(const f:τs[j]→!ℕ):!ℕ{
+	def tag[i:!ℕ](const y:τs[i]) ⇒ i;
+	if tag(x)=j { return f(x); }
+	assert(0);
+}
+def inj[τs:*[]][j:!ℕ](x:τs[j]):⋃[i:!ℕ]. τs[i] ⇒ x;
+def main(){
+	q:=vector(2,0:𝔹);
+	r:=(viaLengthOfQubits(q,[4,5]),viaCall([1,2,3],3),viaDefinition([1,2],2),viaUnion([5],1),viaCondition([]:!ℕ[]),viaCondition([1]),viaTuple[1]([1,2,3],1),inType(2),called[1,2](vector(6,false)).length,beforeDefinition(3),nested[[!ℕ,!𝔹]](inj[[!ℕ,!𝔹]][1](true),1)(λ(b:!𝔹)⇒if b then 7 else 8));
+	forget(q=vector(2,0:𝔹));
+	assert(r==(2,3,3,3,0,1,3,3,6,6,7));
+	return r;
+}

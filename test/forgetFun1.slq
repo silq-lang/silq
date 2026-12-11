@@ -2,7 +2,7 @@
 def main(){
 	def foo()⇒2;
 	forget(foo);
-	def foo()⇒2;
+	def foo(){ n:=2; return n; } // (not a simple value alias, whose calls types do not mention)
 	x:=vector(foo(),0);
 	forget(foo); /// error
 	return x;

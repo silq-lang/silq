@@ -1,0 +1,39 @@
+// args: --run
+
+def sum[τs:*[]] ⇒ ⋃[i:!ℕ]. τs[i];
+def inj[τs:*[]][j:!ℕ](x:τs[j]): ⋃[i:!ℕ]. τs[i] ⇒ x;
+def tag[τs:*[]][i:!ℕ](const x:τs[i]) ⇒ i;
+def match[τs:*[]][σ:*](x:sum[τs])(const fs:∏[τ→σ for τ in τs]){
+	for i in 0..τs.length{
+		if tag[τs](x)=i{ return fs[i](x); }
+	}
+	assert(0);
+}
+def apply[τs:*[]][σ:*](x:sum[τs])(const fs:∏[τ→σ for τ in τs])⇒fs[tag[τs](x)](x); // (the type of the component of `fs` at the tag of `x`)
+def matchWhile[τs:*[]][σ:*](x:sum[τs])(const fs:∏[τ→σ for τ in τs]){
+	i:=0:!ℕ;
+	while i<τs.length{
+		k:=tag[τs](x);
+		if k=i{ return fs[i](x); }
+		i+=1;
+	}
+	assert(0);
+}
+def classicalPayloads(){
+	x:=inj[[!ℕ,!𝔹]][1](true);
+	y:=inj[[!ℕ,!𝔹]][0](4);
+	fs:=(λ(a:!ℕ)⇒a+1,λ(b:!𝔹)⇒if b then 10 else 20);
+	return (match[[!ℕ,!𝔹]][!ℕ](x)(fs),match[[!ℕ,!𝔹]][!ℕ](y)(fs),apply[[!ℕ,!𝔹]][!ℕ](x)(fs),matchWhile[[!ℕ,!𝔹]][!ℕ](y)(fs));
+}
+def quantumPayloads(){
+	a:=inj[[𝔹,𝔹^2,!ℕ]][0](X(0:𝔹));
+	b:=inj[[𝔹,𝔹^2,!ℕ]][1](vector(2,0:𝔹));
+	c:=inj[[𝔹,𝔹^2,!ℕ]][2](3);
+	fs:=(λ(q:𝔹)⇒measure(q),λ(v:𝔹^2){ v[0]:=X(v[0]); w:=measure(v); return w[0]&&!w[1]; },λ(n:!ℕ)⇒n>2);
+	return (match[[𝔹,𝔹^2,!ℕ]][!𝔹](a)(fs),apply[[𝔹,𝔹^2,!ℕ]][!𝔹](b)(fs),matchWhile[[𝔹,𝔹^2,!ℕ]][!𝔹](c)(fs));
+}
+def main(){
+	r:=(classicalPayloads(),quantumPayloads());
+	assert(r==((10,5,10,5),(true,true,true)));
+	return r;
+}

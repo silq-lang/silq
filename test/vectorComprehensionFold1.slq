@@ -1,0 +1,17 @@
+// args: --run
+
+def first[τs:*[]][σ:*](const fs:∏[τ→σ for τ in τs],x:τs[0]) ⇒ fs[0](x);
+def at[τs:*[]][σ:*](const fs:∏[τ→σ for τ in τs],i:!ℕ) ⇒ fs[i]; // (of type `τs[i]→σ`)
+def apply[τs:*[]][σ:*][i:!ℕ](const fs:∏[τ→σ for τ in τs],x:τs[i]) ⇒ fs[i](x);
+def lengths[ns:!ℕ[]](x:∏[!𝔹^n for n in ns]) ⇒ x;
+def main(){
+	fs:=(λ(a:!ℕ)⇒a+1,λ(b:!𝔹)⇒if b then 5 else 6);
+	a:=first[[!ℕ,!𝔹]][!ℕ](fs,2);
+	b:=at[[!ℕ,!𝔹]][!ℕ](fs,1)(false);
+	c:=apply[[!ℕ,!𝔹]][!ℕ][1](fs,true);
+	(u,v):=lengths[[1,2]](([true],[false,true]));
+	w:=[true,false,true]:[!𝔹^(n+1) for n in [1,2]][1];
+	r:=(a,b,c,u,v,w);
+	assert(r==(3,6,5,[true],[false,true],[true,false,true]));
+	return r;
+}

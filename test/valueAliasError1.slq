@@ -1,0 +1,38 @@
+def sum[τs:*[]] ⇒ ⋃[i:!ℕ]. τs[i];
+def tag[τs:*[]][i:!ℕ](const x:τs[i]) ⇒ i;
+def len[n:!ℕ](const x:!ℕ^n) ⇒ n;
+def wrongIndex[τs:*[]](x:sum[τs],j:!ℕ)(const f:τs[j+1]→!ℕ):!ℕ{
+	if tag[τs](x)=j { return f(x); } /// error
+	assert(0);
+}
+def otherBranch[τs:*[]](x:sum[τs],j:!ℕ)(const f:τs[j]→!ℕ):!ℕ{
+	if tag[τs](x)≠j { return f(x); } /// error
+	assert(0);
+}
+def afterConditional(x:!ℕ[],j:!ℕ){
+	if len(x)=j { }
+	y:=x:!ℕ^j; /// error
+}
+def rec(n:!ℕ):!ℕ ⇒ if n=0 then 0 else rec(n sub 1)+1; // (recursive: not unfolded)
+def recursive(n:!ℕ){
+	x:=vector(rec(n),0:!ℕ);
+	y:=x:!ℕ^n; /// error
+	z:=x:!ℕ^rec(n);
+}
+def T[n:!ℕ] ⇒ !ℕ^g(n);
+def g(n:!ℕ):!ℕ ⇒ h(n); // (on a cycle with `h`: not unfolded)
+def h(n:!ℕ):!ℕ ⇒ g(n);
+def cycle(){
+	x:=vector(g(2),0:!ℕ):T[2];
+	y:=x:!ℕ^2; /// error
+}
+def captured(k:!ℕ){
+	def f(n:!ℕ) ⇒ n+k; // (its value mentions a variable that it captures)
+	x:=vector(f(1),0:!ℕ);
+	y:=x:!ℕ^(k+1); /// TODO
+}
+def statements(n:!ℕ){
+	def f(m:!ℕ):!ℕ{ k:=m+1; return k; } // (not a single `return`)
+	x:=vector(f(n),0:!ℕ);
+	y:=x:!ℕ^(n+1); /// TODO
+}

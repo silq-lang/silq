@@ -1,4 +1,4 @@
-def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+def twice(x:!ℕ)lifted:!ℕ{ y:=2*x; return y; } // (not a simple value alias, whose calls are evaluated)
 
 def different[n:!ℕ,m:!ℕ](x:!𝔹^(n+m)):!𝔹^(m+n+1){
 	return x; /// error
