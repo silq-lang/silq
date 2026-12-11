@@ -1,0 +1,9 @@
+// args: --run
+
+def foo(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in x, false); // run_error
+def main(){
+	q:=H(0);
+	m:=measure(q);
+	y:=foo(m);
+	forget(y=vector(m,false));
+}

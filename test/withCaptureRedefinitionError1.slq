@@ -1,0 +1,8 @@
+
+def repeatInClosure(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; repeat 2 { with { w:=x[i]; } do { a⊕=w; } } a⊕=x[i]; return a; })(); } /// error
+	}
+	return (x,k);
+}
