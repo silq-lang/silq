@@ -1,0 +1,49 @@
+// args: --run
+
+// reversals of functions whose types mention variables that the call consumes (`typeof(X(b))`), which the reversal at run time analyzes again
+def parameter(){
+	b:=0:𝔹;
+	b:=reverse(λ(x:typeof(X(b)))qfree⇒x)(X(b));
+	return measure(b);
+}
+def returnType(){
+	b:=0:𝔹;
+	b:=reverse(λ(x:𝔹)qfree:typeof(X(b))⇒x)(X(b));
+	return measure(b);
+}
+def body(){
+	b:=0:𝔹;
+	b:=reverse(λ(x:𝔹)qfree⇒x:typeof(X(b)))(X(b));
+	return measure(b);
+}
+def mfreeBody(){
+	b:=0:𝔹;
+	b:=reverse(λ(x:typeof(X(b)))mfree{ y:=H(x); return H(y); })(X(b));
+	return measure(b);
+}
+def inIf(c:!𝔹){
+	b:=0:𝔹;
+	if c { b:=reverse(λ(x:typeof(X(b)))qfree⇒x)(X(b)); }
+	return measure(b);
+}
+def inFor(){
+	b:=0:𝔹;
+	for i in 0..3{ b:=reverse(λ(x:typeof(X(b)))qfree⇒x)(X(b)); }
+	return measure(b);
+}
+def inRepeat(){
+	b:=0:𝔹;
+	repeat 2{ b:=reverse(λ(x:typeof(X(b)))qfree⇒x)(X(b)); }
+	return measure(b);
+}
+def inWhile(){
+	b:=0:𝔹;
+	k:=0;
+	while k<1{ b:=reverse(λ(x:typeof(X(b)))qfree⇒x)(X(b)); k+=1; }
+	return measure(b);
+}
+def main(){
+	r:=(parameter(),returnType(),body(),mfreeBody(),inIf(true),inIf(false),inFor(),inRepeat(),inWhile());
+	assert(r=(1,1,1,1,1,0,1,0,1));
+	return r;
+}

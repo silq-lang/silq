@@ -1,0 +1,31 @@
+// args: --run
+
+def subtract(k:!ℕ){ // (the length reads `k` before the call moves it)
+	v:=vector(k sub 2*(λ(){ return move(k); })(),0:𝔹);
+	return measure(v):!𝔹[];
+}
+def subtractBranch(k:!ℕ){
+	v:=vector(k sub 2*(λ(){ if false { return move(k); } return move(k); })(),0:𝔹);
+	return measure(v):!𝔹[];
+}
+def add(k:!ℕ){
+	v:=vector((k+1)+(λ(){ return move(k); })(),1:𝔹);
+	return measure(v):!𝔹[];
+}
+def inLoop(m:!ℕ){
+	r:=0:!ℕ;
+	for i in 0..m{
+		k:=i;
+		v:=vector(k+(λ(){ return move(k); })(),0:𝔹);
+		r+=v.length;
+		w:=measure(v);
+	}
+	return r;
+}
+def main(){
+	assert(subtract(0)=[]);
+	assert(subtractBranch(0)=[]);
+	assert(add(1)=[1,1,1]);
+	assert(inLoop(3)=6);
+	return (subtract(0),add(2),inLoop(3));
+}
