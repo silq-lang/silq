@@ -1,0 +1,29 @@
+// args: --run
+def measured(m:!ℕ){ // (the type of `x` after the loop is the value of `t`, which mentions `w` of the transformation: it stands for its value, `uint[n]`, also for `--remove-loops`, which computes `t` again after the loop)
+	k:=0;
+	do{ k+=1; n:=k+m; with { const w:=uint[n]; } do { t:=w; } x:=6:t; r:=measure(x) as !ℕ; }while k<3 {}
+	return (n,r);
+}
+def kept(m:!ℕ){
+	k:=0;
+	do{ k+=1; n:=k+m; with { const w:=uint[n]; } do { t:=w; } x:=5:t; }while k<3 { forget(x); }
+	return (n,measure(x) as !ℕ);
+}
+def closure(m:!ℕ){
+	k:=0;
+	do{ k+=1; n:=k+m; with { const w:=uint[n]; } do { t:=w; } x:=6:t; def g()qfree⇒dup(x); y:=g(); r:=measure(y) as !ℕ; }while k<3 { measure(x); }
+	return (n,r,measure(x) as !ℕ);
+}
+def component(m:!ℕ){ // (with a component replacement after the copy `y` of `xs`: the version of `xs` after the loop is not that of `y`)
+	xs:=vector(3,0:𝔹);
+	k:=0;
+	do{ k+=1; n:=k+m; with { const w:=uint[n]; } do { t:=w; } y:=dup(xs); xs[0]:=X(xs[0]); x:=5:t; }while k<3 { measure(y); measure(x); }
+	return (measure(xs),measure(y),measure(x) as !ℕ);
+}
+def main(){
+	assert(measured(3)==(6,6));
+	assert(kept(1)==(4,5));
+	assert(closure(3)==(6,6,6));
+	(p,q,r):=component(1);
+	assert(p[0]&&!p[1]&&!q[0]&&r==5);
+}

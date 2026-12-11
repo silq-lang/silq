@@ -1,0 +1,42 @@
+// args: --run
+def repeatBranch(m:!ℕ){ // (the analysis of a closure reads the known length `m` instead of `x.length`, so `x` is forgotten at the end of the branch: the lowering copies the analyzed closure, as for a nested function)
+	s:=0;
+	repeat 2 {
+		if true { x:=vector(m,1:!𝔹); } else { x:=vector(m,1:!𝔹); }
+		g:=λ(y:!ℕ). x.length+y;
+		s=g(s);
+	}
+	return s;
+}
+def forBranch(m:!ℕ){
+	s:=0;
+	for i in 0..3 {
+		if i%2==0 { x:=vector(m,1:!𝔹); } else { x:=vector(m+1,0:!𝔹); }
+		s+=(λ(y:!ℕ). x.length+y)(i);
+	}
+	return s;
+}
+def whileBranch(m:!ℕ){
+	s:=0;
+	while s<10 {
+		if s<5 { x:=vector(m,1:!𝔹); } else { x:=vector(m,0:!𝔹); }
+		h:=λ(y:!ℕ)qfree. x.length*y;
+		s+=h(2);
+	}
+	return s;
+}
+def doWhileBranch(m:!ℕ){
+	s:=0;
+	do{
+		if s==0 { x:=vector(m,1:!𝔹); } else { x:=vector(m,0:!𝔹); }
+		g:=λ(y:!ℕ). x.length+y;
+		s=g(s);
+	}while s<5;
+	return s;
+}
+def main(){
+	assert(repeatBranch(2)==4);
+	assert(forBranch(2)==2+(3+1)+(2+2));
+	assert(whileBranch(2)==12);
+	assert(doWhileBranch(2)==6);
+}

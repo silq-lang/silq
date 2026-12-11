@@ -1,0 +1,36 @@
+// errors in `with` transformations that mention top-level functions whose types are not final yet: the trial analysis of
+// the transformation left the functions erroneous, so the analysis that is kept did not report the errors
+def g1()⇒0;
+def g2()⇒0;
+def g3()⇒0;
+def update(){
+	x:=3:uint[4];
+	s:=0:uint[4];
+	with { y:=x; g1+=1:uint[4]; } do { s+=y; } /// error
+	return (x,s);
+}
+def inLoop(){
+	x:=3:uint[4];
+	s:=0:uint[4];
+	with { y:=x; for _ in 0..2 { g2+=1:uint[4]; } } do { s+=y; } /// error
+	return (x,s);
+}
+def called(){
+	x:=3:uint[4];
+	s:=0:uint[4];
+	z:=g3();
+	with { y:=x; g3+=1:uint[4]; } do { s+=y; } /// error
+	return (x,s,z);
+}
+def own(){
+	x:=3:uint[4];
+	s:=0:uint[4];
+	with { y:=x; own+=1:uint[4]; } do { s+=y; } /// error
+	return (x,s);
+}
+def read(){
+	x:=3:uint[4];
+	s:=0:uint[4];
+	with { y:=x; c:=g1()+1; } do { s+=y; }
+	return (x,s);
+}
