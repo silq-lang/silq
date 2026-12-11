@@ -1,0 +1,14 @@
+def count[n:!ℕ](const x:𝔹^n):!ℕ ⇒ n;
+def noFact(const q:𝔹[],j:!ℕ)⇒count[j](q); /// error
+def otherBranch(const q:𝔹[],j:!ℕ){
+	if q.length≠j { return count[j](q); } /// error
+	return 0;
+}
+def otherArray(const q:𝔹[],const p:𝔹[]){
+	n:=p.length;
+	return count[n](q); /// error
+}
+def inClosure(const q:𝔹[]){ // (a closure that captures `q` opens its uses with witnesses of its own)
+	f:=λ()⇒count[q.length](q); /// TODO
+	return f();
+}

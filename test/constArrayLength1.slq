@@ -1,0 +1,35 @@
+// args: --run
+
+def count[n:!ℕ](const x:𝔹^n):!ℕ ⇒ n;
+def inBranch(const q:𝔹[],j:!ℕ){ // (the uses of a `const` quantum array read the witness of its length, which is `q.length`)
+	if q.length=j { return count[j](q); }
+	return 0;
+}
+def direct(const q:𝔹[])⇒count[q.length](q);
+def defined(const q:𝔹[]){
+	n:=q.length;
+	return count[n](q);
+}
+def inFor(const q:𝔹[],j:!ℕ){ // (also in the function of the loop of `--remove-loops`, whose parameter for `q` has a witness of its own)
+	r:=0:!ℕ;
+	for i in 0..2 { if q.length=j { r+=count[j](q); } }
+	return r;
+}
+def directFor(const q:𝔹[]){
+	r:=0:!ℕ;
+	for i in 0..2 { r+=count[q.length](q); }
+	return r;
+}
+def inWhile(const q:𝔹[],j:!ℕ){
+	r:=0:!ℕ;
+	k:=0:!ℕ;
+	while k<2 { if q.length=j { r+=count[j](q); } k+=1; }
+	return r;
+}
+def main(){
+	q:=vector(3,0:𝔹);
+	r:=(inBranch(q,3),inBranch(q,2),direct(q),defined(q),inFor(q,3),inFor(q,2),directFor(q),inWhile(q,3));
+	forget(q=vector(3,0:𝔹));
+	assert(r==(3,0,3,3,6,0,6,6));
+	return r;
+}
