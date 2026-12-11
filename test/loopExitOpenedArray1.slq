@@ -1,0 +1,47 @@
+// args: --run
+def foo(n:!ℕ):𝔹^n{ // (after the loop, the length of `xs` is a witness, which its condition equates to `n`)
+	xs := [];
+	while xs.length≠n{
+		xs~=[H(0)];
+	}
+	return xs;
+}
+def doWhile(n:!ℕ):!𝔹^n{
+	xs := [];
+	do{ xs~=[1:!𝔹]; }while xs.length≠n;
+	return xs;
+}
+def plusOne(n:!ℕ):!𝔹^(n+1){
+	xs := [1:!𝔹];
+	while xs.length≠n+1 { xs~=[0:!𝔹]; }
+	return xs;
+}
+def two(n:!ℕ):!𝔹^n×!𝔹^n{ // (only the one that the condition mentions)
+	xs := vector(0,0:!𝔹);
+	ys := vector(0,1:!𝔹);
+	while xs.length≠n { xs~=[1:!𝔹]; ys~=[0:!𝔹]; }
+	return (xs,ys coerce !𝔹^n);
+}
+def nested(n:!ℕ){
+	ys := vector(0,0:!𝔹);
+	for j in 0..3 {
+		xs := [];
+		while xs.length≠n { xs~=[1:!𝔹]; }
+		zs:!𝔹^n := xs;
+		ys := ys~zs;
+	}
+	return ys;
+}
+def constArray(const xs:!𝔹[], n:!ℕ){ // (not opened)
+	k := 0;
+	while xs.length≠n+k { k+=1; }
+	return k;
+}
+def main(){
+	assert(measure(foo(4)).length=4);
+	assert(doWhile(3)=(1,1,1));
+	assert(plusOne(2)=(1,0,0));
+	assert(two(2)=((1,1),(0,0)));
+	assert(nested(2).length=6);
+	assert(constArray([1:!𝔹,0:!𝔹],1)=1);
+}

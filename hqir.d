@@ -1717,6 +1717,8 @@ final class IteReturn: IteResult {
 final class ItePass: IteResult {
 	IdMapSX!(Expression, Value)* condMemo; // TODO: generalize?
 	IdMapSX!(Expression, bool) condShared;
+	Expression[2][] keptPairs; // (the reads of the condition that the code after the branches uncomputes from the new versions of their variables, with those reads, see `ScopeWriter.forgetCond`)
+	IdMapSX!(Expression, Value)* keptReads; // (their values)
 	size_t[] interleave; // (as for `ItePartialReturn`, with the code after the conditional as part of both branches)
 
 	this(CondAny cond) scope @safe nothrow {
@@ -2789,6 +2791,7 @@ class ScopeWriter {
 		this.condShared = parent.condShared;
 		this.recordCond = parent.recordCond;
 		this.consultCond = parent.consultCond;
+		this.keptReads = parent.keptReads;
 	}
 
 	ScopeWriter withBlock(ast_scope.NestedScope nscope) {
@@ -2937,6 +2940,14 @@ class ScopeWriter {
 	void valForget(Value v) {
 		if(!v.hasQuantum) return;
 		qcg.forget(v.qreg);
+	}
+
+	void forgetVar(ast_decl.Declaration decl, Value v) { // (an implicit forget: the empty register of a variable whose type the facts make classical is deallocated, see `ast.semantic_.classicalUnderFacts`, e.g., `x:𝔹^n` in the branch of `if n=0`)
+		if(v.hasQuantum && nscope && decl && ast_sem.classicalUnderFacts(typeForDecl(decl), nscope)) {
+			qcg.deallocUnit(v.qreg);
+			return;
+		}
+		valForget(v);
 	}
 
 	void valForget(Value[] vs) {
@@ -3689,7 +3700,7 @@ class ScopeWriter {
 			forgetUncomputedAtSplit();
 			foreach(decl; e.blscope_.forgottenVarsOnEntry) {
 				if(dropLent(decl, nscope.diverges)) continue;
-				valForget(getVar(decl, false));
+				forgetVar(decl, getVar(decl, false));
 			}
 		}
 
@@ -3721,7 +3732,7 @@ class ScopeWriter {
 			foreach(decl; e.blscope_.forgottenVars) {
 				if(ast_ty.readByMerge(decl)) continue; // (see `genCompoundStmt`)
 				if(dropLent(decl, false)) continue;
-				valForget(getVar(decl, false));
+				forgetVar(decl, getVar(decl, false));
 			}
 		}
 		return r;
@@ -3766,6 +3777,7 @@ class ScopeWriter {
 			assert(!r.hasQuantum || typeHasQuantum(e.type), format("got a quantum component in value of type %s: %s <%s>", e.type, e, r));
 		}
 		if(recordCond && (e in condShared)) (*condMemo)[e] = r;
+		if(keptReads && r.hasQuantum) if(auto p = keptReads.getPtr(e)) *p = r; // (see `keepCondReads`)
 		return r;
 	}
 
@@ -4738,7 +4750,7 @@ class ScopeWriter {
 	void genForget(Expression e) {
 		if(auto id = cast(ast_exp.Identifier) e) {
 			auto v = genExpr(id);
-			valForget(v);
+			forgetVar(id.meaning, v);
 			return;
 		}
 		if(auto tup = cast(ast_exp.TupleExp) e) {
@@ -5826,7 +5838,7 @@ class ScopeWriter {
 		forgetUncomputedAtSplit();
 		foreach(decl; nscope.forgottenVarsOnEntry) {
 			if(dropLent(decl, nscope.diverges)) continue;
-			valForget(getVar(decl, false));
+			forgetVar(decl, getVar(decl, false));
 		}
 		auto r = genStmts(e.s);
 		scope loc = PushLocation(ctx, e.loc);
@@ -5859,7 +5871,7 @@ class ScopeWriter {
 			Value v = w.getVar(decl, false);
 			if(!v.hasQuantum) continue;
 			if(!r.mayPass) qcg.deallocError(v.qreg);
-			else w.valForget(v);
+			else w.forgetVar(decl, v);
 		}
 		if(w !is this) vars = w.vars;
 		return r;
@@ -6281,6 +6293,63 @@ class ScopeWriter {
 		return result;
 	}
 
+	static Expression[2][] condForgetReads(Expression cond, Expression condForget) { // (the reads of components of variables by `cond`, a quantum condition, whose versions in `condForget`, its derivation after the branches, are other ones, as the branches change other components, paired with those reads in `condForget`, by their locations; `null` if the condition reads such a variable otherwise or has local scopes, or such a read is not `const` or is not read as a whole)
+		if(ast_sem.hasLocalScope(cond)) return null;
+		static size_t[2] key(Expression x) { return [cast(size_t) x.loc.rep.ptr, x.loc.rep.length]; }
+		ast_exp.Identifier[size_t[2]] laterIds;
+		ast_exp.IndexExp[size_t[2]] laterReads;
+		foreach(x; condForget.subexpressions) {
+			if(auto id = cast(ast_exp.Identifier) x) laterIds[key(id)] = id;
+			else if(auto ie = cast(ast_exp.IndexExp) x) laterReads[key(ie)] = ie;
+		}
+		bool changed(ast_exp.Identifier id) {
+			if(!id.meaning || !cast(ast_decl.VarDecl) id.meaning) return false;
+			auto lid = key(id) in laterIds;
+			return lid && (*lid).meaning !is id.meaning;
+		}
+		Expression[2][] r;
+		IdMapSX!(Expression, bool) bases, parted;
+		foreach(x; cond.subexpressions) { // (the reads of which the condition reads parts, e.g., `x[0]` for `x[0][1]`: the branches may change their other parts, e.g., `x[0][0]`)
+			if(auto ie = cast(ast_exp.IndexExp) x) parted[ie.e] = true;
+			else if(auto se = cast(ast_exp.SliceExp) x) parted[se.e] = true;
+		}
+		foreach(x; cond.subexpressions) if(auto ie = cast(ast_exp.IndexExp) x) {
+			auto id = cast(ast_exp.Identifier) ie.e;
+			if(!id || !changed(id)) continue;
+			auto lie = key(ie) in laterReads;
+			if(!lie || !ie.constLookup || !typeHasQuantum(ie.type) || ie in parted) return null;
+			r ~= [cast(Expression) ie, cast(Expression) *lie];
+			bases[id] = true;
+		}
+		foreach(x; cond.subexpressions) if(auto id = cast(ast_exp.Identifier) x) if(id !in bases && changed(id)) return null; // (also read otherwise)
+		return r;
+	}
+
+	bool keepCondReads(CondAny cond, size_t condStart, size_t condEnd, Expression[2][] keptPairs, IdMapSX!(Expression, Value)* keptReads) { // (the reads of `keptPairs` of the quantum condition of a conditional whose branches pass, whose code is from `condStart` to `condEnd`, are kept until after the branches if only their forgets there consume them, which are removed, see `forgetCond`: not if the code of the condition splits values, e.g., for `a&&x[0]`, whose merge consumes the read, nor if the code has been indexed for the interleaving of the branches of a conditional, whose indices the removal would invalidate, see `interleaveBranches`)
+		auto cw = ccg.code;
+		if(!cond.isQuantum || cw.numIndexed > condStart || cw.pendingSplits.any!(p => p[1] > condStart)) return false;
+		Unit[QReg] regs;
+		foreach(kp; keptPairs) {
+			auto v = (*keptReads)[kp[0]];
+			if(!v || !v.hasQuantum || v.qreg is cond.qreg) return false;
+			regs[v.qreg] = unit;
+		}
+		auto code = cw.code[];
+		size_t[] forgets;
+		foreach(k; condStart .. code.length) {
+			auto st = &code[k];
+			if(k < condEnd && [opCSplit, opQSplit, opCMerge, opQMerge].canFind(st.op)) return false;
+			if(!st.qiArgs.any!(r => r && r in regs)) continue;
+			if(k >= condEnd || st.op != opForget || st.qiArgs.length != 1) return false;
+			forgets ~= k;
+		}
+		if(forgets.length != regs.length) return false;
+		auto rest = code[condStart .. $].dup;
+		cw.code.shrinkTo(condStart);
+		foreach(k, st; rest) if(!forgets.canFind(condStart + k)) cw.code.put(st);
+		return true;
+	}
+
 	IteResult genIte(ast_exp.IteExp e) {
 		// if the condition temporary will be forgotten by explicit re-derivation
 		// (`condForget`), record the values of nondeterministic classical
@@ -6299,6 +6368,10 @@ class ScopeWriter {
 		condMemo = null;
 		condShared = typeof(condShared).init;
 		consultCond = false;
+		auto savedKeptReads = keptReads;
+		scope(exit) keptReads = savedKeptReads;
+		keptReads = null;
+		Expression[2][] keptPairs;
 		if(e.condForget) {
 			Expression[] nondeterministic;
 			ast_sem.collectNondeterministicSubexpressions(e.cond, nondeterministic);
@@ -6306,6 +6379,12 @@ class ScopeWriter {
 				foreach(nd; nondeterministic) condShared[nd] = true;
 				condMemo = new IdMapSX!(Expression, Value); // (shared by the writers of the condition, e.g., of the branches of an `if` expression within it)
 				recordCond = true;
+			} else if(e.cond.type && typeHasQuantum(e.cond.type)) {
+				keptPairs = condForgetReads(e.cond, e.condForget);
+				if(keptPairs.length) {
+					keptReads = new IdMapSX!(Expression, Value);
+					foreach(kp; keptPairs) (*keptReads)[kp[0]] = null;
+				}
 			}
 		}
 		if(ast_ty.isEmpty(e.cond.type)) {
@@ -6315,6 +6394,7 @@ class ScopeWriter {
 			auto c = genExpr(e.cond);
 			return new IteAbort(CondAny(c.creg), c.creg);
 		}
+		auto condStart = ccg.code.code[].length;
 		auto cond = genCond(e.cond);
 		recordCond = false;
 		if(pendingAbort) return new IteAbort(cond, pendingAbort); // (the condition aborts)
@@ -6474,6 +6554,10 @@ class ScopeWriter {
 		auto rv = new ItePass(cond);
 		rv.condMemo = condMemo;
 		rv.condShared = condShared;
+		if(keptReads && keepCondReads(cond, condStart, i0, keptPairs, keptReads)) {
+			rv.keptPairs = keptPairs;
+			rv.keptReads = keptReads;
+		}
 		if(continuesBoth) rv.interleave = [i0, i1, i2, i3];
 		return rv;
 	}
@@ -6589,13 +6673,26 @@ class ScopeWriter {
 		if(ast_ty.isEmpty(e.e.type) && v.hasClassical) return Result.aborts(v.creg);
 		auto r = genSubtype(v, e.e.type, nscope.getFunction().ret, ast_ty.statedType(e.e));
 		foreach(decl; e.forgottenVars) {
-			valForget(getVar(decl, false));
+			forgetVar(decl, getVar(decl, false));
 		}
 		checkEmpty(false);
 		return Result.returns(RetValue(r));
 	}
 
 	void forgetCond(ast_exp.IteExp e, IteResult ite) {
+		if(auto pass = cast(ItePass) ite) if(e.condForget && ite.cond.isQuantum && pass.keptPairs.length) {
+			// the reads of components of the variables that the branches change that the condition is computed from are
+			// kept: the backend uncomputes the condition from them, and they are uncomputed from the new versions, as
+			// deriving the condition again would double the cost of its uncomputation, which compounds through recursion
+			ite.forgetCond(this);
+			foreach(kp; pass.keptPairs) {
+				auto kept = (*pass.keptReads)[kp[0]];
+				auto vf = genExpr(kp[1]);
+				valUndup(kept, vf);
+				valForget(vf);
+			}
+			return;
+		}
 		if(e.condForget && cast(ItePass) ite && ite.cond.isQuantum) {
 			// the condition temporary was derived from a stale version of a
 			// borrowed aggregate; forget it explicitly against the new version
@@ -9101,6 +9198,7 @@ private:
 	IdMapSX!(Expression, Value)* condMemo;
 	IdMapSX!(Expression, bool) condShared;
 	bool recordCond = false, consultCond = false;
+	IdMapSX!(Expression, Value)* keptReads; // (the reads of the quantum condition being generated that the code after its branches uncomputes, see `forgetCond`)
 }
 
 struct IrStatement {

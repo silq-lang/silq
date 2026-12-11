@@ -1,0 +1,22 @@
+// args: --run
+def H_n[n:!ℕ](xs:𝔹^n){ // (where `n=0`, `xs` has the unit type `𝔹^0`: it is forgotten without an uncomputation)
+	if n=0{ return (); }
+	[x]~xs:=xs;
+	return [H(x)]~H_n(xs);
+}
+def merged[n:!ℕ](xs:𝔹^n):!ℕ{ // (forgotten at the end of the branch, as the other branch consumes it)
+	if n=0 { r:=0; } else { r:=measure(xs).length; }
+	return r;
+}
+def explicit[n:!ℕ](xs:𝔹^n){
+	if n=0 { forget(xs); return 0; }
+	return measure(xs).length;
+}
+def asserted[n:!ℕ](xs:𝔹^n){ assert(n=0); }
+def main(){
+	x:=measure(H_n(vector(3,0:𝔹)));
+	assert(x.length=3);
+	assert(merged(vector(0,0:𝔹))=0 && merged(vector(2,0:𝔹))=2);
+	assert(explicit(vector(0,0:𝔹))=0 && explicit(vector(2,0:𝔹))=2);
+	asserted(vector(0,0:𝔹));
+}

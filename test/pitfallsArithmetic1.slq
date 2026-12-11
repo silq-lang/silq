@@ -3,7 +3,7 @@ def example(){
 	v:=(1,2,3,4,5) coerce !ℕ^(n/2); /// error
 	x:=0:uint[n];
 	for i in 0..10{
-		x+=2^(10-i); /// error
+		x+=2^(10-i);
 	}
 }
 

@@ -1,0 +1,37 @@
+// args: --run
+// (the condition reads a component of `x`, whose other component the branch changes: the code generator keeps the read
+// until after the branch, so that the condition is uncomputed from it once, and uncomputes the read from the new
+// version of `x`, rather than deriving the condition again, which would double the cost of its uncomputation at each
+// level of the recursion)
+def c(k:!ℕ, const b:𝔹) qfree: 𝔹 {
+	if k=0 { return dup(b); }
+	x := (dup(b), 0:𝔹);
+	if c(k sub 1, x[0]) { x[1] := X(x[1]); }
+	(u, v) := x;
+	forget(u=dup(b));
+	return v;
+}
+def two(const a:𝔹, const b:𝔹) qfree: 𝔹 { // (two reads of components of `x`, and one of `a`, which the branch does not change)
+	x := (dup(a), 0:𝔹, dup(b));
+	if x[0]&&x[2]&&a { x[1] := X(x[1]); }
+	(u, v, w) := x;
+	forget(u=dup(a));
+	forget(w=dup(b));
+	return v;
+}
+def nested(const b:𝔹) qfree: 𝔹 { // (the condition reads a part of `x[0]`, whose other part the branch changes: the read of `x[0]` cannot be uncomputed from the new version, so the derivation is kept)
+	x := ((dup(b), 0:𝔹), 0:𝔹);
+	if x[0][0] { x[0][1] := X(x[0][1]); }
+	((u, v), w) := x;
+	forget(u=dup(b));
+	forget(w=0:𝔹);
+	return v;
+}
+def main(){
+	assert(measure(c(3,1:𝔹))=1 && measure(c(4,0:𝔹))=0);
+	assert(measure(nested(1:𝔹))=1 && measure(nested(0:𝔹))=0);
+	b := H(0:𝔹);
+	r := c(3,b);
+	assert(measure(b)=measure(r));
+	assert(measure(two(1:𝔹,1:𝔹))=1 && measure(two(1:𝔹,0:𝔹))=0);
+}

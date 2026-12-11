@@ -1,0 +1,10 @@
+// the facts that refine types: only where they hold
+def noFact(n:!ℕ):!ℕ⇒n-1; /// error
+def otherBranch(n:!ℕ):!ℕ{ if n=0 { return n-1; } return 0; } /// error
+def nonzero[n:!ℕ](xs:𝔹^n){ if n≠0 { return (); } return xs; } /// error
+def noLength(n:!ℕ):𝔹^n{
+	xs := [];
+	c := true;
+	while xs.length≠n && c { xs~=[H(0)]; } // (no fact after the loop)
+	return xs; /// error
+}

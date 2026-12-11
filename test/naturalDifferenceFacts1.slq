@@ -1,0 +1,18 @@
+// args: --run
+def plus(n:!ℕ)⇒if n=0 then () else [H(0)]~plus(n-1); // (`n-1` is a natural number where `n≠0`)
+def afterReturn(n:!ℕ):!ℕ{ if n<1 { return 0; } return n-1; }
+def ordered(n:!ℕ,m:!ℕ):!ℕ{ if m≤n { return n-m; } return 0; }
+def inFor(n:!ℕ):!ℕ{ s:=0; for i in 0..n { s+=n-i; } return s; }
+def countDown(n:!ℕ):!ℕ{ while n≠0 { n-=1; } return n; }
+def asserted(n:!ℕ){ assert(n≠0); return vector(n-1,1:!𝔹); }
+def shifted(n:!ℕ):!ℕ⇒(n+1)-1; // (by the laws of arithmetic)
+def main(){
+	x:=measure(plus(3));
+	assert(x.length=3);
+	assert(afterReturn(3)=2 && afterReturn(0)=0);
+	assert(ordered(5,2)=3 && ordered(2,5)=0);
+	assert(inFor(3)=6);
+	assert(countDown(4)=0);
+	assert(asserted(3)=(1,1));
+	assert(shifted(7)=7);
+}
