@@ -1,0 +1,23 @@
+// args: --run
+
+// (global constants whose initializers call simple value aliases: the uses of the constants stand for the values)
+def f(x:!ℕ)⇒x+1;
+def twice(x:!ℕ):!ℕ⇒2·x;
+def pair(x:!ℕ)⇒(x,x+1);
+def triple()qfree⇒(1,2,(3,4));
+def lengths[n:!ℕ](const v:!𝔹^n)⇒n;
+y:=f(1);
+z:=twice(y)+f(y);
+p:=pair(z);
+l:=triple().length;
+q:=triple()[2][1];
+k:=lengths([0:!𝔹,1:!𝔹]);
+c:=later(2);
+def later(x:!ℕ)⇒x+1;
+def add(a:!ℕ,b:!ℕ)⇒a+b;
+fs:=(0,1,add(fs[0],fs[1]),add(fs[1],fs[2]),add(fs[2],fs[3])); // (a table whose components are constants)
+def main(){
+	r:=(y,z,p,l,q,k,c,fs[4],vector(z,0:𝔹):𝔹^7);
+	assert(r[0..8]=(2,7,(7,8),3,4,2,3,3));
+	return measure(r);
+}

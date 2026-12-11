@@ -1,3 +1,8 @@
+// args: --run
 
 def f(x:!ℕ)=>x+1;
-y:=f(1); /// TODO
+y:=f(1);
+
+def main(){
+	assert(y==2);
+}
