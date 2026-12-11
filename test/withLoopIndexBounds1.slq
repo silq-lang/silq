@@ -1,0 +1,122 @@
+// args: --run
+
+// loops within the bodies of `with` statements that replace components of the aggregates that they access at indices
+// that change with the variables of `for` loops: the bounds of the values of the indices in all iterations, which the facts
+// of the ranges of the loops imply, set the accessed components apart from the replaced ones, and with `--remove-loops`,
+// the loops borrow the slices within those bounds, also of overlapping accesses, e.g., `x[1..10]` for `x[i]` and `x[i+1]`,
+// also for replacements, e.g., `x[i+1]:=X(x[i+1])`
+def offset(x:𝔹^10)qfree{
+	k:=vector(8,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..9 { k[i-1]⊕=x[i+1]; }
+	}
+	return (x,k);
+}
+def overlapping(x:𝔹^10)qfree{
+	k:=vector(8,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..9 { k[i-1]⊕=x[i]; k[i-1]⊕=x[i+1]; }
+	}
+	return (x,k);
+}
+def below(x:𝔹^10)qfree{
+	k:=vector(8,0:𝔹);
+	with t:=X(x[9]){
+		for i in 1..9 { k[i-1]⊕=x[i-1]; }
+	}
+	return (x,k);
+}
+def decreasing(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[0]){
+		for i in 0..9 { k[i]⊕=x[9-i]; }
+	}
+	return (x,k);
+}
+def triangular(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..10 { for j in i..10 { k[i-1]⊕=x[j]; } }
+	}
+	return (x,k);
+}
+def triangularUpper(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..10 { for j in 1..i+1 { k[i-1]⊕=x[j]; } }
+	}
+	return (x,k);
+}
+def triangularDown(x:𝔹^10)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[9]){
+		for i in 1..5 { for j in 0..9-i { k[i-1]⊕=x[j]; } }
+	}
+	return (x,k);
+}
+def scaled(x:𝔹^10)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 0..4 { k[i]⊕=x[2*i+1]; }
+	}
+	return (x,k);
+}
+def threeLevels(x:𝔹^6)qfree{
+	k:=0:𝔹;
+	with t:=X(x[0]){
+		for a in 1..6 { for b in a..6 { for c in b..6 { k⊕=x[c]; } } }
+	}
+	return (x,k);
+}
+def parametric[n:!ℕ](x:𝔹^(n+1))qfree{
+	k:=vector(n,0:𝔹);
+	with t:=X(x[n]){
+		for i in 0..n { for j in i+1..n { k[i]⊕=x[j]; } }
+	}
+	return (x,k);
+}
+def inClosure(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..10 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; for j in i..10 { a⊕=x[j]; } return a; })(); }
+	}
+	return (x,k);
+}
+def inComprehension(x:𝔹^10)qfree{
+	k:=vector(8,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..9 { k[i-1]⊕=[dup(x[i+j]) for j in 0..2][1]; }
+	}
+	return (x,k);
+}
+def replacement(x:𝔹^4)qfree{
+	with { t:=x[3]; } do { for i in 0..2 { x[i+1]:=X(x[i+1]); } }
+	return x;
+}
+def replacementTwo(x:𝔹^6)qfree{
+	with t:=X(x[0]){ for i in 1..4 { x[i+1]:=X(x[i+1]); x[i]⊕=x[i+2]; } }
+	return x;
+}
+def main(){
+	x:=vector(10,0:𝔹);
+	for i in [1,2,4,7,9] { x[i]:=X(x[i]); }
+	(x,k1):=offset(x);
+	(x,k2):=overlapping(x);
+	(x,k3):=below(x);
+	(x,k4):=decreasing(x);
+	(x,k5):=triangular(x);
+	(x,k6):=triangularUpper(x);
+	(y,k7):=threeLevels(vector(6,1:𝔹));
+	(x,k8):=parametric[9](x);
+	(x,k9):=inClosure(x);
+	(x,k10):=inComprehension(x);
+	(x,k11):=triangularDown(x);
+	(x,k12):=scaled(x);
+	r:=(measure(x),measure(k1),measure(k2),measure(k3),measure(k4),measure(k5),measure(k6),measure(y),measure(k7),measure(k8),measure(k9),measure(k10));
+	assert(r[0]==(0,1,1,0,1,0,0,1,0,1) && r[1]==(1,0,1,0,0,1,0,1) && r[2]==(0,1,1,1,0,1,1,1) && r[3]==(0,1,1,0,1,0,0,1));
+	assert(r[4]==(1,0,1,0,0,1,0,1,1) && r[5]==(1,0,1,1,0,0,0,1,1) && r[6]==(1,0,0,1,1,1,0,0,1) && r[7]==(1,1,1,1,1,1) && r[8]);
+	assert(r[9]==(0,1,0,0,1,1,1,0,0) && r[10]==r[5] && r[11]==r[1]);
+	z:=(measure(replacement(vector(4,0:𝔹))),measure(replacement(vector(4,1:𝔹))),measure(replacementTwo((0:𝔹,1:𝔹,0:𝔹,1:𝔹,1:𝔹,0:𝔹):𝔹^6)),measure(k11),measure(k12));
+	assert(z[0]==(0,1,1,0) && z[1]==(1,0,0,1) && z[2]==(0,0,0,0,0,0) && z[3]==(0,1,1,1) && z[4]==(1,0,0,1));
+	return (r,z);
+}

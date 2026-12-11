@@ -12,7 +12,3 @@ def parameterBound(x:𝔹^8,const k:!ℕ)qfree{
 	with { t:=x[0]; } do { for i in k+1..8 { x[i]:=X(x[i]); } } /// TODO
 	return x;
 }
-def offset(x:𝔹^4)qfree{
-	with { t:=x[3]; } do { for i in 0..2 { x[i+1]:=X(x[i+1]); } } /// TODO
-	return x;
-}

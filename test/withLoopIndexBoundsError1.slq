@@ -1,0 +1,46 @@
+// loops within the bodies of `with` statements whose accesses at indices that change with the variables of `for` loops may
+// access the replaced components: the facts of the ranges of the loops do not set them apart; and a bound of an inner loop
+// that changes within the outer loop otherwise, which the lowering of the outer loop does not bound yet
+def offsetOverlaps(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[5]){
+		for i in 0..9 { k[i]⊕=x[i+1]; } /// error
+	}
+	return (x,k);
+}
+def triangularOverlaps(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[1]){
+		for i in 1..10 { for j in i..10 { k[i-1]⊕=x[j]; } } /// error
+	}
+	return (x,k);
+}
+def triangularUpperOverlaps(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[9]){
+		for i in 1..10 { for j in 0..i+1 { k[i-1]⊕=x[j]; } } /// error
+	}
+	return (x,k);
+}
+def belowOverlaps(x:𝔹^10)qfree{
+	k:=vector(8,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..9 { k[i-1]⊕=x[i-1]; } /// error
+	}
+	return (x,k);
+}
+def closureOverlaps(x:𝔹^10)qfree{
+	k:=vector(9,0:𝔹);
+	with t:=X(x[3]){
+		for i in 1..10 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; for j in i..10 { a⊕=x[j]; } return a; })(); } /// error
+	}
+	return (x,k);
+}
+def changingBound(x:𝔹^10)qfree{
+	k:=vector(5,0:𝔹);
+	n:=5:!ℕ;
+	with t:=X(x[0]){
+		for i in 0..5 { for j in i+1..n { k[i]⊕=x[j]; } n+=1; } /// TODO
+	}
+	return (x,k);
+}

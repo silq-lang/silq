@@ -7163,7 +7163,14 @@ class ScopeWriter {
 		return Result.passes();
 	}
 
+	Result genEmptyAssignment(Expression rhs) { // (an assignment whose right-hand side does not complete, e.g., an index out of bounds, does not complete either, as a definition, see `implStmt(DefineExp)`: the code after it does not merge the variables of its path, e.g., of the branch of the conditional that a `for` loop whose body does not complete an iteration is lowered to, see `ast.looplowering.lowerLoopImpl`)
+		auto v = genExpr(rhs);
+		valDeallocError(v);
+		return Result.aborts(v.creg);
+	}
+
 	Result implStmt(ast_exp.AssignExp e) {
+		if(ast_ty.isEmpty(e.e2.type)) return genEmptyAssignment(e.e2);
 		MapSX!(void*,ast_decl.Declaration) declMap;
 
 		foreach(repl; e.replacements) {
@@ -7217,6 +7224,7 @@ class ScopeWriter {
 	}
 
 	Result implStmt(TokenType op)(BinaryExp!op e) if(op != Tok!opAssign && op != Tok!opConcatAssign && is(BinaryExp!op: ast_exp.AAssignExp)) {
+		if(ast_ty.isEmpty(e.e2.type)) return genEmptyAssignment(e.e2); // (as the lowering, a call of the operator, does not show it)
 		auto lowered = ast_low.getLowering!op(e, nscope);
 		assert(lowered, format("Failed to lower expression: %s", e));
 		return genStmt(lowered);

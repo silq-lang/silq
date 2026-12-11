@@ -1,0 +1,32 @@
+// args: --run
+
+// assignments whose right-hand sides do not complete, e.g., an index out of bounds, also within loops whose bodies then do
+// not complete an iteration, which are lowered to conditionals: the code generator aborts at them, as at definitions, so
+// that the conditionals do not merge the variables of those paths
+def xorAssign(c:!𝔹){
+	k:=vector(2,0:𝔹);
+	if c { for i in 0..2 { k[i]⊕=(0:𝔹,)[1]; } }
+	return k;
+}
+def called(c:!𝔹){
+	k:=vector(2,1:𝔹);
+	def g()qfree{ a:=0:𝔹; return (a,)[1]; }
+	if c { for i in 0..2 { k[i]⊕=g(); } }
+	return k;
+}
+def closure(c:!𝔹){
+	k:=vector(2,0:𝔹);
+	if c { for i in 0..2 { k[i]⊕=(λ()qfree{ a:=0:𝔹; return (a,)[1]; })(); } }
+	return k;
+}
+def classicalUpdate(c:!𝔹){
+	k:=1:!ℕ;
+	if c { for i in 0..2 { k+=(i,)[1]; } }
+	if c { k=(k,)[1]; }
+	return k;
+}
+def main(){
+	r:=(measure(xorAssign(false)),measure(called(false)),measure(closure(false)),classicalUpdate(false));
+	assert(r[0]==(0,0) && r[1]==(1,1) && r[2]==(0,0) && r[3]==1);
+	return r;
+}
