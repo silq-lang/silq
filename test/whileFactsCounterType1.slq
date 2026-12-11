@@ -1,0 +1,42 @@
+// args: --run
+
+def sum[τs:*[]] ⇒ ⋃[i:!ℕ]. τs[i];
+def inj[τs:*[]][j:!ℕ](x:τs[j]): ⋃[i:!ℕ]. τs[i] ⇒ x;
+def tag[τs:*[]][i:!ℕ](const x:τs[i]) ⇒ i;
+def matchWhile[τs:*[]][σ:*](x:sum[τs])(const fs:∏[τ→σ for τ in τs]){
+	i:=0; // (`!𝔹` in the first iteration of the analysis of the body)
+	while i<τs.length{
+		if tag[τs](x)=i{ return fs[i](x); }
+		i+=1;
+	}
+	assert(0);
+}
+def matching(x:!ℕ[],n:!ℕ){
+	i:=0;
+	c:=0:!ℕ;
+	while i<n{
+		if x.length=i{ y:=x:!ℕ^i; c+=y.length; }
+		i+=1;
+	}
+	return c;
+}
+def matchingDoWhile(x:!ℕ[],n:!ℕ){
+	i:=0;
+	c:=0:!ℕ;
+	do{
+		if x.length=i{ y:=x:!ℕ^i; c+=y.length+1; }
+		i+=1;
+	}while i<n;
+	return c;
+}
+def transitive[n:!ℕ,m:!ℕ](x:!ℤ,v:!𝔹^n):!𝔹^m{
+	if x=n&&x=m{ return v; } // (`n=m` through `x:!ℤ`)
+	return vector(m,false);
+}
+def main(){
+	a:=matchWhile[[!ℕ,!𝔹]][!ℕ](inj[[!ℕ,!𝔹]][1](true))((λ(a:!ℕ)⇒a+1,λ(b:!𝔹)⇒if b then 10 else 20));
+	b:=matchWhile[[𝔹,!ℕ]][!𝔹](inj[[𝔹,!ℕ]][0](X(0:𝔹)))((λ(q:𝔹)⇒measure(q),λ(n:!ℕ)⇒n>2));
+	r:=(a,b,matching([1,2,3],5),matching([1,2,3],2),matchingDoWhile([],1),matchingDoWhile([1,2],3),transitive[2,2](2,(true,false)),transitive[2,2](1,(true,true)));
+	assert(r==(10,true,3,0,1,3,(true,false),(false,false)));
+	return r;
+}

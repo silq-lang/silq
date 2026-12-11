@@ -1,0 +1,27 @@
+// args: --run
+
+def countDown(x:!ℕ[],n:!ℕ):!ℕ{
+	s:=0:!ℕ;
+	for i in (n..-1..0] { if x.length=i { y:=x:!ℕ^i; s+=y.length; } }
+	return s;
+}
+def countDownStep(x:!ℕ[],n:!ℕ):!ℕ{
+	s:=0:!ℕ;
+	for i in (n..-2..0] { if i=x.length { y:=x:!ℕ^i; s+=y.length+1; } }
+	return s;
+}
+def nested(x:!ℕ[],n:!ℕ):!ℕ{
+	s:=0:!ℕ;
+	for i in (n..-1..0] { for j in (i..-1..0] { if x.length=j { y:=x:!ℕ^j; s+=y.length; } } }
+	return s;
+}
+def assertion(x:!ℕ[],n:!ℕ):!ℕ{
+	s:=0:!ℕ;
+	for i in (n..-1..0] { if i=1 { assert(x.length=i); y:=x:!ℕ^i; s+=y[0]; } }
+	return s;
+}
+def main(){
+	r:=(countDown([1,2],3),countDownStep([1,2],5),nested([1],3),assertion([7],3));
+	assert(r==(2,3,1,7));
+	return r;
+}

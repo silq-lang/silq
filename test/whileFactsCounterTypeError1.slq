@@ -1,0 +1,16 @@
+def notEqual[n:!ℕ,m:!ℕ](x:!ℤ,v:!𝔹^n):!𝔹^m{
+	if x=n&&x≠m{ return v; } /// error
+	return vector(m,false);
+}
+def oneSide[n:!ℕ,m:!ℕ](x:!ℤ,v:!𝔹^n):!𝔹^m{
+	if x=n{ return v; } /// error
+	return vector(m,false);
+}
+def afterLoop(x:!ℕ[],n:!ℕ){
+	i:=0;
+	while i<n{
+		if x.length=i{ i+=1; }
+		y:=x:!ℕ^i; /// error
+		i+=1;
+	}
+}
