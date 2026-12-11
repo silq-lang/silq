@@ -1,0 +1,10 @@
+// args: --run
+
+def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+def coerced(n:!ℕ,k:!ℕ){
+	x:=vector(2,0:!𝔹);
+	return x coerce !𝔹^twice(n sub k); /// run_error
+}
+def main(){
+	return coerced(1,2);
+}

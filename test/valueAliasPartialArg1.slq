@@ -1,0 +1,19 @@
+// args: --run
+
+def twice(x:!ℕ)lifted:!ℕ⇒2*x;
+def take[n:!ℕ,m:!ℕ,k:!ℕ](y:!𝔹^twice(((n sub k)+(m+k))))⇒y;
+def reordered[n:!ℕ,m:!ℕ,k:!ℕ](x:!𝔹^twice(((n sub k)+(k+m)))):!𝔹^twice(((n sub k)+(m+k))){
+	return take[n,m,k](x);
+}
+def annotated[n:!ℕ,m:!ℕ,k:!ℕ](x:!𝔹^(2*(n+m))):!𝔹^twice((n sub k)+m+k){
+	return x;
+}
+def area(x:!ℕ,y:!ℕ)lifted:!ℕ⇒x*y+x;
+def pair[n:!ℕ,k:!ℕ](x:!𝔹^((n sub k)*3+(n sub k))):!𝔹^area(n sub k,3){
+	return x;
+}
+def main(){
+	r:=(reordered[3,1,1](vector(8,1:!𝔹)),annotated[2,1,1](vector(6,0:!𝔹)),pair[3,1](vector(8,1:!𝔹)));
+	assert(r==(vector(8,1:!𝔹),vector(6,0:!𝔹),vector(8,1:!𝔹)));
+	return r;
+}

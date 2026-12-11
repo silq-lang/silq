@@ -1,0 +1,15 @@
+def zero(x:!ℕ)lifted:!ℕ⇒0;
+def same(x:!ℕ)lifted:!ℕ⇒if x=0 then x else x;
+def first(x:!ℕ,y:!ℕ)lifted:!ℕ⇒x;
+def dropped[n:!ℕ,k:!ℕ](x:!𝔹^0):!𝔹^zero(n sub k){
+	return x; /// error
+}
+def lazy[n:!ℕ,k:!ℕ](x:!𝔹^(n sub k)):!𝔹^same(n sub k){
+	return x; /// error
+}
+def unused[n:!ℕ,k:!ℕ](x:!𝔹^n):!𝔹^first(n,n sub k){
+	return x; /// error
+}
+def total[n:!ℕ](x:!𝔹^0):!𝔹^zero(n){
+	return x;
+}
