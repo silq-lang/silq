@@ -1,0 +1,179 @@
+// args: --run
+
+// `do`-`while` and `while` loops whose recursive functions would return lifted values without their dependencies (see
+// `doWhileLiftedExit1`) within the bodies of other loops: the iterations of the functions of the outer loops end in
+// `return`s of the next ones, also in the join points of the conditionals around the inner loops, so that the inner loops
+// can take the rest of the iterations (see `doWhileLiftedExitBranch1`), wherever the outer loops are, e.g., in a `with`
+// body, also where they have early returns or take the code after them; and in a branch of the code after such a loop that
+// takes that code
+def forBody(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	for j in 0..2{
+		k:=0:!ℕ;
+		do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	}
+	return (s,measure(a));
+}
+def forBodyAfter(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	for j in 0..2{
+		k:=0:!ℕ;
+		do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		s+=10;
+	}
+	return (s,measure(a));
+}
+def forBranch(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	for j in 0..3{
+		k:=0:!ℕ;
+		if c&&j≠1{
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		}
+		s+=10;
+	}
+	return (s,measure(a));
+}
+def whileBody(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	j:=0:!ℕ;
+	while j<2{
+		k:=0:!ℕ;
+		while k<2{ (a[0],g):=(X(0:𝔹),() ⇒ a[0]); s+=measure(g()) as !ℕ; k+=1; }
+		j+=1;
+	}
+	return (s,measure(a));
+}
+def repeatBody(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	repeat 2{
+		k:=0:!ℕ;
+		do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<3;
+	}
+	return (s,measure(a));
+}
+def doWhileBranch(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	j:=0:!ℕ;
+	do{
+		k:=0:!ℕ;
+		if c{
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		}
+		j+=1;
+	}while j<2;
+	return (s,measure(a));
+}
+def afterLoop(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[0],g):=(X(0:𝔹),() ⇒ a[0]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	if c{
+		l:=0:!ℕ;
+		do{ (a[1],h):=(X(0:𝔹),() ⇒ a[1]); s+=10*(measure(h()) as !ℕ); l+=1; }while l<2;
+	}
+	return (s,measure(a));
+}
+def threeLevels(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	for i in 0..2{
+		for j in 0..2{
+			k:=0:!ℕ;
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		}
+	}
+	return (s,measure(a));
+}
+def inWith(x:𝔹^2){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	with { t:=x[0]; } do {
+		for j in 0..2{
+			k:=0:!ℕ;
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		}
+	}
+	return (s,measure(a),x);
+}
+def earlyReturn(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	for j in 0..3{
+		if c&&j==2 { return (s+100,measure(a)); }
+		k:=0:!ℕ;
+		do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	}
+	return (s,measure(a));
+}
+def inLambda(){
+	f:=λ(){
+		a:=vector(2,0:𝔹);
+		s:=0:!ℕ;
+		for j in 0..2{
+			k:=0:!ℕ;
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+		}
+		return (s,measure(a));
+	};
+	return f();
+}
+def outerContinuation(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	j:=0:!ℕ;
+	if c{
+		do{
+			(a[0],h):=(X(0:𝔹),() ⇒ a[0]); s+=10*(measure(h()) as !ℕ);
+			k:=0:!ℕ;
+			do{ (a[1],g):=(X(0:𝔹),() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+			j+=1;
+		}while j<2;
+	}
+	return (s,measure(a));
+}
+def main(){
+	(s0,a0):=forBody();
+	assert(s0==3 && a0[0]==0 && a0[1]==1);
+	(s1,a1):=forBodyAfter();
+	assert(s1==23 && a1[0]==0 && a1[1]==1);
+	(s2,a2):=forBranch(true);
+	assert(s2==33 && a2[0]==0 && a2[1]==1);
+	(s3,a3):=forBranch(false);
+	assert(s3==30 && a3[0]==0 && a3[1]==0);
+	(s4,a4):=whileBody();
+	assert(s4==3 && a4[0]==1 && a4[1]==0);
+	(s5,a5):=repeatBody();
+	assert(s5==5 && a5[0]==0 && a5[1]==1);
+	(s6,a6):=doWhileBranch(true);
+	assert(s6==3 && a6[0]==0 && a6[1]==1);
+	(s7,a7):=doWhileBranch(false);
+	assert(s7==0 && a7[0]==0 && a7[1]==0);
+	(s8,a8):=afterLoop(true);
+	assert(s8==11 && a8[0]==1 && a8[1]==1);
+	(s9,a9):=afterLoop(false);
+	assert(s9==1 && a9[0]==1 && a9[1]==0);
+	(s10,a10):=threeLevels();
+	assert(s10==7 && a10[0]==0 && a10[1]==1);
+	(s11,a11,x11):=inWith(vector(2,0:𝔹));
+	y11:=measure(x11);
+	assert(s11==3 && a11[0]==0 && a11[1]==1 && y11[0]==0 && y11[1]==0);
+	(s12,a12):=earlyReturn(true);
+	assert(s12==103 && a12[0]==0 && a12[1]==1);
+	(s13,a13):=earlyReturn(false);
+	assert(s13==5 && a13[0]==0 && a13[1]==1);
+	(s14,a14):=inLambda();
+	assert(s14==3 && a14[0]==0 && a14[1]==1);
+	(s15,a15):=outerContinuation(true);
+	assert(s15==13 && a15[0]==1 && a15[1]==1);
+	(s16,a16):=outerContinuation(false);
+	assert(s16==0 && a16[0]==0 && a16[1]==0);
+	return (s0,a0,s8,a8);
+}
