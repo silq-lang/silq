@@ -1,17 +1,85 @@
-// args: --remove-loops --run
+// args: --run
 
-// a `do`-`while` loop whose recursive function would return lifted values without their dependencies (see
-// `doWhileLiftedExit1`) in a block whose rest does not end in a `return`, here a branch: the code after the loop that forgets
-// them is not part of the block, so it cannot become part of the function, and `--remove-loops` does not support it yet
+// `do`-`while` loops whose recursive functions would return lifted values without their dependencies (see
+// `doWhileLiftedExit1`) in blocks whose rests do not end in `return`s, e.g., branches of conditionals: the early-return
+// elimination moves the code after the conditionals into join points, which the branches call at their ends, so that the
+// code after the loops becomes part of their functions after all, also where such a loop is in the join point of another
+// one or the early-return elimination applies to the function anyway, e.g., for a loop with an early return
 def branch(c:!𝔹){
 	a:=vector(2,0:𝔹);
 	s:=0:!ℕ;
 	k:=0:!ℕ;
 	if c{
-		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2; /// TODO
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
 	}
+	return s;
+}
+def otherBranch(c:!𝔹){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		s+=10;
+	}else{
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<3;
+	}
+	return (s,measure(a));
+}
+def nested(c:!𝔹,d:!𝔹){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		if d{
+			do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+			s+=100;
+		}
+		s+=10;
+	}
+	return s;
+}
+def implicitReturn(c:!𝔹){
+	a:=vector(2,1:𝔹);
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); k+=measure(g()) as !ℕ; }while k<1;
+}
+def twoBranches(c:!𝔹,d:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	}
+	if d{
+		do{ (a[0],h):=(1:𝔹,() ⇒ a[0]); s+=10*(measure(h()) as !ℕ)+10; k+=1; }while k<4;
+	}
+	return (s,measure(a));
+}
+def earlyReturn(c:!𝔹,d:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	}
+	for i in 0..3{ if d&&i==1 { forget(a=vector(2,0:𝔹)); return 5+s; } s+=1; }
+	forget(a=vector(2,0:𝔹));
 	return s;
 }
 def main(){
 	assert(branch(true)==0 && branch(false)==0);
+	(s,a):=otherBranch(false);
+	assert(s==1 && a[0]==1 && a[1]==0);
+	(t,b):=otherBranch(true);
+	assert(t==10 && b[0]==1 && b[1]==1);
+	assert(nested(true,true)==111 && nested(true,false)==10 && nested(false,true)==0);
+	implicitReturn(true);
+	(u,e):=twoBranches(true,true);
+	assert(u==30 && e[0]==1 && e[1]==0);
+	(v,f):=twoBranches(false,true);
+	assert(v==70 && f[0]==1 && f[1]==0);
+	(w,h):=twoBranches(true,false);
+	assert(w==0 && h[0]==0 && h[1]==0);
+	assert(earlyReturn(true,true)==6 && earlyReturn(true,false)==3 && earlyReturn(false,true)==6 && earlyReturn(false,false)==3);
+	return (s,a,t,b,u,e,v,f);
 }
