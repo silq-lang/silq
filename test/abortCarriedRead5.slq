@@ -1,0 +1,48 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+def measuredCondition(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	if l { y:=measure(a); if measure(H(0:𝔹)) { t:=g(v0); } assert(false); }
+	forget(v0);
+	return a;
+}
+def measuredConditionDup(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	if l { y:=measure(a); if measure(H(0:𝔹)) { t:=measure(dup(v0)); } assert(false); }
+	forget(v0);
+	return a;
+}
+def consumedCondition(a:𝔹,b:𝔹,l:!𝔹){
+	v0:=dup(a);
+	if l { y:=measure(a); if y { t:=g(v0); } assert(false); }
+	forget(v0);
+	return (a,b);
+}
+def nestedTwice(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	if l { y:=measure(a); if measure(H(0:𝔹)) { if y { t:=g(v1); } } assert(false); }
+	forget(v1);
+	forget(v0);
+	return a;
+}
+def measuredAfter(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	if l { y:=measure(a); if y { t:=g(v1); } assert(false); }
+	t1:=measure(v0);
+	forget(v1);
+	return (a,t1);
+}
+def readBefore(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	if l { s:=g(v0); y:=measure(a); if y { t:=g(v0); } assert(false); }
+	forget(v0);
+	return a;
+}
+def main(){
+	r:=(measure(measuredCondition(1:𝔹,false)),measure(measuredConditionDup(0:𝔹,false)),measure(consumedCondition(1:𝔹,0:𝔹,false)),measure(nestedTwice(1:𝔹,false)),measure(measuredAfter(1:𝔹,false)),measure(readBefore(0:𝔹,false)));
+	assert(r==(1,0,(1,0),1,(1,1),0));
+	return r;
+}

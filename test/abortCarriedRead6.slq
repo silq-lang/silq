@@ -1,0 +1,83 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+def readsInNested(a:𝔹,m:!𝔹){
+	v0:=dup(a);
+	t1:=measure(dup(v0));
+	if m {
+		x2:=(a,true);
+		y3:=measure(x2);
+		if measure(H(0:𝔹)) {
+			w4:=dup(v0); t5:=measure(w4);
+			if measure(H(0:𝔹)) {
+				w7:=dup(v0); t8:=measure(w7);
+			}
+		}
+		assert(false);
+	}
+	forget(v0);
+	return (a,t1);
+}
+def nestedAbort(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	if !l {
+		if k {
+			x1:=(a,true);
+			y2:=measure(x1);
+			t5:=g(v0);
+			assert(false);
+		}
+	} else {
+		assert(false);
+	}
+	t13:=g(v0);
+	return (a,t13);
+}
+def nestedAbortChain(a:𝔹,k:!𝔹,m:!𝔹){
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=measure(dup(v0));
+	t2:=g(v1);
+	if !m {
+		if k {
+			x7:=(a,true);
+			y8:=measure(x7);
+			t10:=g(v1);
+			assert(false);
+		}
+	} else {
+		assert(false);
+	}
+	t14:=measure(v0);
+	forget(v1);
+	return (a,t1,t2,t14);
+}
+def laterAbort(a:𝔹,k:!𝔹,l:!𝔹,m:!𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	t1:=g(v0);
+	if !m {
+		if !l {
+			x2:=(a,true);
+			assert(false);
+		}
+	}
+	if k {
+		if l {
+			assert(false);
+		}
+	} else {
+		x27:=(a,true);
+		y28:=measure(x27);
+		t31:=g(v1);
+		assert(false);
+	}
+	t32:=measure(v0);
+	forget(v1);
+	return (a,t1,t32);
+}
+def main(){
+	r:=(measure(readsInNested(1:𝔹,false)),measure(nestedAbort(0:𝔹,false,false)),measure(nestedAbortChain(1:𝔹,false,false)),measure(laterAbort(1:𝔹,true,false,true)));
+	assert(r==((1,1),(0,0),(1,1,0,1),(1,1,1)));
+	return r;
+}
