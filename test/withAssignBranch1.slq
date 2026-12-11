@@ -1,0 +1,26 @@
+// assignments in branches of conditionals in `with` transformations: their reversals are not supported, as for those
+// outside of conditionals (the reversals of the branches dropped them, so that the inverses did not undo them)
+def outer(c:!𝔹){
+	y:=5:!ℕ;
+	with{ if c { y=y+1; } }do{} /// error
+	return y;
+}
+def outerBoth(c:!𝔹){
+	y:=5:!ℕ;
+	with{ if c { y=y+1; } else { y=y+2; } }do{} /// error
+	return y;
+}
+def component(){
+	xs:=(1,2,3);
+	with{ if false { xs[2]=(1,xs[2]); } else { xs[2]=(1,xs[2]); } }do{} /// error
+}
+def local(c:!𝔹){
+	xs:=vector(4,0:𝔹);
+	with{ if c { z:=1:!ℕ; z=z+1; xs[z]:=X(xs[z]); forget(z); } }do{ r:=measure(xs[2]); } /// error
+	return (r,measure(xs));
+}
+def update(c:!𝔹){
+	y:=5:!ℕ;
+	with{ if c { y+=1; } }do{ z:=dup(y); forget(z); }
+	return y;
+}
