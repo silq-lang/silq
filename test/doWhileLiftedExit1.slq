@@ -1,0 +1,69 @@
+// args: --run
+
+def implicitForget(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	return s;
+}
+def explicitForget(){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	forget(g);
+	return (measure(a),s);
+}
+def called(){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	x:=g();
+	return (measure(a),s,measure(x));
+}
+def branch(c:!𝔹){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<3;
+		return s;
+	}
+	return s+10;
+}
+def withReset(){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; }while k<2{ k+=1; }
+	return s;
+}
+def sequence(){
+	a:=vector(2,1:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2;
+	b:=vector(3,1:𝔹);
+	do{ (b[2],h):=(0:𝔹,() ⇒ b[2]); s+=2*measure(h()) as !ℕ; k+=1; }while k<4;
+	return s;
+}
+def unmeasured(b:𝔹)mfree{ // (the function of the loop is `mfree`)
+	a:=vector(2,1:𝔹);
+	k:=0:!ℕ;
+	do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); b:=H(b); k+=1; }while k<2;
+	return b;
+}
+def main(){
+	assert(!measure(unmeasured(0:𝔹)));
+	assert(implicitForget()==0);
+	(a,s):=explicitForget();
+	assert(a[0]==0 && a[1]==0 && s==0);
+	(b,t,x):=called();
+	assert(b[0]==1 && b[1]==0 && t==1 && x==0);
+	assert(branch(true)==1 && branch(false)==10);
+	assert(withReset()==1);
+	assert(sequence()==3);
+	return (a,s,b,t,x);
+}

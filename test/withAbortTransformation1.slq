@@ -1,0 +1,22 @@
+// args: --check
+
+// `with` statements whose transformations abort, `with { t:=(x[k] coerce ⊥); } do { … }`, in branches: the replacements of
+// the components that they borrow abort as well, as the checker sees
+def classicalCondition(x:𝔹^4,const k:!ℕ){
+	if k==1 { with { t:=(x[k] coerce ⊥); } do { t:=X(t); } }
+	return x;
+}
+def quantumCondition(x:𝔹^4,const k:!ℕ)qfree{
+	if x[3] { assert(k<2); with { t:=(x[k] coerce ⊥); } do { t:=X(t); } }
+	return x;
+}
+def otherBranch(x:𝔹^4,const k:!ℕ){
+	if k==1 { x[0]:=X(x[0]); } else { with { t:=(x[k] coerce ⊥); } do { t:=X(t); } }
+	return x;
+}
+def main(){
+	x:=classicalCondition(vector(4,0:𝔹),0);
+	y:=quantumCondition(vector(4,0:𝔹),0);
+	z:=otherBranch(vector(4,0:𝔹),1);
+	return (measure(x),measure(y),measure(z));
+}

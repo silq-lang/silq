@@ -1,0 +1,17 @@
+// args: --remove-loops --run
+
+// a `do`-`while` loop whose recursive function would return lifted values without their dependencies (see
+// `doWhileLiftedExit1`) in a block whose rest does not end in a `return`, here a branch: the code after the loop that forgets
+// them is not part of the block, so it cannot become part of the function, and `--remove-loops` does not support it yet
+def branch(c:!𝔹){
+	a:=vector(2,0:𝔹);
+	s:=0:!ℕ;
+	k:=0:!ℕ;
+	if c{
+		do{ (a[1],g):=(0:𝔹,() ⇒ a[1]); s+=measure(g()) as !ℕ; k+=1; }while k<2; /// TODO
+	}
+	return s;
+}
+def main(){
+	assert(branch(true)==0 && branch(false)==0);
+}

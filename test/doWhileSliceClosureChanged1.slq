@@ -1,12 +1,12 @@
-// args: --remove-loops
+// args: --run --remove-loops
 
-def changed(){
+def main(){
 	s:=0; j:=0;
 	do {
 		x:=vector(2,1:𝔹);
 		if j==0 { x[0]:=X(x[0]); }
-		g:=λ()qfree⇒dup(x); /// TODO
-		x[1]:=X(x[1]); /// TODO
+		g:=λ()qfree⇒dup(x);
+		x[1]:=X(x[1]);
 		w:=measure(x);
 		s+=w[0]+w[1];
 		j+=1;
@@ -19,8 +19,8 @@ def forgotten(){
 	do {
 		x:=vector(2,1:𝔹);
 		if j==0 { x[0]:=X(x[0]); }
-		g:=λ()qfree⇒dup(x); /// TODO
-		y:=dup(x); /// TODO
+		g:=λ()qfree⇒dup(x);
+		y:=dup(x);
 		forget(x=y);
 		w:=measure(g());
 		s+=w[0]+w[1];

@@ -1,0 +1,36 @@
+// args: --run
+
+// reversals of replacements of empty slices of quantum aggregates, whose temporaries have type `𝔹^0`, which is classical,
+// but whose values carry no information: the reversal defines them anew
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def flip[n:!ℕ](v:𝔹^n)qfree:𝔹^n{ for j in 0..n { v[j]:=X(v[j]); } return v; }
+def constant(x:𝔹^4)qfree{
+	x[2..2]:=flip(x[2..2]);
+	return x;
+}
+def symbolic(x:𝔹^4,const m:!ℕ)qfree{
+	x[m..m]:=flip(x[m..m]);
+	return x;
+}
+def conditional(x:𝔹^4,const m:!ℕ,const k:!ℕ)qfree{
+	if x[k+1] { x[m..m]:=flip(x[m..m]); }
+	return x;
+}
+def withOther(x:𝔹^4,const m:!ℕ)qfree{
+	x[m..m]:=flip(x[m..m]);
+	x[0]:=X(x[0]);
+	x[1..1]:=flip(x[1..1]);
+	return x;
+}
+def main(){
+	assert(measure(reverse(constant)(constant(bits((0,1,0,1):!𝔹^4))))==(0,1,0,1));
+	assert(measure(reverse(symbolic)(symbolic(bits((1,1,0,1):!𝔹^4),2),2))==(1,1,0,1));
+	assert(measure(reverse(conditional)(conditional(bits((0,1,1,0):!𝔹^4),3,0),3,0))==(0,1,1,0));
+	y:=withOther(bits((0,0,1,1):!𝔹^4),4);
+	assert(measure(dup(y))==(1,0,1,1));
+	assert(measure(reverse(withOther)(y,4))==(0,0,1,1));
+}
