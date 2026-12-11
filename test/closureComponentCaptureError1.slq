@@ -1,0 +1,51 @@
+// closures that may access the components of an aggregate that are being replaced, or the aggregate itself, also in loops,
+// or where only facts after the definition of the closure would show that they do not
+def flip[n:!ℕ](v:𝔹^n)qfree:𝔹^n{
+	for j in 0..n { v[j]:=X(v[j]); }
+	return v;
+}
+def range(x:𝔹^4)qfree{
+	with t:=X(x[0]){ k:=[dup(x[i]) for i in 0..4]; } /// error
+	return (x,k);
+}
+def same(x:𝔹^4)qfree{
+	with t:=X(x[0]){ k:=(λ()qfree{ return dup(x[0]); })(); } /// error
+	return (x,k);
+}
+def parameter(x:𝔹^4)qfree{
+	with t:=X(x[0]){ k:=(λ(i:!ℕ)qfree{ return dup(x[i]); })(1); } /// error
+	return (x,k);
+}
+def step(x:𝔹^4)qfree{
+	with t:=X(x[0]){ k:=[dup(x[j]) for j in [0..2..4)]; } /// error
+	return (x,k);
+}
+def components(x:(𝔹^2)^3)qfree{
+	with t:=X(x[0][1]){ k:=[dup(x[i][1]) for i in 0..3]; } /// error
+	return (x,k);
+}
+def slice(x:𝔹^5)qfree{
+	x[1..3]:=let { k:=[dup(x[i]) for i in 2..5]; v:=flip(x[1..3]); forget(k); } in v; /// error
+	return x;
+}
+def whole(x:𝔹^4)qfree{
+	with t:=X(x[0]){ k:=(λ()qfree{ return dup(x); })(); } /// error
+	return (x,k);
+}
+def loop(x:𝔹^4)qfree{
+	with t:=X(x[2]){
+		f:=λ()qfree{ s:=0:𝔹; for i in 0..4 { s⊕=x[i]; } return s; }; /// error
+		k:=f();
+		forget(f);
+	}
+	return (x,k);
+}
+def factAfter(x:𝔹^5,const k:!ℕ)qfree{
+	with t:=X(x[0]){ f:=λ()qfree{ return dup(x[k]); }; assert(1≤k); y:=f(); forget(f); } /// error
+	return (x,y);
+}
+def weakFact(x:𝔹^5,const k:!ℕ)qfree{
+	assert(k≤1);
+	with t:=X(x[1]){ y:=(λ()qfree{ return dup(x[k]); })(); } /// error
+	return (x,y);
+}

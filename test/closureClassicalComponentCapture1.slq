@@ -1,0 +1,46 @@
+// args: --run
+
+// closures that access components of classical aggregates while other components of them are borrowed: they capture the
+// aggregates as for quantum ones, without the borrowed components, which they do not access (`main` returns the closures)
+def tuple(){
+	x:=(1:!ℕ,2:!ℕ);
+	with { w:=x[0]; } do { f:=λ()qfree⇒x[1]; y:=f(); }
+	return (y,f);
+}
+def nested(){
+	x:=((1:!ℕ,2:!ℕ),(3:!ℕ,4:!ℕ));
+	with { w:=x[0][1]; } do { f:=λ()qfree⇒x[1][0]; y:=f(); }
+	return (y,f);
+}
+def rows(){
+	x:=vector(2,vector(2,1:!ℝ));
+	x[0][1]=2;
+	with { w:=x[1]; } do { f:=λ()qfree⇒x[0][1]; y:=f(); }
+	return (y,f);
+}
+def array(){
+	x:=[1:!ℕ,2,3];
+	with { w:=x[2]; } do { k:=[x[i] for i in 0..2]; }
+	return k;
+}
+def reals(d:!ℕ){
+	coeffs:=vector(d+2,1:!ℝ);
+	coeffs[1]=2;
+	with { w:=coeffs[0]; } do { f:=λ()qfree⇒coeffs[1]; y:=f(); }
+	return (y,f);
+}
+def mixed(){
+	x:=(H(0:𝔹),2:!ℕ,1:𝔹);
+	with { w:=x[0]; } do { f:=λ()qfree⇒dup(x[2]); y:=f(); }
+	(a,b,c):=x;
+	return (measure(y,H(a),c),b,f);
+}
+def main(){
+	(a,f):=tuple();
+	(b,g):=nested();
+	(c,h):=rows();
+	(e,i):=reals(1);
+	(m,n,j):=mixed();
+	assert(a==2&&b==3&&c==2&&array()==[1,2]&&e==2&&m==(1,0,1)&&n==2);
+	return (f,g,h,i,j);
+}

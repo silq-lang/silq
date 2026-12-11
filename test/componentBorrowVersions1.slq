@@ -59,7 +59,18 @@ def nestedWithRead(x:𝔹^4){
 def closure(x:𝔹^4){
 	with { t:=x[1]; } do {
 		x[3]:=X(x[3]);
-		f:=()=>dup(x[2]); /// error
+		f:=()=>dup(x[2]);
+		y:=f();
+		t⊕=y;
+		forget(y);
+		forget(f);
+	}
+	return x;
+}
+def closureReplaced(x:𝔹^4){
+	with { t:=x[1]; } do {
+		x[3]:=X(x[3]);
+		f:=()=>dup(x[1]); /// error
 		y:=f();
 		t⊕=y;
 		forget(y);

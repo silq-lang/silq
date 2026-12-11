@@ -2263,6 +2263,75 @@ struct QState{
 		if(v.tag==Value.Tag.array_) return makeArray(v.type,v.array_.map!(e=>zeroLike(e,size)).array);
 		return makeDummy(v.type,size);
 	}
+	static Value withDummies(Value v){ // (`v` with dummies in place of its components that are being replaced, e.g., the copy of `x` that a closure captures for `[dup(x[i]) for i in 1..10]` in `with t:=H(x[0]) { … }`, which does not access them, as the copy in HQIR, see `ast.semantic_.captureComponentAggregate`)
+		static bool hasHoles(ref Value v){
+			if(!v.isValid) return true;
+			if(v.tag!=Value.Tag.array_||cast(UnionTy)v.type) return false;
+			foreach(ref e;v.array_) if(hasHoles(e)) return true;
+			return false;
+		}
+		if(!v.isValid||!hasHoles(v)) return v;
+		ptrdiff_t sibling=-1; // (an element that is not being replaced, whose shape the dummies of a vector or an array take)
+		foreach(k,ref e;v.array_) if(e.isValid){ sibling=k; break; }
+		auto ty=v.type;
+		while(auto ct=cast(ClassicalTy)ty) ty=ct.inner;
+		Value[] elements;
+		foreach(k,ref e;v.array_){
+			if(e.isValid){
+				elements~=withDummies(e);
+				continue;
+			}
+			if(!cast(TupleTy)ty&&sibling>=0){
+				elements~=dummyLike(withDummies(v.array_[sibling]));
+				continue;
+			}
+			Expression ety=null;
+			if(auto at=cast(ArrayTy)ty) ety=at.next;
+			else if(auto vt=cast(VectorTy)ty) ety=vt.next;
+			else if(auto tt=cast(TupleTy)ty) ety=tt.types[k];
+			enforce(!!ety,text("cannot determine type of dummy value in `",v.type,"`"));
+			if(v.isClassical()) ety=ety.getClassical();
+			elements~=dummyOfType(ety);
+		}
+		return makeArray(v.type,elements);
+	}
+	static Value dummyLike(Value v){ // (zeros of the shape and type of `v`, see `withDummies`: also of classical numbers, unlike `zeroLike`)
+		final switch(v.tag){
+			case Value.Tag.array_:
+				Value[] elements;
+				foreach(ref e;v.array_) elements~=dummyLike(e);
+				return makeArray(v.type,elements);
+			case Value.Tag.zval: return makeInteger(ℤ(0)).convertTo(v.type);
+			case Value.Tag.qval: return makeRational(ℚ(0)).convertTo(v.type);
+			case Value.Tag.fval: return makeReal(0).convertTo(v.type);
+			case Value.Tag.cval: return makeComplex(C(0)).convertTo(v.type);
+			case Value.Tag.bval: return makeBool(false).convertTo(v.type);
+			case Value.Tag.intval,Value.Tag.uintval,Value.Tag.zmodval,Value.Tag.quval: return dummyOfType(v.type);
+			case Value.Tag.tval,Value.Tag.closure,Value.Tag.record: enforce(0,text("dummy value of type `",v.type,"` not yet supported")); assert(0);
+		}
+	}
+	static Value dummyOfType(Expression type){ // (zeros of type `type`, see `withDummies`: also of classical numbers, unlike `makeDummy`)
+		if(type==ℕt(true)||type==ℤt(true)) return makeInteger(ℤ(0)).convertTo(type);
+		if(type==ℚt(true)) return makeRational(ℚ(0)).convertTo(type);
+		if(type==ℝ(true)) return makeReal(0).convertTo(type);
+		if(type==ℂ(true)) return makeComplex(C(0)).convertTo(type);
+		auto ty=type;
+		while(auto ct=cast(ClassicalTy)ty) ty=ct.inner;
+		if(auto vec=cast(VectorTy)ty){
+			auto n=vec.num.asIntegerConstant();
+			enforce(!!n,text("cannot determine size `",vec.num,"` of dummy value"));
+			auto ety=type.isClassical()?vec.next.getClassical():vec.next;
+			Value[] elements;
+			foreach(k;0..smallValue(n.get())) elements~=dummyOfType(ety);
+			return makeArray(type,elements);
+		}
+		if(auto tpl=ty.isTupleTy()){
+			Value[] elements;
+			foreach(k;0..tpl.length) elements~=dummyOfType(type.isClassical()?tpl[k].getClassical():tpl[k]);
+			return makeTuple(type,elements);
+		}
+		return makeDummy(type,(Expression size){ enforce(0,text("cannot determine size `",size,"` of dummy value")); return Value.init; });
+	}
 	alias makeVector=makeTuple;
 		static Value makeRecord(Record record){
 		Value r;
@@ -2929,7 +2998,7 @@ QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,b
 		auto name=decl.getName;
 		auto constCapture=constLookup||!fd.isConsumedCapture(decl); // (e.g., a recursive call borrows the captures)
 		auto val=lookupMeaning(qstate,decl,constCapture,sc);
-		if(constCapture) val=val.dup(qstate);
+		if(constCapture) val=QState.withDummies(val.dup(qstate)); // (an aggregate whose other components are being replaced, see `QState.withDummies`)
 		record[name]=val;
 	}
 	return QState.makeRecord(record);
@@ -3629,7 +3698,7 @@ struct Interpreter(QState){
 						auto name=decl.getName;
 						auto constCapture=!le.fd.isConsumedCapture(decl);
 						auto val=qstate.readLocal(name,constCapture);
-						if(constCapture) val=val.dup(qstate);
+						if(constCapture) val=QState.withDummies(val.dup(qstate)); // (as for `buildContextFor`)
 						record[name]=val;
 					}
 					return qstate.makeFunction(le.fd,[QState.makeRecord(record)].ptr);

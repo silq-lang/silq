@@ -1,0 +1,120 @@
+// args: --run
+
+// closures that access components of an aggregate while other components of it are being replaced: they capture the
+// aggregate, without the replaced components, which the components that they access must be disjoint from, e.g., the
+// elements of a vector comprehension over a range, whose bounds are facts in the function of its elements, and the facts
+// at the definitions of other closures; also loops in closures, and closures that outlive the replacement
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def example(){
+	x:=vector(10,0:𝔹);
+	with t:=H(x[0]){
+		if t{
+			k:=[dup(x[i]) for i in 1..10];
+		}else{
+			k:=vector(9,0);
+		}
+	}
+	return (x,k);
+}
+def condition(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		if t{ k:=[dup(x[i]) for i in 1..4]; }
+		else{ k:=vector(3,0:𝔹); }
+	}
+	return (x,k);
+}
+def stored(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		f:=λ(i:!ℕ)qfree{ return dup(x[i+1]); };
+		k:=(f(0),f(2));
+		forget(f);
+	}
+	return (x,k);
+}
+def nested(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		def g(i:!ℕ)qfree{ return dup(x[i+1]); }
+		k:=(g(1),(λ()qfree{ return (λ()qfree{ return dup(x[4]); })(); })());
+	}
+	return (x,k);
+}
+def symbolic(x:𝔹^6,const k:!ℕ)qfree{
+	with t:=X(x[k]){ y:=[dup(x[i]) for i in k+1..6]; }
+	return (x,y);
+}
+def slice(x:𝔹^5)qfree{
+	with t:=X(x[0]){ y:=(λ()qfree{ return dup(x[1..4]); })(); }
+	return (x,y);
+}
+def replacement(x:𝔹^5)qfree{
+	x[0]:=let { k:=[dup(x[i]) for i in 1..5]; m:=X(x[0]); forget(k); } in m;
+	return x;
+}
+def sliceReplacement(x:𝔹^5)qfree{
+	x[1..3]:=let { k:=[dup(x[i]) for i in 3..5]; v:=x[1..3]; forget(k); } in v;
+	return x;
+}
+def components(x:(𝔹^2)^3)qfree{
+	with t:=X(x[0][1]){ k:=[dup(x[i][0]) for i in 0..3]; }
+	return (x,k);
+}
+def reversed(x:𝔹^4)qfree{
+	with t:=X(x[0]){ y:=[dup(x[i]) for i in 1..4]; }
+	return (x,y);
+}
+def loop(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		f:=λ()qfree{ s:=0:𝔹; for i in 1..5 { s⊕=x[i]; } return s; };
+		k:=f();
+		forget(f);
+	}
+	return (x,k);
+}
+def whileLoop(x:𝔹^5)qfree{
+	with t:=X(x[4]){
+		f:=λ()qfree{ s:=0:𝔹; i:=0; while i<4 { s⊕=x[i]; i+=1; } return s; };
+		k:=f();
+		forget(f);
+	}
+	return (x,k);
+}
+def fact(x:𝔹^5,const k:!ℕ)qfree{
+	assert(1≤k);
+	with t:=X(x[0]){ y:=(λ()qfree{ return dup(x[k]); })(); }
+	return (x,y);
+}
+def tupleReplacement(){
+	a:=vector(3,0:𝔹);
+	a[1]:=X(a[1]);
+	(a[0],f):=(X(a[0]),()qfree⇒dup(a[1]));
+	r:=f();
+	forget(f);
+	return (a,r);
+}
+def escaping(x:𝔹^4)qfree{
+	with t:=X(x[0]){ g:=λ()qfree⇒dup(x[1]); }
+	return (x,g);
+}
+def main(){
+	assert(measure(example())==((0,0,0,0,0,0,0,0,0,0),(0,0,0,0,0,0,0,0,0)));
+	assert(measure(condition(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,0,1)));
+	assert(measure(stored(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,1)));
+	assert(measure(nested(bits((1,0,1,0,1):!𝔹^5)))==((1,0,1,0,1),(1,1)));
+	assert(measure(symbolic(bits((0,1,0,1,1,0):!𝔹^6),2))==((0,1,0,1,1,0),(1,1,0)));
+	assert(measure(slice(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,0,1)));
+	assert(measure(replacement(bits((0,1,0,1,1):!𝔹^5)))==(1,1,0,1,1));
+	assert(measure(sliceReplacement(bits((0,1,0,1,1):!𝔹^5)))==(0,1,0,1,1));
+	assert(measure(components((bits((0,1):!𝔹^2),bits((1,0):!𝔹^2),bits((1,1):!𝔹^2))))==(((0,1),(1,0),(1,1)),(0,1,1)));
+	(x,y):=reversed(bits((0,1,1,0):!𝔹^4));
+	assert(measure(reverse(reversed)(x,y))==(0,1,1,0));
+	assert(measure(loop(bits((0,1,1,0,1):!𝔹^5)),whileLoop(bits((0,1,1,0,1):!𝔹^5)))==(((0,1,1,0,1),1),((0,1,1,0,1),0)));
+	assert(measure(fact(bits((0,1,1,0,1):!𝔹^5),2),tupleReplacement())==(((0,1,1,0,1),1),((1,1,0),1)));
+	(x,g):=escaping(bits((1,1,0,1):!𝔹^4));
+	r:=g();
+	assert(measure(x,r)==((1,1,0,1),1));
+	return g;
+}

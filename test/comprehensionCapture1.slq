@@ -1,0 +1,40 @@
+// args: --run
+
+// vector comprehensions whose elements read quantum values from outside: the function of the elements captures them, also
+// local variables, whose last uses are at the comprehension
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def variable(y:𝔹)qfree{
+	k:=[dup(y) for i in 0..3];
+	return (y,k);
+}
+def local(){
+	x:=vector(3,0:𝔹);
+	x[1]:=X(x[1]);
+	k:=[dup(x[i]) for i in 0..3];
+	y:=H(0:𝔹);
+	m:=[dup(y) for i in 0..2];
+	return (x,k,measure(H(y),m));
+}
+def components(x:𝔹^4)qfree{
+	k:=[dup(x[i]) for i in 1..4];
+	return (x,k);
+}
+def tuple(t:𝔹×𝔹)qfree{
+	k:=[dup(t[1]) for i in 0..2];
+	return (t,k);
+}
+def condition(x:𝔹^3,c:𝔹)qfree{
+	if c { k:=[dup(x[i]) for i in 0..3]; } else { k:=vector(3,0:𝔹); }
+	return (x,c,k);
+}
+def main(){
+	assert(measure(variable(1:𝔹),components(bits((0,1,1,0):!𝔹^4)))==((1,(1,1,1)),((0,1,1,0),(1,1,0))));
+	assert(measure(tuple((0:𝔹,1:𝔹)),condition(bits((1,0,1):!𝔹^3),1:𝔹))==(((0,1),(1,1)),((1,0,1),1,(1,0,1))));
+	(x,k,r):=local();
+	assert(measure(x,k)==((0,1,0),(0,1,0))&&(r==(0,(0,0))||r==(1,(0,0))||r==(0,(1,1))||r==(1,(1,1))));
+	assert(measure(reverse(components)(bits((0,1,1,0):!𝔹^4),bits((1,1,0):!𝔹^3)))==(0,1,1,0));
+}
