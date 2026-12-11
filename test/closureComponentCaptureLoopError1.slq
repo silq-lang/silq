@@ -1,5 +1,5 @@
 // closures within loops within the bodies of `with` statements that may access the replaced components, and closures with
-// loops of their own that access the aggregate, which the lowering of the outer loop cannot borrow components for
+// `while` loops of their own that access the aggregate, which the lowering of the outer loop does not borrow components for
 def overlapping(x:𝔹^5)qfree{
 	k:=vector(5,0:𝔹);
 	with t:=X(x[0]){
@@ -21,10 +21,17 @@ def comprehensionOverlapping(x:𝔹^5)qfree{
 	}
 	return (x,k);
 }
-def loopInClosure(x:𝔹^5)qfree{
+def loopInClosureOverlapping(x:𝔹^5)qfree{
 	k:=vector(4,0:𝔹);
 	with t:=X(x[0]){
-		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; for j in 1..5 { if j==i { a⊕=x[j]; } } return a; })(); } /// TODO
+		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; for j in 0..5 { a⊕=x[j]; } return a; })(); } /// error
+	}
+	return (x,k);
+}
+def whileLoopInClosure(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; j:=1; while j<5 { if j==i { a⊕=x[j]; } j+=1; } return a; })(); } /// TODO
 	}
 	return (x,k);
 }

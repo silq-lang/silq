@@ -1,0 +1,47 @@
+// args: --run
+
+// loops within closures within loops within the bodies of `with` statements that replace other components of the
+// aggregates that they access: with `--remove-loops`, the analysis of a closure lowers its loops already, and the lowering
+// of the outer loop borrows the components that their accesses need as those of the loops that they lower, which the copy
+// of the outer loop has instead, and which its analysis lowers again
+def loopInClosure(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; for j in 1..5 { if j==i { a⊕=x[j]; } } return a; })(); }
+	}
+	return (x,k);
+}
+def repeatInClosure(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	with t:=X(x[0]){
+		for i in 1..5 { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; repeat 2 { a⊕=x[i]; } a⊕=x[i]; return a; })(); }
+	}
+	return (x,k);
+}
+def sumInClosure(x:𝔹^5)qfree{
+	k:=0:𝔹;
+	with t:=X(x[0]){
+		repeat 1 { k⊕=(λ()qfree{ a:=0:𝔹; for j in 1..5 { a⊕=x[j]; } return a; })(); }
+	}
+	return (x,k);
+}
+def nestedDef(x:𝔹^5)qfree{
+	k:=vector(2,0:𝔹);
+	with t:=X(x[4]){
+		for i in 0..2 { def g()qfree{ a:=0:𝔹; for j in 0..4 { if j==2*i { a⊕=x[j]; } } return a; } k[i]⊕=g(); }
+	}
+	return (x,k);
+}
+def main(){
+	x:=vector(5,0:𝔹);
+	x[1]:=X(x[1]); x[3]:=X(x[3]); x[4]:=X(x[4]);
+	(x,k1):=loopInClosure(x);
+	(x,k2):=repeatInClosure(x);
+	(x,k3):=sumInClosure(x);
+	y:=vector(5,0:𝔹);
+	y[2]:=X(y[2]);
+	(y,k4):=nestedDef(y);
+	r:=(measure(x),measure(k1),measure(k2),measure(k3),measure(y),measure(k4));
+	assert(r[0]==(0,1,0,1,1) && r[1]==(1,0,1,1) && r[2]==(1,0,1,1) && r[3] && r[4]==(0,0,1,0,0) && r[5]==(0,1));
+	return r;
+}
