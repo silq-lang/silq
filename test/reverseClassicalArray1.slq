@@ -1,0 +1,28 @@
+// args: --run
+
+// (reversals of functions that return classical arrays computed as vectors, whose lengths the reversal checks at run time)
+def bits(k:!ℕ) mfree:!𝔹[]⇒vector(k,0:!𝔹);
+def inWith(m:!ℕ){
+	with { w:=bits(m); } do { a:=w; }
+	return a.length;
+}
+def explicit(m:!ℕ){
+	w:=bits(m);
+	reverse(bits)(m,w);
+	return m;
+}
+def inLetType(m:!ℕ){
+	s:=0; j:=0;
+	do{ x:=vector(let { with { w:=bits(m); } do { a:=w; } } in a.length,1:!𝔹); s+=x.length; j+=1; }while j<2;
+	return s;
+}
+def pair(k:!ℕ) mfree:!𝔹[]×!𝔹[]⇒(vector(k,1:!𝔹),vector(k+1,0:!𝔹));
+def inWithPair(m:!ℕ){
+	with { (u,v):=pair(m); } do { a:=u~v; }
+	return a;
+}
+def main(){
+	r:=(inWith(2),explicit(3),inLetType(2),inLetType(0),inWithPair(1));
+	assert(r==(2,3,4,0,[1,0,0]));
+	return r;
+}

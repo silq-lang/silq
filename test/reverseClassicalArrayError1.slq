@@ -1,0 +1,9 @@
+// args: --run
+
+// (a reversal whose argument has another length than the value of the function: an error at run time)
+def bits(k:!ℕ) mfree:!𝔹[]⇒vector(k,0:!𝔹); /// run_error
+def main(){
+	w:=bits(2);
+	reverse(bits)(3,w);
+	return w;
+}
