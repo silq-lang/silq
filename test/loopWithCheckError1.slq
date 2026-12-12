@@ -1,0 +1,14 @@
+// args: --run
+
+def main(){
+	a:=0:𝔹;
+	c:=dup(a);
+	f:=λ(const x:𝔹)qfree⇒dup(x);
+	for i in [0..3){
+		0:𝔹⊕=1; /// run_error
+		f=λ(const x:𝔹)qfree⇒f(x)⊕c;
+	}
+	r:=measure(f(a));
+	forget(f); forget(c);
+	return (r,measure(a));
+}

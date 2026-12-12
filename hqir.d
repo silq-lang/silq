@@ -4125,7 +4125,7 @@ class ScopeWriter {
 		if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 			CReg len = getVectorLength(vecTy);
 			assert(rTy == (idx.isQuantum() ? vecTy.next.getQuantum : vecTy.next));
-			if(idx.isQuantum() && typeHasClassical(vecTy)) {
+			if(idx.isQuantum() && typeHasClassical(vecTy.next)) { // (also of an empty vector, e.g., `!𝔹^0`, whose type has no classical values)
 				auto vecTy2 = cast(ast_ty.VectorTy) vecTy.getQuantum();
 				assert(vecTy2 && !typeHasClassical(vecTy2));
 				auto v2 = genSubtype(valDup(v), vecTy, vecTy2);

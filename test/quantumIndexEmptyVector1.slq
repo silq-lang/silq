@@ -1,0 +1,7 @@
+// args: --run
+
+def main(){
+	x:=[]:𝔹^0;
+	i:=0:𝔹;
+	return ((λ(){ if false { return move(x); } return move(x); })()[i],i); /// run_error
+}

@@ -1,0 +1,11 @@
+// args: --run
+
+def unused(k:!ℕ,m:!ℕ)⇒vector(let{ n:=k+m; t:=n; } in m,false);
+def constant(n:!ℕ,b:!ℕ)⇒vector(let{ r:=0; a:=[i+(n%2) for i in [0..b%3)]; } in r%7,false);
+def main(){
+	n:=3;
+	x:=unused(n,n);
+	y:=constant(1,1);
+	assert(x.length=3&&y.length=0);
+	return (x,y);
+}

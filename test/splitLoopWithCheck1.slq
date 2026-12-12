@@ -1,0 +1,26 @@
+// args: --run
+
+def constant(){
+	b:=0:𝔹;
+	k:=0;
+	repeat 3 { b:=X(b); 0:𝔹⊕=0; 1:𝔹⊕=0; k+=1; }
+	return (measure(b),k);
+}
+def restored(){
+	b:=0:𝔹;
+	k:=0;
+	repeat 3 { b:=X(b); with { t:=1:𝔹; } do { t:=X(t); t:=X(t); } k+=1; }
+	return (measure(b),k);
+}
+def unchanged(const a:𝔹){
+	b:=0:𝔹;
+	k:=0;
+	r:=0:𝔹;
+	repeat 3 { b:=X(b); with { t:=dup(a); } do { r⊕=t; } k+=1; }
+	return (measure(b),k,measure(r));
+}
+def main(){
+	x:=(constant(),restored(),unchanged(1:𝔹),unchanged(0:𝔹));
+	assert(x==((1,3),(1,3),(1,3,1),(1,3,0)));
+	return x;
+}
