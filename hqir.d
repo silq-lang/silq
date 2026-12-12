@@ -2797,6 +2797,7 @@ class ScopeWriter {
 	ScopeWriter withBlock(ast_scope.NestedScope nscope) {
 		auto sc = new ScopeWriter(nscope, this);
 		sc.bscope = bscope;
+		sc.scopeFree = scopeFree; // (the blocks within a `let` of a type used in a different scope share the variables of the parents as well, e.g., of the `let` in `uint[let{ m:=dup(k); } in m]` of the body of a lowered loop)
 		return sc;
 	}
 

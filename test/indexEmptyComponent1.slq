@@ -1,0 +1,9 @@
+// args: --run
+
+def f(v:!⊥^2){ x:=vector((v,)[0].length,0:𝔹); return x; }
+def g(v:!⊥^2)⇒vector(((v,)[0]).length,0:𝔹);
+def main(){
+	r:=measure(vector(([[1,2]],)[0][0].length,0:𝔹));
+	assert(r==(0,0));
+	return r;
+}

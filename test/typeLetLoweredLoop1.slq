@@ -1,0 +1,24 @@
+// args: --run
+
+def id[τ:*](x:!ℕ)⇒x;
+def typeVariable(N:!ℕ){
+	s:=0;
+	for j in 0..3 { k:=j+N; t:=uint[(let { m:=dup(k); } in m)][]; s+=id[t](j); }
+	return s;
+}
+def typeArgument(N:!ℕ){
+	s:=0;
+	i:=0;
+	while i<3 { k:=i+N; s+=id[uint[(let { m:=dup(k); } in m)]](i+k); i+=1; }
+	return s;
+}
+def reversedLoop(N:!ℕ){
+	s:=0;
+	with { for j in 0..2 { k:=j+N; t:=!uint[move(k)]; s+=id[t](j); } } do { }
+	return s;
+}
+def main(){
+	r:=(typeVariable(1),typeArgument(2),reversedLoop(1));
+	assert(r==(3,12,0));
+	return r;
+}
