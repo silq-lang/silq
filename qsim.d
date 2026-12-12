@@ -741,6 +741,17 @@ struct QState{
 			value.forget(state);
 		}
 	}
+	static class ConvertedComponentQVal: QVal{ // (component `i` of the values of `value` converted to `type`, e.g., a bit of a value of `uint[3]` for `𝔹^3`, see `Value.forget`)
+		Value value;
+		Expression type;
+		size_t i;
+		this(Value value,Expression type,size_t i){ this.value=value; this.type=type.getClassical(); this.i=i; }
+		override Value get(ref Σ σ){
+			auto v=value.classicalValue(σ).convertTo(type);
+			enforce(v.tag==Value.Tag.array_&&i<v.array_.length,"incompatible values for array forget");
+			return v.array_[i];
+		}
+	}
 	static class BoolToFixedQVal: QVal{
 		Value value;
 		Expression ntype;
@@ -1103,6 +1114,10 @@ struct QState{
 					}
 					return;
 				case Tag.array_:
+					if(rhs.tag==Tag.quval&&array_.all!(x=>!x.isValid||getTag(x.type)==Tag.quval)){ // (a quantum value of another representation, e.g., of `uint[3]` for a value of `𝔹^3` converted to it, `forget(w coerce uint[3]=x coerce uint[3])` in the inverse of a `with` transformation: the components of its values in each basis state)
+						foreach(i,ref x;array_) if(x.isValid) x.forget(state,makeQuval(x.type,new ConvertedComponentQVal(rhs,type,i)));
+						return;
+					}
 					assert(rhs.tag==Tag.array_,"incompatible values for array forget");
 					enforce(array_.length==rhs.array_.length,"inconsistent array lengths for forget"); // TODO: good error reporting
 					foreach(i,ref x;array_) if(x.isValid||rhs.array_[i].isValid) x.forget(state,rhs.array_[i]); // (as for `convertTo`)

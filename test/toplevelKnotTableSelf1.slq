@@ -1,0 +1,4 @@
+gs:=(1,1,gs[0]+(gs~[])[1],gs[1]+gs[2],gs[2]+gs[3],gs[3]+gs[4],gs[4]+gs[5],gs[5]+gs[6],gs[6]+gs[7],gs[7]+gs[8],gs[8]+gs[9],gs[9]+gs[10],gs[10]+gs[11],gs[11]+gs[12],gs[12]+gs[13],gs[13]+gs[14],gs[14]+gs[15],gs[15]+gs[16],gs[16]+gs[17],gs[17]+gs[18],gs[18]+gs[19],gs[19]+gs[20],gs[20]+gs[21],gs[21]+gs[22],gs[22]+gs[23],gs[23]+gs[24],gs[24]+gs[25],gs[25]+gs[26],gs[26]+gs[27],gs[27]+gs[28],gs[28]+gs[29],gs[29]+gs[30],gs[30]+gs[31],gs[31]+gs[32],gs[32]+gs[33],gs[33]+gs[34],gs[34]+gs[35],gs[35]+gs[36],gs[36]+gs[37],gs[37]+gs[38]); /// error
+xs:=(xs[1]+f(0),xs[0]); f:=dup(f); /// error
+ys:=(ys[1]+g(0),ys[0],(ys~[])[2]); g:=dup(g); /// error
+def main()⇒0;

@@ -1,0 +1,27 @@
+// args: --run
+
+def vectorBody(){
+	x:=1:uint[3];
+	with { w:=x as 𝔹^3; } do { x:=dup(w); }
+	return measure(x);
+}
+def uintBody(){
+	x:=6:uint[3];
+	with { w:=x as 𝔹^3; } do { x:=dup(w) as uint[3]; }
+	return measure(x);
+}
+def superposition(){
+	y:=vector(2,0:𝔹);
+	y[0]:=H(y[0]);
+	y[1]:=X(y[1]);
+	x:=y as uint[2];
+	with { w:=x as 𝔹^2; } do { x:=dup(w) as uint[2]; }
+	z:=x as 𝔹^2;
+	z[0]:=H(z[0]);
+	return measure(z);
+}
+def main(){
+	r:=(vectorBody(),uintBody(),superposition());
+	assert(r==((1,0,0),6,(0,1)));
+	return r;
+}
