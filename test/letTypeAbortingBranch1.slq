@@ -1,0 +1,14 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def constant(m:!ℕ)⇒vector(let { a:=bits(m+1); if false { b:=bits(3); } else { b:=bits(2); } c:=0; for i in 0..2 { c+=a.length+b.length; } } in c,1:!𝔹);
+def aborting(m:!ℕ)⇒vector(let { a:=bits(m+1); if m>100 { b:=bits(3); assert(false); } else { b:=bits(m); } c:=0; for i in 0..2 { c+=a.length+b.length; } } in c,1:!𝔹);
+def pair(m:!ℕ)⇒(vector(let { a:=bits(m+1); if false { b:=bits(3); } else { b:=bits(2); } c:=0; for i in 0..2 { c+=a.length+b.length; } } in c,1:!𝔹),m);
+def main(){
+	x:=constant(1);
+	y:=aborting(2);
+	(z,n):=pair(0);
+	r:=(x.length,y.length,z.length+n);
+	assert(r==(8,10,6));
+	return r;
+}
