@@ -1,0 +1,14 @@
+// args: --run
+
+def fromArray(a:!ℤ[],i:!ℕ){ return vector(a[0..i].length,0:𝔹); }
+def fromVector(a:!ℤ^2,i:!ℕ){ return vector((a[0..i]~a[i..2])[i] coerce !ℕ,0:𝔹); }
+def main(){
+	i:=1;
+	x:=fromArray([2,1],i);
+	y:=fromVector([2,1],i);
+	z:=fromArray([2,1,3]:!ℕ[],i+1);
+	w:=fromVector((2,1),0);
+	r:=(measure(x),measure(y),measure(z),measure(w));
+	assert(r==((0,),(0,),(0,0),(0,0)));
+	return r;
+}

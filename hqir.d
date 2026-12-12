@@ -4646,6 +4646,11 @@ class ScopeWriter {
 
 		Expression itemTy;
 		CReg len;
+		Expression resultItemTy(Expression itemTy) { // (a supertype of the components of the operand, which the slice has, e.g., `!ℤ` for `a[0..i]` with `a:!ℤ[]` where the argument `[2,1]:!ℕ^2` replaced `a` in a type: the operand is converted first, as a tuple is below)
+			auto r = ast_ty.elementType(e.type);
+			if(!r || r == itemTy || ast_ty.isTypeTy(r) || !ast_ty.isSubtype(itemTy, r)) return null;
+			return r;
+		}
 
 		if(auto tupTy = cast(ast_ty.TupleTy) argTy) {
 			auto lLit = ctx.asIndex(li, tupTy.types.length + 1); // (slice bounds may be the length)
@@ -4679,8 +4684,16 @@ class ScopeWriter {
 		} else if(auto vecTy = cast(ast_exp.VectorTy) argTy) {
 			itemTy = vecTy.next;
 			len = getVectorLength(vecTy);
+			if(auto rItemTy = resultItemTy(itemTy)) {
+				v = genSubtype(v, argTy, ast_ty.vectorTy(rItemTy, vecTy.num));
+				itemTy = rItemTy;
+			}
 		} else if(auto arrTy = cast(ast_exp.ArrayTy) argTy) {
 			itemTy = arrTy.next;
+			if(auto rItemTy = resultItemTy(itemTy)) {
+				v = genSubtype(v, argTy, ast_ty.arrayTy(rItemTy));
+				itemTy = rItemTy;
+			}
 			v = valArrayToVector(itemTy, len, v);
 		} else {
 			assert(false, format("slicing %s", arg.type));
