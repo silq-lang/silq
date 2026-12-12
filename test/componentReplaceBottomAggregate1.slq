@@ -1,0 +1,21 @@
+
+def update(){
+	x:=([[0:𝔹,0:𝔹],[0:𝔹,0:𝔹]],)[2];
+	i:=3:uint[2];
+	j:=2:uint[2];
+	x[i&1][j&1]:=X(x[i&1][j&1]); /// TODO
+	return (measure(x),measure(i),measure(j));
+}
+def swap(){
+	x:=([[0:𝔹,0:𝔹],[0:𝔹,0:𝔹]],)[2];
+	i:=3:uint[2];
+	j:=2:uint[2];
+	(x[i&1][j&1],y):=(1:𝔹,x[i&1][j&1]); /// TODO
+	return (measure(x),measure(y),measure(i),measure(j));
+}
+def borrow(){
+	x:=[[1:𝔹,1:𝔹],[1:𝔹,0:𝔹]];
+	i:=2:uint[2];
+	with { t:=(x:(𝔹^2)^2)[i&1]; } do { y:=dup(t); } /// TODO
+	return (measure(x),measure(y),measure(i));
+}

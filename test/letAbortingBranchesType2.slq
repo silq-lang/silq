@@ -1,0 +1,11 @@
+
+def foo(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); b:=dup(a); forget(a); } in b), false);
+def bar(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); } in a+1), false);
+def main(){
+	q:=H(0);
+	m:=measure(q);
+	y:=foo(m);
+	forget(y=vector(m,false));
+	z:=bar(m);
+	forget(z=vector(m+1,false));
+}

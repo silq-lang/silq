@@ -1,0 +1,9 @@
+def g[m:!ℕ](x:!𝔹^(let { r:=g[1]; } in m))⇒x; /// error
+def h(m:!ℕ)⇒λ(x:!𝔹^(let { r:=h(1); } in m))⇒x; /// error
+def k[m:!ℕ](x:!𝔹^(let { r:=k[1](vector(1,0:!𝔹)); } in m))⇒x; /// error
+def main(){
+	a:=g[1](vector(1,0:!𝔹)); /// error
+	b:=h(1)(vector(1,0:!𝔹)); /// error
+	c:=k[1](vector(1,0:!𝔹)); /// error
+	return (a,b,c);
+}
