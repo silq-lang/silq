@@ -1,0 +1,38 @@
+// args: --run
+
+def fail()⇒assert(false);
+
+def bothCoerced(x:𝔹,k:!𝔹){ // (not called: it aborts)
+	x:=X(x);
+	if k { t:=dup(x) coerce ⊥; } else { t:=dup(x) coerce ⊥; }
+	return x;
+}
+def otherAbort(x:𝔹,k:!𝔹){ // (not called)
+	x:=X(x);
+	if k { t:=dup(x); t:=t coerce ⊥; } else { fail(); }
+	x:=H(x);
+	return x;
+}
+def inLoop(x:𝔹,k:!𝔹,n:!ℕ){
+	for i in 0..n {
+		x:=X(x);
+		if k { t:=dup(x) coerce ⊥; forget(t); } else { fail(); }
+		y:=dup(x);
+		forget(y);
+	}
+	return x;
+}
+def deadReturn(x:𝔹,k:!𝔹,n:!ℕ){ // (`--remove-loops` drops the `return` after `fail()`, see `loopReturnAfterAbort1`)
+	for i in 0..n {
+		x:=X(x);
+		if k { t:=dup(x) coerce ⊥; forget(t); } else { fail(); if k { return X(x); } }
+		y:=dup(x);
+		forget(y);
+	}
+	return x;
+}
+def main(){
+	r:=(measure(inLoop(0:𝔹,true,0)),measure(deadReturn(1:𝔹,true,0)));
+	assert(r==(0,1));
+	return r;
+}

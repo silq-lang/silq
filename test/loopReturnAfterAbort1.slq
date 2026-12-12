@@ -1,0 +1,68 @@
+// args: --run
+
+def fail()⇒assert(false);
+
+def asserted(x:𝔹,k:!𝔹,n:!ℕ){
+	c:=0;
+	while c<n {
+		assert(false);
+		if k { return (x,)[1]; }
+		c+=1;
+	}
+	return x;
+}
+def coerced(x:𝔹,k:!𝔹,n:!ℕ){
+	for i in 0..n {
+		t:=dup(x) coerce ⊥;
+		if k { return (x,)[1]; }
+		forget(t);
+	}
+	return x;
+}
+def branch(x:𝔹,k:!𝔹,n:!ℕ){
+	repeat n {
+		if n<5 {
+			y:=dup(x);
+			forget(y);
+			assert(false);
+			if k { y:=dup(x); return (x,y)[0]; }
+		}
+	}
+	return x;
+}
+def failing(x:𝔹,k:!𝔹,n:!ℕ){
+	c:=0;
+	do {
+		if n>0 {
+			fail();
+			if k { return (x,)[1]; }
+		}
+		c+=1;
+	} while c<n;
+	return x;
+}
+def recursiveCall(n:!ℕ){ // (the call has type `⊥` until the return type is inferred, but it does not abort)
+	r:=0;
+	for i in 0..n {
+		y:=recursiveCall(i);
+		r+=y+1;
+		if r>10 { return r; }
+	}
+	return r;
+}
+def recursiveStatement(n:!ℕ){
+	r:=0;
+	c:=0;
+	while c<n {
+		recursiveStatement(c);
+		r+=1;
+		if r>10 { return r; }
+		c+=1;
+	}
+	return r;
+}
+def main(){
+	r:=(measure(asserted(1:𝔹,true,0)),measure(coerced(0:𝔹,true,0)),measure(branch(1:𝔹,true,0)),measure(failing(0:𝔹,true,0)),recursiveCall(4),recursiveStatement(3));
+	assert(r==(1,0,1,0,15,3));
+	return r;
+}
