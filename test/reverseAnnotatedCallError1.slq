@@ -1,0 +1,16 @@
+def foo(x:𝔹)⇒(0,x);
+def fn(){
+	foo(t):𝔹^2:=foo; /// error
+}
+def tpl(){
+	foo(t):!𝔹×𝔹:=foo; /// error
+}
+def longer(){
+	x:=vector(3,0:𝔹);
+	foo(t):𝔹^2:=x; /// error
+}
+def fine(){
+	x:=vector(2,0:𝔹);
+	foo(t):𝔹^2:=x;
+	return t;
+}

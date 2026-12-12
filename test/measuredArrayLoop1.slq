@@ -1,0 +1,33 @@
+// args: --run
+
+def component(){
+	x:=array(10,0:𝔹);
+	for i in [0..10){
+		x[i]:=measure(x[i]);
+	}
+	return measure(x[3]);
+}
+def tuple(){
+	x:=array(4,0:𝔹);
+	x[1]:=X(x[1]);
+	for i in [0..4){
+		x[i]:=measure(x[i]);
+	}
+	y:=(x,)[0];
+	return measure(y);
+}
+def repeated(){
+	x:=vector(3,1:𝔹);
+	i:=0;
+	repeat 3 {
+		x[i]:=measure(x[i]);
+		i+=1;
+	}
+	y:=x[2];
+	return measure(y);
+}
+def main(){
+	r:=(component(),tuple(),repeated());
+	assert(r==(0,[0,1,0,0],1));
+	return r;
+}

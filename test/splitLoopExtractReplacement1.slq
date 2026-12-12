@@ -1,0 +1,29 @@
+// args: --run
+
+def whileLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	while j<4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	return measure(x);
+}
+def repeatLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	repeat 4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	z:=(x[0],x[1]);
+	return measure(z);
+}
+def loopAfter(){
+	x:=vector(3,0:𝔹);
+	x[1]:=X(x[1]);
+	s:=0:!ℕ;
+	j:=0:!ℕ;
+	repeat 3 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	repeat 2 { s+=1; }
+	return (measure(x),s);
+}
+def main(){
+	r:=(whileLoop(),repeatLoop(),loopAfter());
+	assert(r==([1,1,1,1],(1,1),([1,0,1],2)));
+	return r;
+}

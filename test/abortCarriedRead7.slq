@@ -1,0 +1,46 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+def later(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	if l {
+		y:=measure(a);
+		t1:=g(v0);
+		if measure(H(0:𝔹)) { t2:=g(v0); }
+		assert(false);
+	}
+	forget(v0);
+	return a;
+}
+def nested(a:𝔹,m:!𝔹){
+	v0:=dup(a);
+	if m {
+		x:=(a,true);
+		y:=measure(x);
+		if m { t1:=g(v0); t2:=g(v0); }
+		if measure(H(0:𝔹)) { t3:=g(v0); }
+		assert(false);
+	}
+	t4:=g(v0);
+	forget(v0);
+	return a;
+}
+def chain(a:𝔹,l:!𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	if l {
+		y:=measure(a);
+		t1:=g(v1);
+		t2:=g(v0);
+		if measure(H(0:𝔹)) { t3:=g(v1); }
+		assert(false);
+	}
+	forget(v1);
+	forget(v0);
+	return a;
+}
+def main(){
+	r:=(measure(later(1:𝔹,false)),measure(nested(0:𝔹,false)),measure(chain(1:𝔹,false)));
+	assert(r==(1,0,1));
+	return r;
+}

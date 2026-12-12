@@ -9618,18 +9618,31 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		foreach(k; ps) edge(k, pc);
 		return true;
 	}
+	auto unordered = new bool[](carriedReads.length); // (neither rewritten nor ordered before the split with its uncomputations yet)
 	foreach(i, cr; carriedReads) { // (the split comes after the read and the uncomputations that recompute values from it, unless it comes before one of them anyway, after which the read reads the part of the branch)
 		auto ps = carriedPlaces(i);
 		if(!reaches(cr[1], k => ps.canFind(k))) {
 			foreach(k; ps) edge(k, cr[1]);
 			continue;
 		}
-		rewriteCarried(i, ps);
+		unordered[i] = !rewriteCarried(i, ps);
 	}
-	for(bool changed = true; changed; ) { // (also if the split comes before the read anyway, see `viaParts`, once the reads after it that it reaches the split through read the parts)
+	for(bool changed = true; changed; ) { // (also if the split comes before the read anyway, see `viaParts`, and an unordered read once later reads read their parts, e.g., `t1:=g(v0)`, which reaches the split through the read of `if measure(H(0:𝔹)) { t2:=g(v0); }` after `y:=measure(a)` in a branch that aborts: it reads the part as well, or the split no longer has to come before its uncomputations)
 		changed = false;
-		foreach(i, cr; carriedReads) if(!carriedRewrite[i] && reaches(cr[1], k => k == cr[0]) && rewriteCarried(i, carriedPlaces(i))) changed = true;
+		foreach(i, cr; carriedReads) {
+			if(carriedRewrite[i]) continue;
+			auto ps = carriedPlaces(i);
+			if(unordered[i] && !reaches(cr[1], k => ps.canFind(k))) {
+				foreach(k; ps) edge(k, cr[1]);
+				unordered[i] = false;
+				changed = true;
+			} else if((unordered[i] || reaches(cr[1], k => k == cr[0])) && rewriteCarried(i, ps)) {
+				unordered[i] = false;
+				changed = true;
+			}
+		}
 	}
+	assert(!unordered.any, "no order of the branches of the conditional for an uncomputation"); // (the read can neither come before the split nor read the part)
 	auto rewrite = new bool[](partReads.length), decided = new bool[](partReads.length);
 	auto wholes = new QReg[](partReads.length); // (the registers that the rewritten reads read)
 	void decide(size_t i, bool rw) {
