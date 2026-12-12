@@ -3905,7 +3905,9 @@ struct Interpreter(QState){
 				if(cast(ArrayTy)oe.opened[0]){ // (its length is the witness)
 					enforce(v.tag==QState.Value.Tag.array_,"bad value of an array type");
 					if(oe.declares) qstate.assignTo(oe.witnesses[0].getName,qstate.makeInteger(ℤ(v.array_.length)));
-					return convertTo(v,evalType(closedType(oe.type)),!oe.constLookup,false,oe.e.type);
+					auto type=evalType(closedType(oe.type));
+					if(oe.constLookup&&!mentionsUnion(type)&&!mentionsUnion(v.type)) return v.convertTo(type); // (a `const` read gives a view of the value, as for a variable, not a copy, which only a read that consumes it would release, e.g., not a length lookup or an index)
+					return convertTo(v,type,!oe.constLookup,false,oe.e.type);
 				}
 				openUnions(oe.witnesses,oe.opened,v,oe.declares);
 				return v;

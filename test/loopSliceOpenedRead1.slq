@@ -1,0 +1,55 @@
+// args: --run
+
+def length(a:𝔹){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	for j in 0..2 { t[0]+=1; }
+	c:=0;
+	do{
+		c+=1;
+		for i in 0..2 {
+			y:=dup(z);
+			forget(y);
+			forget(q);
+			q:=vector(t[0],dup(x));
+		}
+	}while c<2 {
+		l:=q.length;
+	}
+	return (t[0],measure(H(x)));
+}
+def component(a:𝔹){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	for j in 0..2 { t[0]+=1; }
+	c:=0;
+	do{
+		c+=1;
+		for i in 0..2 {
+			y:=dup(z);
+			forget(y);
+			forget(q);
+			q:=vector(t[0],dup(x));
+		}
+	}while c<2 {
+		y:=dup(q[0]);
+		forget(y);
+	}
+	return (t[0],measure(H(x)));
+}
+def main(){ // (several times: a copy of `x` that is not uncomputed makes the measurements random)
+	ones:=0;
+	repeat 4 {
+		(n,b):=length(1:𝔹);
+		(m,d):=component(1:𝔹);
+		assert(n==4&&m==4);
+		if b { ones+=1; }
+		if d { ones+=1; }
+	}
+	assert(ones==8);
+	return ones;
+}
