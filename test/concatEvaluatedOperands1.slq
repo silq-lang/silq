@@ -1,0 +1,14 @@
+// args: --run
+
+def f()⇒vector(([2,1]~([2,2]:!ℕ[])).length,0:𝔹);
+def g()⇒vector(((([0]:!ℤ[])~array(1,1:!ℕ)) coerce !ℕ[]).length,0:𝔹);
+def h(n:!ℕ){
+	x:=vector(((([n]:!ℤ[])~array(1,1:!ℕ)) coerce !ℕ[]).length,0:𝔹);
+	return measure(x);
+}
+def main(){
+	x:𝔹^3:=vector((([0,1]:!ℕ[])~[2]).length,0:𝔹);
+	r:=(measure(x),measure(f()),measure(g()),h(2));
+	assert(r==((0,0,0),(0,0,0,0),(0,0),(0,0)));
+	return r;
+}

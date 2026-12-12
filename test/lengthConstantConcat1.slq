@@ -1,0 +1,12 @@
+// args: --run
+
+def main(){
+	a:=(([0,1]:!ℕ[])~[]).length;
+	b:=(([0,1]:!ℕ[])~([2]:!ℕ[])).length;
+	c:=(([0,1]:!ℕ[])~[2]~[3]).length;
+	d:=(([0,1]:!ℕ[]) coerce !ℕ^2).length;
+	x:=vector(b,0:𝔹);
+	r:=(a,b,c,d,measure(x));
+	assert(r==(2,3,4,2,(0,0,0)));
+	return r;
+}

@@ -1,0 +1,19 @@
+// args: --run
+
+def f(a:!ℕ[],i:!ℕ){ return vector(a[0..i].length,0:𝔹); }
+def g(a:!ℚ[],i:!ℕ){ return vector(a[0..i].length,0:𝔹); }
+def h(a:!ℤ[],i:!ℕ){ return vector((a[0..i]~a[i..a.length])[2] coerce !ℕ,0:𝔹); }
+def k(){
+	x:=vector(([1,2]:!ℕ[])[0..1][0..1].length,1:𝔹);
+	y:=vector(([1]:!ℕ[])[1..1][0..0][0..0].length,1:𝔹);
+	return (measure(x),measure(y));
+}
+def main(){
+	n:=([0,2,1,3]:!ℕ[])[0..4].length;
+	x:=f([0,2,1,3]:!ℕ[],4);
+	y:=g([1,1]:!ℕ[],2);
+	z:=h([2,3,3]:!ℤ[],0);
+	r:=(n,measure(x),measure(y),measure(z),k());
+	assert(r==(4,(0,0,0,0),(0,0),(0,0,0),((1,),())));
+	return r;
+}
