@@ -1,0 +1,16 @@
+// args: --run
+
+def f(m:!ℕ){
+	if m>5 { m+=1; assert(false); }
+	return vector(m,1:!𝔹);
+}
+def g(m:!ℕ,n:!ℕ){
+	x:=vector(m,0:!𝔹);
+	if n>5 { forget(x); m+=1; x:=vector(1,0:!𝔹); assert(false); }
+	return (m,x);
+}
+def main(){
+	r:=(f(2),g(1,0));
+	assert(r==(vector(2,1:!𝔹),(1,vector(1,0:!𝔹))));
+	return r;
+}

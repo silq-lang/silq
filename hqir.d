@@ -3282,8 +3282,8 @@ class ScopeWriter {
 			p.borrowed = false;
 		}
 		if (p.decl !is decl) {
-			// (a const use may find a split of the declaration, or a merge of such splits, e.g., in a type that mentions the version from before an `if` statement)
-			assert(!strictDecl || (isDup && (p.decl.isSplitFrom(decl) || p.decl.isDerivedFrom(decl))) || ((nscope is null || scopeFree) && p.decl.canonicalSource is decl.canonicalSource), format("Variable %s declaration mismatch at %s use; found %s, expected %s\n", name.str, isDup ? "const" : "moved", p.decl.loc, decl.loc));
+			// (a const use may find a split of the declaration, or a merge of such splits, e.g., in a type that mentions the version from before an `if` statement; or an earlier version with the same value, e.g., in the return type of a function, the merge after an `if` whose branch that changes the variable aborts, `m` in `!𝔹^m` for `if m>0 { m+=1; assert(false); } return vector(m,1:!𝔹);`)
+			assert(!strictDecl || (isDup && (p.decl.isSplitFrom(decl) || p.decl.isDerivedFrom(decl) || decl.isDerivedFrom(p.decl) && decl.canonicalSource is p.decl.canonicalSource)) || ((nscope is null || scopeFree) && p.decl.canonicalSource is decl.canonicalSource), format("Variable %s declaration mismatch at %s use; found %s, expected %s\n", name.str, isDup ? "const" : "moved", p.decl.loc, decl.loc));
 			assert(typeForDecl(p.decl) == typeForDecl(decl), "Split const decl changed type");
 		}
 		return v;

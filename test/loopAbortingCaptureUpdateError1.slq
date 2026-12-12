@@ -1,0 +1,14 @@
+// args: --run
+
+def f(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	repeat 2 {
+		if m>1 {
+			m+=1;
+			y:=[1,2,3][m]; /// run_error
+			assert(false);
+		}
+	}
+	return x;
+}
+def main(){ return f(2); }

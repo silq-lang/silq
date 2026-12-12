@@ -1,0 +1,9 @@
+// args: --run
+
+def f(n:!ℕ){
+	b:=0:𝔹;
+	i:=0;
+	for j in 0..n { b:=X(b); i+=1; if j<5 { for k in 0..2 { x:=[1,2]; y:=x[j+k]; } } } /// run_error
+	return (measure(b),i);
+}
+def main(){ return f(2); }

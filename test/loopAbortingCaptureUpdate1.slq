@@ -1,0 +1,24 @@
+// args: --run
+
+def repeatLoop(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	repeat 2 { if m>5 { m+=2; assert(false); } }
+	return x;
+}
+def forLoop(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	s:=0;
+	for i in 0..3 { s+=i; if i>5 { m+=1; y:=vector(m,0:!𝔹); assert(y.length==0); assert(false); } }
+	return (x,s);
+}
+def whileLoop(m:!ℕ){
+	x:=vector(m,0:!𝔹);
+	k:=0;
+	while k<m { if k>m { m*=k; assert(false); } k+=1; }
+	return (x,k);
+}
+def main(){
+	r:=(repeatLoop(3),forLoop(1),whileLoop(2));
+	assert(r==(vector(3,1:!𝔹),(vector(1,1:!𝔹),3),(vector(2,0:!𝔹),2)));
+	return r;
+}

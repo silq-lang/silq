@@ -1,0 +1,9 @@
+// args: --run
+
+def f(){
+	b:=0:𝔹;
+	i:=0;
+	repeat 2 { b:=X(b); i+=1; repeat 1 { c:=1:𝔹; forget(c=0:𝔹); } } /// run_error
+	return (measure(b),i);
+}
+def main(){ return f(); }
