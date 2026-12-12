@@ -1,0 +1,41 @@
+// args: --run
+
+def doWhileLoop(){
+	x:=vector(3,0:𝔹);
+	k:=0;
+	do{ n:=3; w:=x coerce 𝔹^n; x:=w; n+=1; k+=1; }while k<2;
+	return (k,measure(x));
+}
+def whileLoop(){
+	x:=vector(3,0:𝔹);
+	k:=0;
+	while k<4{ n:=3; w:=x coerce 𝔹^n; x:=w; n+=1; k+=n; x[0]:=X(x[0]); }
+	y:=x:𝔹^3;
+	return (k,measure(y));
+}
+def whileLoopSplit(){
+	x:=vector(3,0:𝔹);
+	k:=0;
+	while k<1{ n:=3; w:=x coerce 𝔹^n; x:=w; n+=1; k+=1; }
+	y:=x:𝔹^3;
+	return (k,measure(y));
+}
+def forLoop(){
+	x:=vector(3,0:𝔹);
+	k:=0;
+	for i in 0..2{ n:=3; w:=x coerce 𝔹^n; x:=w; n+=1; k+=n; x[1]:=X(x[1]); }
+	y:=x:𝔹^3;
+	return (k,measure(y));
+}
+def repeatLoop(){
+	x:=vector(3,0:𝔹);
+	k:=0;
+	repeat 3{ n:=3; w:=x coerce 𝔹^n; x:=w; n+=1; k+=n; x[2]:=X(x[2]); }
+	y:=x:𝔹^3;
+	return (k,measure(y));
+}
+def main(){
+	r:=(doWhileLoop(),whileLoop(),whileLoopSplit(),forLoop(),repeatLoop());
+	assert(r==((2,(0,0,0)),(4,(1,0,0)),(1,(0,0,0)),(8,(0,0,0)),(12,(0,0,1))));
+	return r;
+}

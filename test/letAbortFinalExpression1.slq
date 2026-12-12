@@ -1,0 +1,21 @@
+// args: --run
+
+def condition(c:!𝔹){
+	a:=vector(2,1:𝔹);
+	if c||(let { t:=dup(a); } in t==(t,)[1]) { a[1]:=X(a[1]); }
+	return a;
+}
+def classicalValue(c:!𝔹,a:!𝔹^2){
+	return if c then (let { t:=dup(a); } in (t,)[1]) else a;
+}
+def quantumValue(c:!𝔹,const a:𝔹^2){
+	return if c then (let { t:=dup(a); } in (t,)[1]) else dup(a);
+}
+def main(){
+	a:=condition(true);
+	b:=classicalValue(false,vector(2,1:!𝔹));
+	c:=quantumValue(false,vector(2,1:𝔹));
+	r:=(measure(a),b,measure(c));
+	assert(r==((1,0),(1,1),(1,1)));
+	return r;
+}

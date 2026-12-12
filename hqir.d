@@ -3721,6 +3721,11 @@ class ScopeWriter {
 		}
 		auto outerAbort = pendingAbort;
 		auto v = genExpr(fin);
+		if(pendingAbort !is outerAbort) { // (a `let` within the final expression aborts: so does the compound, and the code after it does not merge or forget the variables of the compound that the statements of the `let` after the abort would consume, e.g., `t` in `let { t:=dup(a); } in (t,)[1]`, whose analysis forgets `t` in a `let` after the index)
+			if(aborted) *aborted = true;
+			valDeallocError(v);
+			return valError(pendingAbort, ty);
+		}
 		if(ast_ty.isEmpty(fin.type) && pendingAbort is outerAbort && v.hasClassical) { // (the final expression does not complete, e.g., an index out of bounds, which aborts before it evaluates the indexed value: so does the compound, as a statement that aborts, see `implStmt(ReturnExp)`, and the code after it does not merge the variables that it does not consume, e.g., `x` in the first branch of `if c then (measure(x),)[1] else measure(x)`)
 			if(aborted) *aborted = true;
 			pendingAbort = v.creg;

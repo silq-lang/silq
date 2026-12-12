@@ -1,0 +1,21 @@
+// args: --run
+
+def same(m:!ℕ){
+	x:=vector(m,1:𝔹);
+	k:=0;
+	do{ k+=1; b:=𝔹^m; b:=b; }while k<3;
+	y:=x coerce b;
+	return (k,measure(y));
+}
+def twice(m:!ℕ){
+	x:=vector(m,0:𝔹);
+	k:=0;
+	do{ k+=1; b:=𝔹^m; b:=b; c:=b; c:=c; }while k<2;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def main(){
+	r:=(same(2),twice(3));
+	assert(r==((3,(1,1)),(2,(0,0,0))));
+	return r;
+}

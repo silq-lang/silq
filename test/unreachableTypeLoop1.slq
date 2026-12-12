@@ -1,0 +1,16 @@
+// args: --run
+
+def g(n:!ℕ){
+	x:=(vector(n+2,0:𝔹),)[1];
+	return measure(x coerce 𝔹^(let { a:=2; for i in 0..1 { a+=0; } } in a+n));
+}
+def h(n:!ℕ){
+	x:=vector(n+2,0:𝔹);
+	assert(false);
+	return measure(x coerce 𝔹^(let { a:=n; while a<n+2 { a+=1; } } in a));
+}
+def main(){
+	k:=3;
+	if k==0 { b:=g(k); c:=h(k); assert(b.length==2&&c.length==2); }
+	return k;
+}
