@@ -1,0 +1,9 @@
+// args: --run
+
+def f(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ if n>3 { x:=__qabort(𝔹); forget(x); } return n; } } in go(b),false);
+def g[b:!ℕ](x:!𝔹^(let{ def go(n:!ℕ):!ℕ{ if n>3 { y:=__dummy(𝔹); forget(y); } return n; } } in go(b)))⇒x.length;
+def main(){
+	r:=(f(2),f(0));
+	assert(r==((0,0),()));
+	return r;
+}

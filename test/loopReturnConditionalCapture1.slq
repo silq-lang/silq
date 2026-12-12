@@ -1,0 +1,52 @@
+// args: --run
+
+def capturedThen(n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		s+=2;
+		if s>3 { return (if i==1 then (λ()⇒move(s))() else 0); }
+	}
+	return s;
+}
+def capturedElse(n:!ℕ){
+	s:=0;
+	i:=0;
+	while i<n {
+		s+=2;
+		if s>3 { return (if i==0 then 0 else (λ()⇒move(s))()); }
+		i+=1;
+	}
+	return s;
+}
+def capturedNested(n:!ℕ){
+	s:=0;
+	t:=1;
+	for i in 0..n {
+		s+=2;
+		t+=1;
+		if s>3 { return (if t>2 then (λ()⇒(λ()⇒move(s)+move(t))())() else 0); }
+	}
+	return s+t;
+}
+def capturedLocal(n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		s+=2;
+		if s>3 { return (let { def h()⇒move(s); } in (if true then h() else 0)); }
+	}
+	return s;
+}
+def capturedQuantum(x:𝔹,n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		s+=2;
+		x:=X(x);
+		if s>3 { return (if true then (λ()⇒(move(s),measure(x)))() else (0,measure(x))); }
+	}
+	return (s,measure(x));
+}
+def main(){
+	r:=(capturedThen(1),capturedThen(3),capturedElse(1),capturedElse(5),capturedNested(5),capturedLocal(5),capturedQuantum(0:𝔹,5),capturedQuantum(0:𝔹,1));
+	assert(r==(2,4,2,4,7,4,(4,0),(2,1)));
+	return r;
+}

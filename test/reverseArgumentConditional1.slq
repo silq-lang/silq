@@ -1,0 +1,11 @@
+// args: --run
+
+def main(){
+	def f[τ:*](x:τ,y:τ,z:τ)mfree⇒((x,y),z);
+	f(x,y,(if measure(H(0:𝔹)) then z else z)):=((0,1),0):(𝔹^2)×𝔹;
+	def g(a:𝔹,b:𝔹)mfree⇒(a,b);
+	g(a,if true then b else b):=(1:𝔹,0:𝔹);
+	r:=measure(x,y,z,a,b);
+	assert(r==(0,1,0,1,0));
+	return r;
+}
