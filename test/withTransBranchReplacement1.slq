@@ -1,0 +1,39 @@
+// args: --run
+
+def branch(k:!𝔹){
+	r:=0:𝔹;
+	with {
+		y:=vector(2,0:𝔹);
+		if k { a:=vector(3,0:𝔹); a[1]:=X(a[1]); (a[0],b):=(a[1],a[0]); y[0]⊕=a[0]; y[1]⊕=b; }
+	} do { r⊕=y[0]; }
+	return measure(r);
+}
+def loop(n:!ℕ){
+	r:=vector(2,0:𝔹);
+	with {
+		y:=vector(2,0:𝔹);
+		for i in 0..n { a:=vector(3,0:𝔹); a[1]:=X(a[1]); (a[0],b):=(a[1],a[0]); y[i%2]⊕=a[0]; }
+	} do { r[0]⊕=y[0]; r[1]⊕=y[1]; }
+	return measure(r);
+}
+def explicitDup(k:!𝔹){
+	r:=0:𝔹;
+	with {
+		y:=0:𝔹;
+		if k { a:=vector(3,0:𝔹); a[1]:=X(a[1]); (a[0],b):=(dup(a[1]),a[0]); y⊕=a[0]; }
+	} do { r⊕=y; }
+	return measure(r);
+}
+def slices(n:!ℕ){
+	r:=0:𝔹;
+	with {
+		y:=0:𝔹;
+		repeat n { a:=vector(4,0:𝔹); a[2]:=X(a[2]); (a[0..2],c):=(a[2..4],a[0..2]); y⊕=a[0]; }
+	} do { r⊕=y; }
+	return measure(r);
+}
+def main(){
+	res:=(branch(true),branch(false),loop(1),loop(2),loop(3),explicitDup(true),explicitDup(false),slices(1),slices(2));
+	assert(res==(true,false,[true,false],[true,true],[false,true],true,false,true,false));
+	return res;
+}

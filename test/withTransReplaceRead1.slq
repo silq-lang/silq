@@ -1,0 +1,37 @@
+// args: --run
+
+def reads(k:!𝔹){
+	a:=vector(3,0:𝔹);
+	if k { a[1]:=X(a[1]); }
+	r:=vector(3,0:𝔹);
+	with { (a[0],b):=(a[0],a[1]); } do { r[0]⊕=b; }
+	with { (b,a[0]):=(a[0],a[1]); } do { r[1]⊕=a[0]; }
+	with { (a[2],b):=(a[1],a[2]); } do { r[2]⊕=a[2]&b; }
+	return (measure(r),measure(a));
+}
+def slices(){
+	a:=vector(4,0:𝔹);
+	a[2]:=X(a[2]);
+	r:=vector(2,0:𝔹);
+	with { (a[0..2],b):=(a[0..2],a[2]); } do { r[0]⊕=b; }
+	with { (a[0..2],c):=(a[0..2],a[2..4]); } do { r[1]⊕=c[0]; }
+	return (measure(r),measure(a));
+}
+def local(){
+	with { a:=vector(3,0:𝔹); a[1]:=X(a[1]); (a[0],b):=(a[1],a[0]); } do { x:=dup(a[0]); y:=measure(x); }
+	return y;
+}
+def correlated(swap:!𝔹){
+	a:=vector(3,0:𝔹);
+	a[1]:=H(a[1]);
+	r:=0:𝔹;
+	if swap { with { (b,a[0]):=(a[0],a[1]); } do { r⊕=a[0]; } }
+	else { with { (a[0],b):=(a[0],a[1]); } do { r⊕=b; } }
+	m:=measure(a);
+	return (m[0],m[2],measure(r)⊕m[1]);
+}
+def main(){
+	res:=(reads(true),reads(false),slices(),local(),correlated(true),correlated(false));
+	assert(res==(([1,1,0],[0,1,0]),([0,0,0],[0,0,0]),([1,1],[0,0,1,0]),1,(0,0,0),(0,0,0)));
+	return res;
+}

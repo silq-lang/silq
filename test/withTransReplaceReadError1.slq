@@ -1,0 +1,10 @@
+def mayAlias(i:!ℕ,j:!ℕ){
+	a:=vector(4,0:𝔹);
+	with { (a[i],b):=(a[i],a[j]); } do { } /// error
+	return a;
+}
+def borrowedInBody(){
+	a:=vector(4,0:𝔹);
+	with { t:=a[1]; } do { (a[0],b):=(a[0],a[1]); } /// error
+	return a;
+}
