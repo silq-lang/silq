@@ -1,0 +1,27 @@
+// args: --check --run
+
+def redefine(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	y:=x coerce 𝔹^(let { l:=dup(n); } in (λ(){ l:=move(l); return l; })());
+	return measure(y).length;
+}
+def redefineTuple(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	y:=x coerce 𝔹^(let { l:=dup(n); } in (λ(){ (l,k):=(move(l),0); return l+k; })());
+	return measure(y).length;
+}
+def redefineLater(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	y:=x coerce 𝔹^(let { l:=dup(n); } in (λ(){ k:=move(l); l:=k; return l; })());
+	return measure(y).length;
+}
+def forgetCopy(n:!ℕ){
+	x:=vector(1,0:𝔹);
+	y:=x coerce 𝔹^(let { l:=dup(n); } in (λ(){ forget(l); return 1; })());
+	return measure(y).length;
+}
+def main(){
+	r:=(redefine(2),redefineTuple(1),redefineLater(3),forgetCopy(3));
+	assert(r==(2,1,3,1));
+	return r;
+}
