@@ -1,0 +1,47 @@
+def moveInBranch(c:!𝔹){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		if c { s:=move(t); } /// error
+		return measure(z);
+	};
+	return g();
+}
+def assignInLoop(){
+	t:=[2,3];
+	g:=λ(){
+		z:=vector(t[0],0:𝔹);
+		repeat 2 { t=3; } /// error
+		return ();
+	};
+	return g();
+}
+def moveInLoop(){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		repeat 2 { s:=move(t); } /// error
+		return ();
+	};
+	return g();
+}
+def assignBottomInBranch(c:!𝔹){
+	t:=([2,3] coerce ⊥);
+	g:=λ(){
+		z:=vector(t[0],0:𝔹);
+		if c { t=[3,1]; } /// error
+		y:=dup(z);
+		return (measure(y),measure(z),t);
+	};
+	return g();
+}
+def movedByCapture(){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		s:=move(t);
+		return s;
+	};
+	x:=g();
+	return (x,t); /// error
+}

@@ -1,0 +1,72 @@
+// args: --run
+
+def moveInBranch(c:!𝔹){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		if c { s:=move(t); assert(s=2); }
+		return 1;
+	};
+	return g();
+}
+def moveAfterLoop(){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		r:=0;
+		repeat 2 { s:=dup(t); r+=s; }
+		u:=move(t);
+		return r+u;
+	};
+	return g();
+}
+def assignInLoop(){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		repeat 2 { t=3; }
+		return t;
+	};
+	return g();
+}
+def assignInBranch(c:!𝔹){
+	t:=(2,3);
+	g:=λ(){
+		z:=vector(t[0],0:𝔹);
+		if c { t=(4,5); }
+		return t[1];
+	};
+	return g();
+}
+def moveStraight(){
+	t:=[2,3];
+	g:=λ(){
+		z:=vector(t[0],0:𝔹);
+		s:=move(t);
+		return s[1];
+	};
+	return g();
+}
+def assignStraight(){
+	t:=2;
+	g:=λ(){
+		z:=vector(t,0:𝔹);
+		t=3;
+		return t;
+	};
+	return g();
+}
+def assignBottomInLoop(){ // (not called: the coercion fails)
+	t:=([2,3] coerce ⊥);
+	g:=λ(){
+		z:=vector(t[0],0:𝔹);
+		repeat 2 { t=[3,1]; }
+		return t;
+	};
+	return g();
+}
+def main(){
+	r:=(moveInBranch(true),moveInBranch(false),moveAfterLoop(),assignInLoop(),assignInBranch(true),assignInBranch(false),moveStraight(),assignStraight());
+	assert(r==(1,1,6,3,5,3,3,3));
+	return r;
+}

@@ -1,0 +1,31 @@
+def assignInClosure(){
+	t:=2;
+	g:=λ(x:!𝔹^t){ t=3; return t; }; /// error
+	return g(vector(2,0:!𝔹));
+}
+def moveInClosure(){
+	t:=2;
+	g:=λ(x:!𝔹^t){ s:=move(t); return s; }; /// error
+	return g(vector(2,0:!𝔹));
+}
+def returnType(){
+	t:=2;
+	def h(x:!ℕ):!𝔹^t{ t=3; return vector(2,0:!𝔹); } /// error
+	return h(1);
+}
+def typeVariable(){
+	t:=2;
+	τ:=!𝔹^t;
+	g:=λ(x:τ){ t=3; return t; }; /// error
+	return g(vector(2,0:!𝔹));
+}
+def generic(){
+	t:=2;
+	g:=λ[n:!ℕ](x:!𝔹^(n+t)){ s:=move(t); return s; }; /// error
+	return g[1](vector(3,0:!𝔹));
+}
+def readInClosure(){
+	t:=2;
+	g:=λ(x:!𝔹^t){ s:=dup(t); return s+t; };
+	return (g(vector(2,0:!𝔹)),t);
+}
