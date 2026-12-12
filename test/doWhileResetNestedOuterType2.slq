@@ -7,7 +7,7 @@ def bodyAfterNested(){
 	do{
 		c1+=1;
 		c2:=0;
-		do{ c2+=1; }while c2<2 { n+=1; } /// TODO
+		do{ c2+=1; }while c2<2 { n+=1; }
 		n+=1;
 	}while c1<2;
 	return n;
@@ -17,7 +17,7 @@ def forBody(){
 	z:=vector(n,0:𝔹);
 	for i in 0..2 {
 		c2:=0;
-		do{ c2+=1; }while c2<2 { n+=1; } /// TODO
+		do{ c2+=1; }while c2<2 { n+=1; }
 		n+=1;
 	}
 	return n;
@@ -29,7 +29,7 @@ def resetAfterNested(){
 	do{
 		c1+=1;
 		c2:=0;
-		do{ c2+=1; }while c2<2 { n+=1; } /// TODO
+		do{ c2+=1; }while c2<2 { n+=1; }
 	}while c1<2 {
 		forget(n);
 		n:=3;

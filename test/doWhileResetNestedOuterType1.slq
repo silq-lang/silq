@@ -6,7 +6,7 @@ def nestedReset(){
 	k:=0;
 	do{ k+=1; }while k<3 {
 		j:=0;
-		do{ j+=1; }while j<2 { c+=1; } /// TODO
+		do{ j+=1; }while j<2 { c+=1; }
 	}
 	return c;
 }
@@ -26,7 +26,7 @@ def inForBody(){
 	v:=vector(c,0:𝔹);
 	for k in 0..2 {
 		j:=0;
-		do{ j+=1; }while j<3 { c+=k; } /// TODO
+		do{ j+=1; }while j<3 { c+=k; }
 	}
 	return c;
 }
