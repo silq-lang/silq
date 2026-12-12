@@ -1,0 +1,15 @@
+// args: --check --run
+
+def n[N:!ℕ]⇒ceil(log₂(N)) coerce !ℕ;
+def f(N:!ℕ)mfree{ a:=vector(2,0:𝔹); return a coerce 𝔹^n[N] as uint[_]; }
+def g(N:!ℕ)mfree{ a:=vector(2,0:𝔹); return (a coerce 𝔹^n[N] as uint[_] coerce ⊥); }
+def h(n:!ℕ){
+	x:=vector(2,0:𝔹);
+	y:=x coerce 𝔹^(let { m:=n; } in (λ()⇒move(m))());
+	return (measure(y),)[1];
+}
+def main(){
+	r:=measure(f(3));
+	assert(r==0);
+	return r;
+}
