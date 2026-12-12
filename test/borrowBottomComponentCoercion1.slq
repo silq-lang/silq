@@ -1,0 +1,7 @@
+// (the `with` borrow of a component of an annotated aggregate whose value it coerces to `⊥`, see `componentReplaceBottomAggregate1`)
+def borrow[n:!ℕ](b:(!𝔹^n)^4){
+	c:=0:uint[2];
+	c[0]:=H(c[0]);
+	with { w:=(b:(𝔹^n)^4)[c] coerce ⊥; } do { q:=dup(w); } /// TODO
+	return (q,measure(c));
+}

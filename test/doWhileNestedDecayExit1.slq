@@ -1,0 +1,28 @@
+// args: --run
+
+def copied(){
+	s:=0;
+	repeat 2 {
+		j:=0;
+		do{ x:=vector(j+1,1:𝔹); y:=dup(x); w:=measure(x); s+=w.length; j+=1; }while j<2;
+		v:=measure(y);
+		s+=v.length;
+	}
+	return s;
+}
+def captured(m:!ℕ){
+	s:=0;
+	for k in 0..2 {
+		j:=0;
+		do{ x:=vector(m+j+1,(j==0):𝔹); y:=dup(x); g:=λ()qfree⇒dup(y); w:=measure(x); s+=w.length; j+=1; }while j<2;
+		v:=measure(g());
+		s+=v.length;
+		if v[0] { s+=100; }
+	}
+	return s;
+}
+def main(){
+	r:=(copied(),captured(1));
+	assert(r==(10,16));
+	return r;
+}

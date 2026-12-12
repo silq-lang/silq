@@ -1,0 +1,32 @@
+// args: --run
+
+def quantumVector(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		forget(q); q:=vector(t[0],dup(x));
+		for j in 0..2 { t[1]=5; }
+		repeat 2 { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def classicalVector(x:!𝔹){
+	t:=[2,3];
+	q:=vector(t[0],x);
+	k:=0;
+	while k<2 {
+		k+=1;
+		q=vector(t[0],x);
+		for j in 0..2 { t[1]=5; }
+		repeat 2 { q=vector(t[0],x); }
+	}
+	return (t,q:!𝔹[]);
+}
+def main(){
+	r:=(quantumVector(),classicalVector(true));
+	assert(r==(([2,5],[1,1],1),([2,5],[1,1])));
+	return r;
+}

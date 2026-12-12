@@ -1,0 +1,38 @@
+// args: --run
+
+def g(y:𝔹^0)⇒y;
+def h(y:!𝔹^0)⇒y;
+def u(y:𝟙)⇒y;
+def called(){
+	n:=0;
+	a:=𝔹^n;
+	x:=vector(0,1:𝔹) coerce a;
+	z:=g(x);
+	return measure(z).length;
+}
+def classicalParameter(){
+	n:=0;
+	a:=𝔹^n;
+	x:=vector(0,1:𝔹) coerce a;
+	z:=h(x);
+	return z.length;
+}
+def loop(){
+	n:=0;
+	a:=𝔹^n;
+	x:=vector(0,1:𝔹);
+	j:=0;
+	while j<1 { x:=x coerce a; j+=1; }
+	return (j,measure(x).length);
+}
+def unitParameter(){
+	n:=0;
+	x:=vector(n,1:𝔹);
+	z:=u(x);
+	return z;
+}
+def main(){
+	r:=(called(),classicalParameter(),loop(),unitParameter());
+	assert(r==(0,0,(1,0),()));
+	return r;
+}
