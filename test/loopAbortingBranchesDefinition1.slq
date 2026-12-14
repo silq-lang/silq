@@ -1,0 +1,53 @@
+// args: --run
+
+def fails(a:!𝔹){ return ((2,a) coerce ⊥); }
+def constantCondition(n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		if true { k:=(2 coerce ⊥); } else { k:=(3 coerce ⊥); }
+		s+=k;
+	}
+	return s;
+}
+def failingAssert(n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		if i==0 { k:=(2 coerce ⊥); } else { assert(false); k:=3; }
+		s+=k;
+	}
+	return s;
+}
+def abortingCall(n:!ℕ){
+	s:=0;
+	repeat n {
+		if true { (k,b):=fails(true); } else { (k,b):=fails(false); }
+		s+=k;
+	}
+	return s;
+}
+def nested(n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		for j in 0..2 {
+			if true { k:=(2 coerce ⊥); } else { k:=(3 coerce ⊥); }
+			s+=k;
+		}
+	}
+	return s;
+}
+def doWhileReset(n:!ℕ){
+	s:=0;
+	c:=0;
+	do{
+		c+=1;
+	}while c<n {
+		if true { k:=(2 coerce ⊥); } else { k:=(3 coerce ⊥); }
+		s+=k;
+	}
+	return (c,s);
+}
+def main(){
+	r:=(constantCondition(0),failingAssert(0),abortingCall(0),nested(0),doWhileReset(1));
+	assert(r==(0,0,0,0,(1,0)));
+	return r;
+}
