@@ -1,0 +1,19 @@
+// args: --run
+
+def f(x:𝔹,n:!ℕ){
+	repeat 1 { if n>0 { m:=measure(f(0:𝔹,n sub 1)); } assert(false); }
+	return x;
+}
+def g(x:𝔹,n:!ℕ){
+	while true { if n>0 { m:=measure(g(0:𝔹,n sub 1)); } assert(false); }
+	return x;
+}
+def h(n:!ℕ){
+	do{ if n>0 { k:=dup(h(n sub 1)); forget(k); } assert(false); }while true;
+	return n;
+}
+def main(){
+	n:=0;
+	if n>0 { a:=measure(f(0:𝔹,n)); b:=measure(g(0:𝔹,n)); c:=h(n); }
+	return n;
+}
