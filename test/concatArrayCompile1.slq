@@ -1,0 +1,28 @@
+// args: --run
+
+g:=([0,3]:!ℕ^2)~([1]:!ℕ[]);
+h:=(((1,1,0)~(0,3))~(([0,0,3]:!ℕ[]):!ℕ[]));
+def f(n:!ℕ)⇒vector(n,0:𝔹);
+def lengthOfGlobal(){
+	x:=vector(g.length,0:𝔹);
+	return measure(x);
+}
+def componentOfConcat(){
+	return measure(f((([1]:!ℕ[])~vector(0,3:!ℕ))[0] coerce !ℕ));
+}
+def componentOfAnnotated(){
+	return measure(f((vector(1,2:!ℕ):!ℤ[])[0] coerce !ℕ));
+}
+def componentOfLet(){
+	n:=((let { t:=h; } in t)[4] coerce !ℕ);
+	x:=vector(n,0:𝔹);
+	return (n,measure(x));
+}
+def main(){
+	a:=lengthOfGlobal();
+	b:=componentOfConcat();
+	c:=componentOfAnnotated();
+	(n,d):=componentOfLet();
+	assert(a.length==3&&b.length==1&&c.length==2&&n==3&&d.length==3);
+	return (a,b,c,n,d);
+}
