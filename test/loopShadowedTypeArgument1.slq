@@ -1,0 +1,67 @@
+// args: --run
+
+def shadowedBefore[n:!ℕ](x:𝔹^n){
+	n:=1;
+	k:=0:!ℕ;
+	repeat 2 { k+=1; y:=dup(x); forget(y); }
+	return (measure(x),k+n);
+}
+def shadowedInBody[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 2 { n:=2; y:=dup(x); forget(y); k+=n; }
+	return (measure(x),k);
+}
+def earlyReturn[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	n:=1;
+	c:=0:!ℕ;
+	do { if k==1 { x[0]:=X(x[0]); } if c==1 { return (measure(x),k+n); } c+=1; } while c<3;
+	return (measure(x),k);
+}
+def whileMeasure[n:!ℕ](x:𝔹^n){
+	n:=0:!ℕ;
+	j:=0:!ℕ;
+	while j<2 { x[j]:=X(x[j]); x[j]:=measure(x[j]); y:=dup(x); forget(y); j+=1; }
+	return (measure(x),j+n);
+}
+def nestedLoops[n:!ℕ](x:𝔹^n){
+	n:=2;
+	k:=0:!ℕ;
+	for i in 0..2 { repeat 2 { y:=dup(x); forget(y); k+=1; } x[i]:=X(x[i]); }
+	return (measure(x),k+n);
+}
+def slicedDoWhile[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	n:=1;
+	c:=0:!ℕ;
+	do { y:=dup(x); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def slicedAssignment[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	n:=1;
+	c:=0:!ℕ;
+	do { y:=dup(x); k+=measure(y).length; c+=1; } while c<2;
+	n=0;
+	return (measure(x),k+n);
+}
+def nestedReturns[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	n:=0:!ℕ;
+	while k<1 { x':=x; x:=x'; if k==3 { return (measure(x),k); } repeat 1 { x':=x; x:=x'; if k==2 { return (measure(x),k); } } k+=1; }
+	x[n]:=X(x[n]);
+	return (measure(x),k);
+}
+def slicedRedefinition[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	c:=0:!ℕ;
+	do { y:=dup(x); forget(y); y:=dup(x); k+=measure(y).length; c+=1; } while c<2;
+	n:=k%3;
+	x[n]:=X(x[n]);
+	return (measure(x),k);
+}
+def main(){
+	r:=(shadowedBefore(vector(3,0:𝔹)),shadowedInBody(vector(2,0:𝔹)),earlyReturn(vector(3,0:𝔹)),whileMeasure(vector(3,0:𝔹)),nestedLoops(vector(2,0:𝔹)),slicedDoWhile(vector(3,0:𝔹)),slicedAssignment(vector(3,0:𝔹)),nestedReturns(vector(3,0:𝔹)),slicedRedefinition(vector(3,0:𝔹)));
+	assert(r==(([0,0,0],3),([0,0],4),([0,0,0],1),([1,1,0],2),([1,1],6),([0,0,0],7),([0,0,0],6),([1,0,0],1),([1,0,0],6)));
+	return r;
+}

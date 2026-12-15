@@ -1,0 +1,24 @@
+// args: --run
+
+def rep(f:𝔹!→mfree 𝔹,x:𝔹)mfree{
+	for i in 0..2 { x:=f(x); }
+	return x;
+}
+def inverted(const f:𝔹!→mfree 𝔹,x:𝔹)mfree{
+	for i in 0..3 { f(x):=x; }
+	return x;
+}
+def generic[a:qtype](const f:a!→mfree a,x:a)mfree{
+	repeat 2 { f(x):=x; }
+	return x;
+}
+def conditional[n:!ℕ](const k:uint[n],f:𝔹!→mfree 𝔹,x:𝔹)mfree{
+	for i in 0..2^n { if k<i { x:=f(x); } }
+	return x;
+}
+def main(){
+	k:=1:uint[2];
+	r:=(measure(reverse(rep)(X,1:𝔹)),measure(inverted(X,0:𝔹)),measure(generic(X,1:𝔹)),measure(reverse(conditional[2])(k,X,0:𝔹)),measure(k));
+	assert(r==(1,1,1,0,1));
+	return r;
+}
