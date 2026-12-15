@@ -1,0 +1,23 @@
+def loopMention[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	while k<3 { k+=n; if k>4 { return (measure(x),k); } }
+	n:=1; /// error
+	return (measure(x),k);
+}
+def mentionAfter[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	for i in 0..3 { if i==2 { return (measure(x),k); } k+=1; }
+	k+=n;
+	n:=1; /// error
+	return (measure(x),k);
+}
+def closureInLoop[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 3 {
+		g:=λ()qfree{ m:=n; n:=1; /// error
+			return m+n; };
+		k+=g();
+		if k>9 { return (measure(x),k); }
+	}
+	return (measure(x),k);
+}
