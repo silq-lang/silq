@@ -1,0 +1,12 @@
+// args: --run
+
+def direct(n:!ℕ)⇒vector(let { if n!=1 { m:=1; b:=vector(m,0:!𝔹); } else { b:=vector(1,0:!𝔹); } d:=b; } in 1,1:!𝔹);
+def nested(n:!ℕ)⇒vector(let { if n!=1 { m:=1; if n!=2 { b:=vector(m,0:!𝔹); } else { b:=vector(m,1:!𝔹); } } else { b:=vector(1,0:!𝔹); } d:=b; } in 1,1:!𝔹);
+def parameter(n:!ℕ)⇒vector(let { if n!=1 { m:=n+1; b:=vector(m,0:!𝔹); } else { b:=vector(n+1,0:!𝔹); } d:=b; } in d.length,1:!𝔹);
+def before(n:!ℕ)⇒vector(let { m:=2; if n!=1 { b:=vector(m,0:!𝔹); } else { b:=vector(2,0:!𝔹); } d:=b; } in d.length,1:!𝔹);
+def main(){
+	x:=vector(let { if 0!=1 { m:=1; b:=vector(m,0:!𝔹); } else { b:=vector(1,0:!𝔹); } d:=b; } in 1,1:!𝔹);
+	r:=(measure(direct(0)),measure(nested(0)),measure(nested(2)),measure(parameter(0)),measure(parameter(1)),measure(before(0)),dup(x));
+	assert(r==([1],[1],[1],[1],[1,1],[1,1],[1]));
+	return r;
+}
