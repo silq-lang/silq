@@ -1,0 +1,37 @@
+// args: --run
+
+def repeatLoop[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 2 { k+=1; x[0]:=X(x[0]); }
+	n:=0;
+	return (measure(x),k+n);
+}
+def inferredArgument[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 2 { y:=dup(x); forget(y); k+=1; }
+	n:=1;
+	return (measure(x),k+n);
+}
+def shadowedBefore[n:!ℕ](x:𝔹^n){
+	n:=1;
+	for i in 0..2 { x[n]:=X(x[n]); }
+	n=0;
+	return (measure(x),n);
+}
+def whileLoop[n:!ℕ](x:𝔹^n){
+	j:=0:!ℕ;
+	while j<2 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	n:=j+1;
+	return (measure(x),n);
+}
+def doWhileLoop[n:!ℕ](x:𝔹^n){
+	j:=0:!ℕ;
+	do { x[j]:=X(x[j]); j+=1; } while j<2;
+	n:=dup(j);
+	return (measure(x),n);
+}
+def main(){
+	r:=(repeatLoop(vector(3,0:𝔹)),inferredArgument(vector(2,0:𝔹)),shadowedBefore(vector(3,0:𝔹)),whileLoop(vector(3,0:𝔹)),doWhileLoop(vector(2,0:𝔹)));
+	assert(r==(([0,0,0],2),([0,0],3),([0,0,0],0),([1,1,0],3),([1,1],2)));
+	return r;
+}

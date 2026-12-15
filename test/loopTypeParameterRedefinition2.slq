@@ -1,0 +1,28 @@
+def loopMention[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 2 { k+=n; }
+	n:=1; /// error
+	return (measure(x),k);
+}
+def conditionMention[n:!ℕ](x:𝔹^n){
+	j:=0:!ℕ;
+	do { x[j]:=X(x[j]); j+=1; } while j<n;
+	n:=dup(j); /// error
+	return (measure(x),n);
+}
+def continuationMention[n:!ℕ](x:𝔹^n){
+	j:=0:!ℕ;
+	while j<2 { x[j]:=measure(x[j]); j+=1; }
+	k:=n;
+	n:=1; /// error
+	return (measure(x),k);
+}
+def closureInLoop[n:!ℕ](x:𝔹^n){
+	k:=0:!ℕ;
+	repeat 2 {
+		g:=λ()qfree{ m:=n; n:=1; /// error
+			return m+n; };
+		k+=g();
+	}
+	return (measure(x),k);
+}
