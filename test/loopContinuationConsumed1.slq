@@ -1,0 +1,37 @@
+def whileLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	while j<4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	forget(x);
+	z:=dup(x); /// error
+	return measure(z);
+}
+def doWhileLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	do{ x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }while j<4;
+	forget(x);
+	z:=dup(x); /// error
+	return measure(z);
+}
+def forLoop(){
+	x:=vector(4,0:𝔹);
+	for j in 0..4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); }
+	forget(x);
+	z:=dup(x); /// error
+	return measure(z);
+}
+def repeatLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	repeat 4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	forget(x);
+	z:=dup(x); /// error
+	return measure(z);
+}
+def afterReturn(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	while j<4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	return measure(x); x:=dup(x); /// error
+}
