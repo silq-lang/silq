@@ -1,0 +1,46 @@
+// args: --run
+
+def letAfterLoop(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if c==2 { for i in 0..2 { y:=X(y); j+=1; } (y,j):=let { y:=if j%2==1 { X(y) } else { y }; } in (y,j); }
+	return (x,y);
+}
+def conditionalAfterLoop(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	y:=if j%2==0 { X(y) } else { y };
+	if c==2 { for i in 0..3 { j+=2; if j==4 { x:=X(x); } } (x,y,j):=let { j+=2; } in (x,y,j); }
+	return (x,y);
+}
+def swapAfterLoop(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if c>1 { for i in 0..2 { x:=X(x); j+=1; } (x,y):=(y,x); } else { repeat 2 { if j%2==0 { y:=X(y); } j+=1; } z:=y; y:=X(z); }
+	return (x,y);
+}
+def nestedBranches(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if c<5 { if j==2 { repeat 3 { y:=X(y); j+=1; } y:=if j==5 { X(y) } else { y }; } else { for i in 0..1 { x:=X(x); } (x,y):=(y,x); } }
+	return (x,y);
+}
+def main(){
+	r:=();
+	for c in 1..4 {
+		for a in 0..4 {
+			x:=(a%2==1):𝔹; y:=(a>=2):𝔹;
+			(x,y):=letAfterLoop(x,y,c); (x,y):=reverse(letAfterLoop)((x,y),c);
+			(x,y):=conditionalAfterLoop(x,y,c); (x,y):=reverse(conditionalAfterLoop)((x,y),c);
+			(x,y):=swapAfterLoop(x,y,c); (x,y):=reverse(swapAfterLoop)((x,y),c);
+			(x,y):=nestedBranches(x,y,c); (x,y):=reverse(nestedBranches)((x,y),c);
+			(x,y):=reverse(swapAfterLoop)((x,y),c); (x,y):=swapAfterLoop(x,y,c);
+			(m,n):=measure(x,y);
+			assert(m==(a%2==1)&&n==(a>=2));
+		}
+	}
+	q:=H(0:𝔹);
+	(q,y):=letAfterLoop(q,1:𝔹,2); (q,y):=reverse(letAfterLoop)((q,y),2);
+	(q,y):=swapAfterLoop(q,y,2); (q,y):=reverse(swapAfterLoop)((q,y),2);
+	(q,y):=nestedBranches(q,y,2); (q,y):=reverse(nestedBranches)((q,y),2);
+	(s,t):=measure(H(q),y);
+	assert(s==0&&t==1);
+	u:=(measure(letAfterLoop(0:𝔹,0:𝔹,2)),measure(conditionalAfterLoop(0:𝔹,0:𝔹,2)),measure(swapAfterLoop(1:𝔹,0:𝔹,2)),measure(swapAfterLoop(1:𝔹,0:𝔹,1)),measure(nestedBranches(0:𝔹,1:𝔹,2)));
+	return u;
+}
