@@ -1,0 +1,40 @@
+// args: --run
+
+def forgotten(x:𝔹,j:!ℕ)qfree{
+	(x,j):=let { (x,j):=let { j+=2; } in (x,j); } in (x,j);
+	return x;
+}
+def readAfter(x:𝔹,j:!ℕ)qfree{
+	(x,j):=let { (x,j):=let { j+=2; } in (x,j); } in (x,j);
+	y:=if j==3 { X(x) } else { x };
+	return y;
+}
+def returned(x:𝔹,j:!ℕ)qfree{
+	(x,j):=let { (x,j):=let { j+=2; } in (x,j); } in (x,j);
+	return (x,j);
+}
+def between(x:𝔹,y:𝔹,j:!ℕ)qfree{
+	(x,y,j):=let { if j==5 { x:=X(x); } (x,y,j):=let { j+=2; } in (x,y,j); y:=if j%2==1 { X(y) } else { y }; } in (x,y,j);
+	return (x,y);
+}
+def main(){
+	r:=();
+	for j in 0..4 {
+		for a in 0..4 {
+			x:=(a%2==1):𝔹; y:=(a>=2):𝔹;
+			x:=forgotten(x,j); x:=reverse(forgotten)(x,j);
+			x:=readAfter(x,j); x:=reverse(readAfter)(x,j);
+			(x,k):=returned(x,j); x:=reverse(returned)((x,k),j);
+			(x,y):=between(x,y,j); (x,y):=reverse(between)((x,y),j);
+			(x,y):=reverse(between)((x,y),j); (x,y):=between(x,y,j);
+			(m,n):=measure(x,y);
+			assert(m==(a%2==1)&&n==(a>=2));
+		}
+	}
+	q:=H(0:𝔹);
+	(q,y):=between(q,1:𝔹,5); (q,y):=reverse(between)((q,y),5);
+	q:=readAfter(q,1); q:=reverse(readAfter)(q,1);
+	(s,t):=measure(H(q),y);
+	assert(s==0&&t==1);
+	return (measure(readAfter(0:𝔹,1)),measure(between(0:𝔹,0:𝔹,5)),measure(between(1:𝔹,0:𝔹,1)));
+}
