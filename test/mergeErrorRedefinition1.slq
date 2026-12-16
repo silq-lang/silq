@@ -1,0 +1,32 @@
+def forLoop(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	for i in [0..n){
+		bit:=H(0:𝔹); /// error
+		if last { φ~=[(last,bit)]; } /// error
+		last:=bit; /// error
+	}
+	return (φ,last); /// error
+}
+def repeatLoop(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	repeat n {
+		bit:=H(0:𝔹); /// error
+		if last=0 { φ~=[(last,bit)]; } /// error
+		last:=bit; /// error
+	}
+	return (φ,last); /// error
+}
+def copied(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	for i in [0..n){
+		bit:=H(0:𝔹); /// error
+		next:=dup(bit);
+		if last=0 { φ~=[(last,bit)]; } /// error
+		last:=next;
+	}
+	measure(last);
+	return φ; /// error
+}
