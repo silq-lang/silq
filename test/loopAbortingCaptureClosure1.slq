@@ -1,0 +1,33 @@
+// args: --run
+
+def reads(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	repeat 2 { if m>5 { m+=2; g:=λ()⇒dup(m); y:=g(); assert(false); } }
+	return x;
+}
+def moves(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	for i in 0..2 { if m>5 { m+=2; y:=(λ()⇒move(m))(); assert(false); } }
+	return x;
+}
+def consumes(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	k:=0;
+	while k<2 { k+=1; if m>5 { y:=(λ(){ if false { return move(m); } return move(m); })(); assert(false); } }
+	return x;
+}
+def local(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	repeat 2 { if m>5 { m+=2; def h(k:!ℕ)⇒k+m; y:=h(1); assert(false); } }
+	return x;
+}
+def shadowed(m:!ℕ){
+	x:=vector(m,1:!𝔹);
+	repeat 2 { if m>5 { m+=2; h:=λ(m:!ℕ)⇒m+1; y:=h(m); assert(false); } }
+	return x;
+}
+def main(){
+	r:=(reads(2),moves(3),consumes(1),local(2),shadowed(4));
+	assert(r==([1,1],[1,1,1],[1],[1,1],[1,1,1,1]));
+	return r;
+}
