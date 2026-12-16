@@ -1,0 +1,63 @@
+// args: --run
+
+def one(k:!ℕ)⇒vector(let {
+	def go(){
+		s:=1;
+		def lf(){ w:=move(go); return 1; }
+		return s;
+	}
+} in go(),true);
+def two(k:!ℕ)⇒vector(let {
+	def go(){
+		s:=2;
+		def lf(c:!𝔹){ if c { return 0; } w:=move(go); return 1; }
+		return s;
+	}
+} in go(),false);
+def three(k:!ℕ)⇒vector(let {
+	def go(n:!ℕ):!ℕ{
+		g:=λ()⇒move(go);
+		return n+k;
+	}
+} in go(1),true);
+def four(k:!ℕ)⇒vector(let {
+	def go(n:!ℕ):!ℕ{
+		def lf(){ return go(0); }
+		if n>0 { return lf()+1; }
+		return 1;
+	}
+} in go(2),false);
+def five(k:!ℕ)⇒vector(let {
+	a:=k+1;
+	def go(n:!ℕ):!ℕ{
+		def lf(){ return go(0)+a; }
+		if n>0 { return lf(); }
+		return 0;
+	}
+} in go(1),true);
+def six(k:!ℕ)⇒vector(let {
+	a:=k+1;
+	def go(n:!ℕ):!ℕ{
+		def lf(){ return go(0); }
+		if n>0 { return lf()+1; }
+		return a;
+	}
+} in go(1),true);
+def seven(k:!ℕ)⇒vector(let {
+	a:=k+1;
+	b:=k+2;
+	def go(n:!ℕ):!ℕ{
+		def lf(m:!ℕ){
+			def lf2(){ return go(m); }
+			return lf2();
+		}
+		if n>0 { return lf(n-1)+b; }
+		return a;
+	}
+} in go(2),true);
+def main(){
+	x:=one(3); y:=two(3); z:=three(2); u:=four(0); v:=five(1); w:=six(1); t:=seven(0);
+	r:=(measure(x),measure(y),measure(z),measure(u),measure(v),measure(w),measure(t));
+	assert(r==([1],[0,0],[1,1,1],[0,0],[1,1],[1,1,1],[1,1,1,1,1]));
+	return r;
+}
