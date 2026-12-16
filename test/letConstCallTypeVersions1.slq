@@ -1,0 +1,52 @@
+
+def bar(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); } in a+1), false);
+def baz(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in x+1, false);
+def known(){
+	m:=2;
+	const z:=bar(m);
+	forget(z=vector(m+1,false));
+}
+def measured(){
+	q:=H(0);
+	m:=measure(q);
+	const z:=bar(m);
+	forget(z=vector(m+1,false));
+}
+def tuple(m:!ℕ){
+	(const z,):=(bar(m),);
+	forget(z=vector(m+1,false));
+}
+def pair(m:!ℕ){
+	(const z,w):=(bar(m),1);
+	forget(z=vector(m+1,false));
+	return w;
+}
+def directResult(m:!ℕ){
+	const z:=baz(m);
+	forget(z=vector(m+1,false));
+}
+def forgetConst(m:!ℕ){
+	const z:=bar(m);
+	const y:=bar(m);
+	forget(z=y);
+}
+def merged(m:!ℕ){
+	const z:=bar(m);
+	if measure(H(0)) { u:=dup(z); } else { u:=bar(m); }
+	return u;
+}
+def compared(m:!ℕ){
+	const z:=bar(m);
+	u:=bar(m);
+	return z=u;
+}
+def mergedPlain(m:!ℕ){
+	z:=bar(m);
+	if measure(H(0)) { u:=dup(z); } else { u:=bar(m); }
+	return u;
+}
+def comparedPlain(m:!ℕ){
+	z:=bar(m);
+	u:=bar(m);
+	return z=u;
+}
