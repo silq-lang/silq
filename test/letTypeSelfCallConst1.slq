@@ -1,0 +1,7 @@
+def k[m:!ℕ](x:!𝔹^(let { const w:=k[1]; } in m))⇒x; /// error
+def j[m:!ℕ](x:!𝔹^(let { with { const w:=j[1]; } do { r:=w(vector(1,0:!𝔹)); } } in m))⇒x; /// error
+def i[m:!ℕ](x:!𝔹^(let { w:=dup(i[1]); } in m))⇒x; /// error
+def main(){
+	a:=k[1](vector(1,0:!𝔹)); /// error
+	return a;
+}
