@@ -1,0 +1,4 @@
+def f(m:!ℕ):!𝔹^(let { r:=(f(1),1)[1]; } in m)⇒vector(m,0:!𝔹); /// error
+def aux(m:!ℕ)⇒g(m);
+def g(m:!ℕ):!𝔹^(let { r:=(aux(1),1)[1]; } in m+2)⇒vector(m+2,0:!𝔹); /// error
+def main(){ return (f(2),g(2)); }
