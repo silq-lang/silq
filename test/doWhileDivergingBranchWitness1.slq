@@ -1,0 +1,89 @@
+// args: --run
+
+// (the recomputations of `--remove-loops` run the branch that continues instead of a conditional whose other branch
+// diverges: the witnesses of the arrays that it opens were declared after the loop of each recomputation under the same
+// names, and the code after the conditional mentioned the witnesses that the merge declares for them, which the
+// recomputations did not declare and the definitions computed again after the loop declared under other names)
+def bits(k:!ℕ):!𝔹[]⇒vector(k,1:!𝔹);
+def staticThen(){
+	x:=(1:𝔹,0:𝔹);
+	do{
+		if true { v:=x coerce 𝔹[]; } else { v:=x coerce 𝔹[]; }
+		x:=v coerce 𝔹×𝔹;
+	}while false;
+	return measure(x);
+}
+def staticElse(){
+	x:=(0:𝔹,1:𝔹);
+	i:=0;
+	do{
+		if false { v:=x coerce 𝔹[]; } else { v:=x coerce 𝔹[]; }
+		v[0]:=X(v[0]);
+		x:=v coerce 𝔹×𝔹;
+		i+=1;
+	}while i<2;
+	return measure(x);
+}
+def abortingElse(){
+	x:=(1:𝔹,1:𝔹);
+	i:=0;
+	do{
+		if i<5 { v:=x coerce 𝔹[]; } else { v:=x coerce 𝔹[]; assert(false); }
+		v[1]:=X(v[1]);
+		x:=v coerce 𝔹×𝔹;
+		i+=1;
+	}while i<3;
+	return measure(x);
+}
+def nested(){
+	t:=𝔹×𝔹;
+	x:=(1:𝔹,1:𝔹) coerce t;
+	i:=0;
+	do{
+		if true { v:=x coerce 𝔹[]; } else { v:=x coerce 𝔹[]; }
+		v[0]:=X(v[0]);
+		x:=v coerce t;
+		j:=0;
+		do{ w:=x coerce 𝔹[]; x:=w coerce t; x[1]:=X(x[1]); j+=1; }while j<2;
+		i+=1;
+	}while i<2;
+	return measure(x);
+}
+def consumedInBranch(){
+	x:=(1:𝔹,0:𝔹);
+	i:=0;
+	do{
+		if true { v:=x coerce 𝔹[]; v[0]:=X(v[0]); x:=v coerce 𝔹×𝔹; } else { v:=x coerce 𝔹[]; x:=v coerce 𝔹×𝔹; }
+		i+=1;
+	}while i<3;
+	return measure(x);
+}
+def mergeWitness(m:!ℕ){
+	s:=0;
+	j:=0;
+	do{
+		if true { v:=bits(m+j) as 𝔹[]; } else { v:=bits(m+j) as 𝔹[]; }
+		y:=dup(v);
+		w:=measure(y);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	return s;
+}
+def mergeWitnessAborting(m:!ℕ){
+	s:=0;
+	j:=0;
+	do{
+		if j<5 { v:=bits(m+j) as 𝔹[]; } else { v:=bits(m) as 𝔹[]; assert(false); }
+		y:=dup(v);
+		w:=measure(y);
+		s+=w.length;
+		j+=1;
+	}while j<3;
+	return s;
+}
+def main(){
+	r:=(staticThen(),staticElse(),abortingElse(),nested(),consumedInBranch(),mergeWitness(3),mergeWitnessAborting(1));
+	assert(r==([1,0],[0,1],[1,0],[1,1],[0,0],7,6));
+	return r;
+}
