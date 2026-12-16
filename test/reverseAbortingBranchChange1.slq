@@ -1,0 +1,70 @@
+// args: --run
+
+def localRead(x:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if c==5 { if x { j+=1; assert(false); } }
+	y:=if j==2 { X(x) } else { x };
+	return y;
+}
+def letConsumed(x:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	y:=let { j+=1; if c==5 { if x { j+=1; assert(false); } } if j==3 { x:=X(x); } } in x;
+	return y;
+}
+def letReturned(x:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	(y,j):=let { j+=1; if c==5 { if x { j+=1; assert(false); } } } in (x,j);
+	z:=if j==3 { X(y) } else { y };
+	return z;
+}
+def loopLet(x:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	for i in 0..2 { (x,j):=let { j+=1; if c==5 { if x { j+=1; assert(false); } } y:=if j==3 { X(x) } else { x }; } in (y,j); }
+	return x;
+}
+def otherBranch(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if c==5 { if x { y:=X(y); } else { j+=1; assert(false); } }
+	j+=1;
+	if j==3 { x:=X(x); }
+	return (x,y);
+}
+def parameter(x:𝔹,k:!ℕ)qfree{
+	if k==5 { if x { k+=1; assert(false); } }
+	y:=if k==2 { X(x) } else { x };
+	return y;
+}
+def returnedRead(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	if j==2 { y:=X(y); }
+	(x,y):=(x,y);
+	if c==5 { if x { y:=X(y); } else { j+=2; assert(false); } }
+	return (x,y,j);
+}
+def nestedLets(x:𝔹,y:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	(x,y,j):=let { (x,y,j):=let { if c==5 { if x { j+=2; assert(false); } } } in (x,y,j); if c==9 { if x { y:=X(y); } else { j+=2; assert(false); } } } in (x,y,j);
+	z:=if j==2 { X(y) } else { y };
+	return (x,z);
+}
+def aborting(x:𝔹,const c:!ℕ)qfree{
+	j:=dup(c);
+	y:=let { if x { j+=1; assert(false); } } in x; /// run_error
+	return y;
+}
+def main(){
+	r:=(measure(reverse(localRead)(localRead(1:𝔹,2),2)),measure(reverse(letConsumed)(letConsumed(1:𝔹,2),2)),measure(reverse(letReturned)(letReturned(1:𝔹,2),2)),measure(reverse(loopLet)(loopLet(1:𝔹,2),2)),measure(reverse(parameter)(parameter(1:𝔹,2),2)));
+	assert(r==(1,1,1,1,1));
+	s:=(measure(H(reverse(localRead)(localRead(H(0:𝔹),2),2))),measure(H(reverse(letConsumed)(letConsumed(H(0:𝔹),2),2))),measure(H(reverse(letReturned)(letReturned(H(0:𝔹),2),2))),measure(H(reverse(loopLet)(loopLet(H(0:𝔹),2),2))),measure(H(reverse(parameter)(parameter(H(0:𝔹),2),2))));
+	assert(s==(0,0,0,0,0));
+	t:=(measure(localRead(1:𝔹,2)),measure(letConsumed(1:𝔹,2)),measure(letReturned(1:𝔹,2)),measure(loopLet(1:𝔹,2)),measure(parameter(1:𝔹,2)),measure(reverse(localRead)(0:𝔹,3)),measure(reverse(loopLet)(0:𝔹,1)));
+	assert(t==(0,0,0,0,0,0,1));
+	(a,b):=reverse(otherBranch)(otherBranch(1:𝔹,0:𝔹,2),2);
+	(c,d,j):=returnedRead(1:𝔹,0:𝔹,2);
+	(e,f):=reverse(returnedRead)((c,d,j),2);
+	(g,h):=reverse(nestedLets)(nestedLets(1:𝔹,0:𝔹,2),2);
+	u:=measure(a,b,e,f,g,h);
+	assert(u==(1,0,1,0,1,0));
+	v:=reverse(aborting)(0:𝔹,2);
+	return (r,s,t,u,measure(v));
+}
