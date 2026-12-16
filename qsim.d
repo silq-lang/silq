@@ -4226,7 +4226,7 @@ struct Interpreter(QState){
 			QState.Value result;
 			bool first=true;
 			foreach(k,_;qstate.state){
-				auto v=value.classicalValue(k);
+				auto v=value.classicalValue(k.dup()); // (without consuming the components that it reads, which the `forget` below needs, as for `QState.project`, e.g., those of a moved variable, see `QVar.consumedOnRead`)
 				if(first){
 					result=v;
 					first=false;

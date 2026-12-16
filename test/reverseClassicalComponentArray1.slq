@@ -1,0 +1,16 @@
+// args: --run
+
+def app2(a:𝔹,b:𝔹)⇒(a,b,0:!𝔹,1:!𝔹);
+def first(a:𝔹,b:𝔹)⇒(1:!𝔹,a,b);
+def f(x:𝔹,y:𝔹)mfree{ w:=app2(x,y):𝔹[]; return w; }
+def g(x:𝔹,y:𝔹)mfree{ w:=first(x,y):𝔹[]; return w; }
+def main(){
+	(k,l):=reverse(f)([0:𝔹,1:𝔹,0:𝔹,1:𝔹]:𝔹[]);
+	q:=[1:𝔹,1:𝔹,0:𝔹,1:𝔹]:𝔹[];
+	(m,n):=reverse(f)(q);
+	(s,t):=reverse(g)([1:𝔹,0:𝔹,1:𝔹]:𝔹[]);
+	(u,v):=reverse(f)([H(0:𝔹),1:𝔹,0:𝔹,1:𝔹]:𝔹[]);
+	r:=measure(k,l,m,n,s,t,H(u),v);
+	assert(r==(0,1,1,1,0,1,0,1));
+	return r;
+}
