@@ -1,0 +1,55 @@
+// args: --run
+
+def classicalUpdate(x:𝔹,y:𝔹,const c:!ℕ){
+	j:=dup(c);
+	k:=j;
+	if c==5 { if x { y:=X(y); } else { j-=2; assert(false); } }
+	x:=X(x);
+	if j==3 { y:=X(y); }
+	return (x,y,j,k);
+}
+def classicalForget(x:𝔹,y:𝔹,const c:!ℕ){
+	j:=dup(c);
+	(k,l):=(j,j);
+	if c==5 { if x { forget(j); assert(false); } else { y:=X(y); } }
+	(x,y):=(x,y);
+	t:=dup(j);
+	return (x,y,t,k,l);
+}
+def parameter(x:𝔹,y:𝔹,k:!ℕ,const c:!ℕ){
+	e:=k;
+	if c==5 { if x&&y { k+=1; assert(false); } }
+	x:=X(x);
+	y:=if k==2 { X(y) } else { y };
+	return (x,y,k,e);
+}
+def quantumValue(x:𝔹,y:𝔹,a:𝔹,const c:!ℕ){
+	v0:=dup(a);
+	e:=v0;
+	if c==5 { if x { y:=X(y); } else { z:=v0; assert(false); } }
+	x:=X(x);
+	w:=dup(v0);
+	return (x,y,e,w,v0,a);
+}
+def inLoop(x:𝔹,y:𝔹,const c:!ℕ){
+	j:=dup(c);
+	k:=j;
+	for i in 0..2 { if c==5 { if x { j+=1; assert(false); } else { y:=X(y); } } }
+	x:=X(x);
+	if j==3 { y:=X(y); }
+	return (x,y,j,k);
+}
+def aborting(x:𝔹,y:𝔹,const c:!ℕ){
+	j:=dup(c);
+	k:=j;
+	if x { y:=X(y); } else { j-=2; assert(false); } /// run_error
+	x:=X(x);
+	if j==3 { y:=X(y); }
+	return (x,y,j,k);
+}
+def main(){
+	r:=(measure(classicalUpdate(0:𝔹,0:𝔹,3)),measure(classicalForget(1:𝔹,0:𝔹,2)),measure(parameter(1:𝔹,1:𝔹,2,3)),measure(quantumValue(0:𝔹,1:𝔹,1:𝔹,4)),measure(inLoop(1:𝔹,0:𝔹,3)));
+	assert(r==((1,1,3,3),(1,0,2,2,2),(0,0,2,2),(1,1,1,1,1,1),(0,1,3,3)));
+	s:=measure(aborting(0:𝔹,0:𝔹,3));
+	return (r,s);
+}
