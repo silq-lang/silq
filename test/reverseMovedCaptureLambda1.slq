@@ -1,0 +1,10 @@
+// args: --run
+
+def g(v:𝔹)qfree{
+	y:=let { } in (λ()⇒move(v))(); /// TODO
+	return y;
+}
+def main(){
+	r:=reverse(g)(1:𝔹); /// TODO
+	return measure(r);
+}
