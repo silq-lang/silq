@@ -1,0 +1,24 @@
+def f(q:𝔹){
+	y:=if true { H(q) }; /// error
+	return y;
+}
+def g(){
+	x:=0:!𝔹;
+	dup(x):=if true { 1 }; /// error
+	return x;
+}
+def h(c:!𝔹){
+	a:=1:!ℕ;
+	b:=if c { a+1 }; /// error
+	b:=a+2;
+	return b;
+}
+def k(q:𝔹){
+	(if true { q }):=H(q); /// error
+	return q;
+}
+def m(){
+	x:=H(0:𝔹);
+	x:=if true { measure(x) }; /// error
+	return x;
+}
