@@ -1,0 +1,76 @@
+// args: --run
+
+def nested(a:𝔹,k:!𝔹,l:!𝔹):𝔹{
+	v0:=dup(a);
+	if k {
+		if l { y:=measure(a); assert(false); }
+		assert(false);
+	} else { assert(false); }
+	forget(v0);
+	return a;
+}
+def outOfBounds(a:𝔹,k:!𝔹,l:!𝔹):𝔹{
+	v0:=dup(a);
+	if k {
+		if l { x:=(a,true); y:=measure(x); assert(false); }
+		c:=(measure(0:𝔹),)[2];
+		if c { assert(false); }
+	} else { assert(false); }
+	forget(v0);
+	return a;
+}
+def readAfter(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	if k { if l { y:=measure(a); assert(false); } assert(false); } else { assert(false); }
+	t:=measure(dup(v0));
+	forget(v0);
+	return (a,t);
+}
+def reachableReturn(a:𝔹,k:!𝔹,l:!𝔹):𝔹{
+	v0:=dup(a);
+	if k {
+		if l { forget(v0); return a; }
+		assert(false);
+	} else { assert(false); }
+	forget(v0);
+	return a;
+}
+def inLoop(a:𝔹,k:!𝔹,l:!𝔹,n:!ℕ):𝔹{
+	for i in 0..n {
+		v0:=dup(a);
+		if k { if l { y:=measure(a); assert(false); } assert(false); } else { assert(false); }
+		forget(v0);
+	}
+	return a;
+}
+def bothAbort(a:𝔹,k:!𝔹,m:!𝔹):𝔹{
+	if m { v0:=dup(a); if k { assert(false); } else { assert(false); } } else { assert(false); }
+	return a;
+}
+def returnOrAbort(a:𝔹,k:!𝔹,m:!𝔹):𝔹{
+	if m { return a; } else { v0:=dup(a); if k { assert(false); } else { assert(false); } }
+	return a;
+}
+def partialReturn(a:𝔹,k:!𝔹,l:!𝔹):𝔹{ // (the other branch returns on some paths)
+	v0:=dup(a);
+	if l { if k { } else { forget(v0); return a; } } else { if k { assert(false); } else { assert(false); } }
+	forget(v0);
+	return a;
+}
+def run(c:!𝔹,a:𝔹){ // (the calls abort)
+	if c {
+		a:=nested(a,true,false);
+		a:=outOfBounds(a,true,false);
+		(a,t):=readAfter(a,true,false);
+		a:=inLoop(a,true,false,1);
+		a:=bothAbort(a,true,true);
+		a:=returnOrAbort(a,true,false);
+		a:=partialReturn(a,true,false);
+	}
+	return a;
+}
+def main(){
+	r:=measure(reachableReturn(1:𝔹,true,true),run(false,1:𝔹),inLoop(0:𝔹,false,false,0),returnOrAbort(1:𝔹,false,true),partialReturn(1:𝔹,true,true),partialReturn(0:𝔹,false,true));
+	assert(r==(1,1,0,1,1,0));
+	return r;
+}

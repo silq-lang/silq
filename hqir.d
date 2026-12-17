@@ -6492,6 +6492,8 @@ class ScopeWriter {
 			CReg cr;
 			if(cond.isClassical) cr = ccg.cond(cond.creg, rFalse.abortWitness, rTrue.abortWitness);
 			else cr = rTrue.abortWitness;
+			ifTrue.checkEmpty(true); // (the variables of the branches that nested conditionals that abort do not consume)
+			ifFalse.checkEmpty(true);
 			return new IteAbort(cond, cr);
 		}
 
@@ -6555,6 +6557,8 @@ class ScopeWriter {
 			if(rFalse.isConditionalReturn()) {
 				rFalse.forgetCond(ifFalseOrig);
 			}
+			if(!rTrue.mayPass && abortsOnly(rTrue, e.then)) ifTrueOrig.checkEmpty(true); // (the variables of a branch that only aborts, see below)
+			if(!rFalse.mayPass && abortsOnly(rFalse, e.othw)) ifFalseOrig.checkEmpty(true);
 
 			if(cond.isQuantum) qcg.forget(cond.qreg);
 			if(continuesPartially) return continuedBy(new ItePartialReturn(retCond, ret, reachable), rTrue.mayPass ? 1 : 2);
@@ -6569,6 +6573,8 @@ class ScopeWriter {
 		if(!rTrue.isPass && !rFalse.isPass) {
 			RetValue retTrue = rTrue.asValue(ifTrue, nscope.getFunction().ret);
 			RetValue retFalse = rFalse.asValue(ifFalse, nscope.getFunction().ret);
+			if(abortsOnly(rTrue, e.then)) ifTrue.checkEmpty(true); // (the variables of a branch that only aborts that nested conditionals that abort do not consume, as above; a branch that returns consumes its variables)
+			if(abortsOnly(rFalse, e.othw)) ifFalse.checkEmpty(true);
 			RetValue ret = RetValue.valMerge(cond, retFalse, retTrue, this);
 			return new IteReturn(cond, ret);
 		}
@@ -6583,7 +6589,7 @@ class ScopeWriter {
 		}
 		if(rTrue.isReturn) {
 			assert(rFalse.isPass);
-			ifTrue.checkEmpty(false);
+			ifTrue.checkEmpty(abortsOnly(rTrue, e.then)); // (a return of the error values of aborts, see `abortsOnly`)
 			if(abortsBeforeContinuation(e.then)) carry(cond, ifTrue);
 			return continuedBy(new ItePartialReturn(cond, rTrue.retValue, ifFalse), 2);
 		}
@@ -6598,7 +6604,7 @@ class ScopeWriter {
 		}
 		if(rFalse.isReturn) {
 			assert(rTrue.isPass);
-			ifFalse.checkEmpty(false);
+			ifFalse.checkEmpty(abortsOnly(rFalse, e.othw)); // (as above)
 			if(abortsBeforeContinuation(e.othw)) carry(cond.invert(), ifFalse);
 			return continuedBy(new ItePartialReturn(cond.invert(), rFalse.retValue, ifTrue), 1);
 		}
@@ -6701,10 +6707,11 @@ class ScopeWriter {
 		return r;
 	}
 
-	static bool abortsOnly(Result r, Expression[] stmts...) { // (code without `return` whose result does not pass aborts on all of its paths, also where the results of its nested conditionals combine to a return of their error values, see `combineResults`)
+	bool abortsOnly(Result r, Expression[] stmts...) { // (code in which no `return` of the function returns, whose result does not pass, aborts on all of its paths, also where the results of its nested conditionals combine to a return of their error values, see `combineResults`; a `return` after code that always aborts does not return, e.g., in `if c { if d { assert(false); } assert(false); } else { assert(false); } return x;`)
 		if(r.isAbort) return true;
 		if(r.mayPass) return false;
-		foreach(s; stmts) foreach(x; s.subexpressions) if(cast(ast_exp.ReturnExp) x) return false;
+		auto fd = nscope.getFunction();
+		foreach(s; stmts) foreach(x; s.subexpressions) if(cast(ast_exp.ReturnExp) x) if(ctx.returnsOf.get(cast(void*) x, null) is fd) return false;
 		return true;
 	}
 
@@ -6733,6 +6740,7 @@ class ScopeWriter {
 			forgetVar(decl, getVar(decl, false));
 		}
 		checkEmpty(false);
+		ctx.returnsOf[cast(void*) e] = nscope.getFunction(); // (see `abortsOnly`)
 		return Result.returns(RetValue(r));
 	}
 
@@ -10388,7 +10396,7 @@ class Writer {
 		foreach(i, cap; fi.constCaptures) {
 			if(cap.innerDecl) sc.getVar(cap.innerDecl, false);
 		}
-		sc.checkEmpty(ScopeWriter.abortsOnly(res, fd.body_));
+		sc.checkEmpty(sc.abortsOnly(res, fd.body_));
 
 		auto rv = res.asValue(sc, fd.ret);
 		assert(rv.classicalRet && !rv.quantumRet);
@@ -10653,6 +10661,7 @@ class Writer {
 	CReg floatZero, floatOne, floatPi;
 	RTTI unitRTTI, classicalRTTI, qubitRTTI, qfuncMovedRTTI, qfuncConstRTTI, qfuncOnceRTTI;
 	size_t unionBinders; // (for the names of the bound variables of unions, see `ScopeWriter.unionOpen`)
+	MapSX!(void*,ast_decl.FunctionDef) returnsOf; // (the functions whose code returns by the `return` statements, keyed by them, see `ScopeWriter.abortsOnly`)
 
 private:
 	MapSX!(string,CReg) literals;
