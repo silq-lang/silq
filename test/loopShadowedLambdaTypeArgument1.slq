@@ -1,0 +1,34 @@
+// args: --run
+
+def slicedDoWhile[n:!ℕ](x:𝔹^n){ // (the mutant of `loopShadowedTypeArgument1` that the fuzzer found)
+	k:=0:!ℕ;
+	n:=1;
+	c:=0:!ℕ;
+	do { y:=(λ()⇒dup(x))(); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def measured[n:!ℕ](x:𝔹^n){
+	n:=1;
+	c:=0:!ℕ;
+	do { y:=(λ()⇒dup(x))(); z:=measure(y); c+=1; } while c<2;
+	return (measure(x),z,n);
+}
+def stored[n:!ℕ](x:𝔹^n){
+	n:=2;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { g:=λ()qfree⇒dup(x); y:=g(); forget(g); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def nested[n:!ℕ](x:𝔹^n){
+	n:=1;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { y:=(λ()⇒(λ()⇒dup(x))())(); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def main(){
+	r:=(slicedDoWhile(vector(3,0:𝔹)),measured(vector(2,1:𝔹)),stored(vector(2,0:𝔹)),nested(vector(1,1:𝔹)));
+	assert(r==(([0,0,0],7),([1,1],[1,1],1),([0,0],6),([1],3)));
+	return r;
+}
