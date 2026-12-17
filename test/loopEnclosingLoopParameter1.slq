@@ -1,0 +1,145 @@
+// args: --run
+
+def forInDoWhile(const d:!ℕ){
+	do{
+		if d<1 {
+			for i in 0..2 { if d<2 { return d; } }
+			return d+2;
+		}
+	}while false;
+	return 3;
+}
+
+def afterConditionalLoop(const d:!ℕ){
+	do{
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return 3; } } }
+			repeat 0 { if d==1 { return 2; } }
+			return d;
+		}
+	}while false;
+	return 1;
+}
+
+def twoConditionalLoops(const d:!ℕ){
+	do{
+		if d>0 {
+			if d==9 { repeat 1 { if d<1 { return 3; } } }
+			if d==8 { for i in 0..1 { if d<1 { return i; } } }
+			repeat 0 { if d==1 { return 2; } }
+			return d+40;
+		}
+	}while false;
+	return 50;
+}
+
+def nestedDoWhile(const d:!ℕ){
+	do{
+		do{
+			if d==2 {
+				if d==1 { repeat 1 { if d<1 { return 3; } } }
+				repeat 0 { if d==1 { return 2; } }
+				return d;
+			}
+		}while false;
+	}while false;
+	return 1;
+}
+
+def carried(const d:!ℕ){
+	k:=0:!ℕ;
+	do{
+		k+=1;
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return 3; } } }
+			repeat 0 { if d==1 { return 2; } }
+			return d+k;
+		}
+	}while k<2;
+	return k;
+}
+
+def quantumValue(const d:!ℕ,x:𝔹){
+	do{
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return (3,x); } } }
+			repeat 0 { if d==1 { return (2,x); } }
+			return (d,x);
+		}
+	}while false;
+	return (1,x);
+}
+
+def repeatCount(const d:!ℕ){
+	do{
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return 3; } } }
+			repeat d { if d==1 { return 2; } }
+			return d;
+		}
+	}while false;
+	return 1;
+}
+
+def forRange(const d:!ℕ){
+	do{
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return 3; } } }
+			for i in 0..d { if d==i+5 { return 2; } }
+			return d;
+		}
+	}while false;
+	return 1;
+}
+
+def whileCondition(const d:!ℕ){
+	do{
+		if d==2 {
+			if d==1 { repeat 1 { if d<1 { return 3; } } }
+			k:=0:!ℕ;
+			while k<d { k+=1; if d==k+5 { return 2; } }
+			return d+k;
+		}
+	}while false;
+	return 1;
+}
+
+def shadowingParameter[n:!ℕ](x:!𝔹^n){
+	def h(const n:!ℕ){
+		do{
+			if n==2 {
+				if n==1 { repeat 1 { if n<1 { return (3,x); } } }
+				repeat 1 { y:=dup(x); forget(y); if n==5 { return (4,x); } }
+				return (n,x);
+			}
+		}while false;
+		return (1,x);
+	}
+	return h(2);
+}
+
+def shadowedTypeParameter[n:!ℕ](x:!𝔹^n){
+	def h(const n:!ℕ){
+		do{
+			if n==2 {
+				if n==1 { repeat 1 { if n<1 { return 3; } } }
+				repeat 1 { y:=dup(x); forget(y); }
+				return n;
+			}
+		}while false;
+		return 1;
+	}
+	return h(2);
+}
+
+def main(){
+	(a,x):=quantumValue(2,false);
+	(b,y):=quantumValue(1,true);
+	r:=(forInDoWhile(0),forInDoWhile(1),afterConditionalLoop(2),afterConditionalLoop(0),twoConditionalLoops(1),twoConditionalLoops(0),nestedDoWhile(2),nestedDoWhile(1),carried(2),carried(1),a,measure(x),b,measure(y),repeatCount(2),repeatCount(0),forRange(2),forRange(1),whileCondition(2),whileCondition(3));
+	assert(r==(0,3,2,1,41,50,2,1,3,2,2,0,1,1,2,1,2,1,4,1));
+	(e,z):=shadowingParameter((true,false):!𝔹^2);
+	assert(e==2&&z==(true,false));
+	t:=shadowedTypeParameter((false,true,true):!𝔹^3);
+	assert(t==2);
+	return (r,e,z,t);
+}
