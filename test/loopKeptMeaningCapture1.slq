@@ -1,0 +1,66 @@
+// args: --run
+
+def closureCapture(const n:!ℕ){
+	def h(const m:!ℕ){
+		do{
+			repeat 1 { if m==1 { return m; } }
+			return m+n;
+		}while false;
+		return m;
+	}
+	return h(1)+h(2);
+}
+
+def forInClosure(const n:!ℕ){
+	def h(const m:!ℕ){
+		do{
+			for i in 0..2 { if m==i { return m; } }
+			return m+n;
+		}while false;
+		return m;
+	}
+	return h(1)+h(5);
+}
+
+def conditionalLoopFirst(const n:!ℕ){
+	def h(const m:!ℕ){
+		do{
+			if m==7 { repeat 1 { if m<1 { return 0; } } }
+			repeat 1 { if m==1 { return m; } }
+			k:=n+1;
+			return m+k;
+		}while true;
+		return m;
+	}
+	return h(1)+h(2)+h(7);
+}
+
+def typeParameterInClosure[n:!ℕ](x:!𝔹^n){
+	def h(const n:!ℕ){
+		do{
+			repeat 1 { if n==1 { return n; } }
+			y:=dup(x);
+			return n+y.length;
+		}while false;
+		return n;
+	}
+	return h(1)+h(2);
+}
+
+def quantumInClosure[n:!ℕ](const d:!ℕ,x:!𝔹^n,q:𝔹){
+	def h(const n:!ℕ,const d:!ℕ,q:𝔹){
+		repeat 1 {
+			repeat 1 { if d==1 { return (n,q); } }
+			w:=measure(dup(x));
+			return (d+w.length,q);
+		}
+		return (n,q);
+	}
+	return h(d+1,d+1,q);
+}
+
+def main(){
+	r:=(closureCapture(3),closureCapture(4),forInClosure(3),conditionalLoopFirst(3),typeParameterInClosure((true,false,true):!𝔹^3),measure(quantumInClosure(0,(true,):!𝔹^1,0:𝔹)),measure(quantumInClosure(1,(true,false):!𝔹^2,1:𝔹)));
+	assert(r==(6,7,9,18,6,(1,false),(4,true)));
+	return r;
+}
