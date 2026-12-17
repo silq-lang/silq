@@ -1,0 +1,38 @@
+// args: --run
+
+def length(m:!ℕ){
+	x:=vector(let { c:=(0 coerce ⊥); for i in 0..2 { c+=m; } } in c,1:!𝔹);
+	y:=vector(x.length,0:!𝔹);
+	z:=y:!𝔹^(x.length);
+	return z.length;
+}
+def closure(m:!ℕ){ // (the mutant of `doWhileClosureLetLoop1` that the fuzzer found)
+	s:=0; j:=0;
+	do { x:=vector(let { c:=(0 coerce ⊥); for i in 0..2 { c+=m; } } in c,1:!𝔹); g:=λ(y:!𝔹^(x.length)). y.length; s+=g(vector(x.length,0:!𝔹)); j+=1; } while j<2;
+	return s;
+}
+def repeatLoop(m:!ℕ){
+	x:=vector(let { c:=(0 coerce ⊥); repeat 2 { c+=m; } } in c,1:!𝔹);
+	return (x:!𝔹^(x.length)).length;
+}
+def returned(m:!ℕ){ // (the return type mentions the `let` of the code after the abort)
+	assert(false);
+	x:=vector(let { c:=0; for i in 0..2 { c+=m; } } in c,1:!𝔹);
+	return x;
+}
+def coerced(m:!ℕ){ // (a `let` expression of a type, which batch 390 lowered: the analysis anchored the forget of `m` in it)
+	y:=vector(0,1:!𝔹) coerce !𝔹^(let { c:=(0 coerce ⊥); for i in 0..2 { c+=m; } } in c);
+	return y.length;
+}
+def run(b:!𝔹,m:!ℕ){ // (the calls abort)
+	if b {
+		r:=(length(m),closure(m),repeatLoop(m),returned(m).length,coerced(m));
+		return r[0]+r[1]+r[2]+r[3]+r[4];
+	}
+	return m;
+}
+def main(){
+	r:=run(false,2);
+	assert(r==2);
+	return r;
+}
