@@ -1,0 +1,53 @@
+// args: --run
+
+def fail(){ assert(false); }
+def doWhileReset(const c:!𝔹){
+	j:=0;
+	do{ j+=1; }while j<1 {
+		if c { return 0; } else { assert(false); z:=vector(1,0:𝔹); }
+		measure(z);
+	}
+	return 1;
+}
+def whileLoop(const c:!𝔹,x:𝔹){
+	j:=0;
+	while j<2 {
+		j+=1;
+		if c { return (0,x); } else { fail(); z:=vector(1,0:𝔹); if j=1 { return (1,x); } }
+		measure(z);
+	}
+	return (2,x);
+}
+def forLoop(const c:!𝔹,x:𝔹){
+	for j in 0..2 {
+		if c { return (0,x); } else { t:=dup(x) coerce ⊥; if j=1 { return (1,x); } z:=vector(1,0:𝔹); }
+		measure(z);
+	}
+	return (2,x);
+}
+def repeatLoop(const c:!𝔹,x:𝔹,n:!ℕ){
+	repeat 2 {
+		if !c { assert(false); y:=dup(x); if n>3 { return (x,y)[0]; } w:=vector(2,0:𝔹); } else { return x; }
+		measure(w);
+	}
+	return x;
+}
+def coercedAggregate(const c:!𝔹){
+	x:=vector(3,1:𝔹) coerce ⊥;
+	k:=0;
+	do{ k+=1; }while k<2 {
+		j:=0;
+		do{ j+=1; }while j<1 {
+			if c { return 0; } else { x:=x~vector(1,1:𝔹); z:=vector(1,0:𝔹); }
+			measure(z);
+		}
+	}
+	return measure(x:𝔹[]).length;
+}
+def main(){
+	assert(doWhileReset(true)==1);
+	assert(measure(whileLoop(true,1:𝔹))==(0,1));
+	assert(measure(forLoop(true,0:𝔹))==(0,0));
+	assert(measure(repeatLoop(true,1:𝔹,2))==1);
+	return (doWhileReset(false),measure(whileLoop(true,0:𝔹)));
+}
