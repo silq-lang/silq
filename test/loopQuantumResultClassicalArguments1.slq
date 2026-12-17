@@ -1,0 +1,56 @@
+// args: --run
+
+// loops that make classical variables quantum, e.g., by adding values of quantum type to them, where all the values that
+// the loop reads are classical: the variables are quantum after the loop, also with `--remove-loops`, whose function of
+// the loop is `qfree` and gets classical arguments; a `with` statement after the loop can then add values of quantum type
+// to them in the branches of its transformation, which it cannot for classical variables
+def forLoop(c:!𝔹){
+	y:=(λ()⇒3:uint[4])();
+	for i in 0..3 { v:=i+1; y+=v as uint[4]; }
+	r:=0:uint[4];
+	with { z:=y; if c { v:=1; z+=v as uint[4]; } } do { r+=z; }
+	return (y,r);
+}
+def repeatLoop(c:!𝔹){
+	y:=3:!uint[4];
+	repeat 2 { v:=2; y+=v as uint[4]; }
+	r:=0:uint[4];
+	with { z:=y; if c { v:=1; z+=v as uint[4]; } else { z+=2:uint[4]; } } do { r+=z; }
+	return (y,r);
+}
+def whileLoop(c:!𝔹){
+	y:=3:!uint[4];
+	j:=0;
+	while j<2 { y+=j as uint[4]; j+=1; }
+	r:=0:uint[4];
+	with { z:=y; if c { z+=1 as uint[4]; } } do { r+=z; }
+	return (y,r);
+}
+def doWhileLoop(c:!𝔹){
+	y:=3:!uint[4];
+	j:=0;
+	do { y+=j as uint[4]; j+=1; } while j<2;
+	r:=0:uint[4];
+	with { z:=y; if c { z+=1 as uint[4]; } } do { r+=z; }
+	return (y,r);
+}
+def inTransformation(c:!𝔹){ // (the mutant of `withNestedClassicalLocal1` that the fuzzer found)
+	x:=(λ()⇒3:uint[4])();
+	r:=0:uint[4];
+	with { y:=x; repeat 2 { v:=2; y+=v as uint[4]; } } do { r+=y; }
+	t:=0:uint[4];
+	with { y:=x; if c { v:=1; y+=v as uint[4]; } else { y+=2:uint[4]; } } do { t+=y; }
+	return (x,r,t);
+}
+def exitLocal(c:!𝔹){ // (a variable of the body, available after the loop)
+	j:=0;
+	do { y:=j as uint[4]; j+=1; } while j<2;
+	r:=0:uint[4];
+	with { z:=y; if c { z+=1 as uint[4]; } } do { r+=z; }
+	return (y,r);
+}
+def main(){
+	r:=measure(forLoop(true),repeatLoop(true),repeatLoop(false),whileLoop(true),doWhileLoop(false),inTransformation(true),exitLocal(true));
+	assert(r==((9,10),(7,8),(7,9),(4,5),(4,4),(3,7,4),(1,2)));
+	return r;
+}
