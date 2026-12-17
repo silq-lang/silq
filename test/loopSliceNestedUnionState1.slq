@@ -1,0 +1,60 @@
+// args: --run
+
+def measuredRepeat(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		for j in 0..2 { t[1]=5; }
+		repeat 1 { m:=measure(H(0:𝔹)); forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def measuredCondition(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		forget(q); q:=vector(t[0],dup(x));
+		for j in 0..2 { t[1]=5; }
+		repeat 1 { if measure(H(0:𝔹)) { forget(q); } q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def measuredFor(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		for j in 0..2 { t[0]+=1; }
+		for i in 0..1 { m:=measure(H(0:𝔹)); forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def measuredDoWhile(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	do{
+		k+=1;
+		repeat 1 { t[1]+=1; }
+		repeat 1 { m:=measure(H(0:𝔹)); forget(q); q:=vector(t[0],dup(x)); }
+	}while k<2;
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def main(){
+	r:=(measuredRepeat(),measuredCondition(),measuredFor(),measuredDoWhile());
+	assert(r==(([2,5],[1,1],1),([2,5],[1,1],1),([6,3],[1,1,1,1,1,1],1),([2,5],[1,1],1)));
+	return r;
+}
