@@ -1,0 +1,13 @@
+// args: --run
+
+def earlyReturn[ns:!ℕ[]](x:∏[!𝔹^n for n in ns]) ⇒ (λ(){ if false { return move(x); } return move(x); })();
+def merged[ns:!ℕ[]](x:∏[!𝔹^n for n in ns]){
+	if measure(H(0)) { y:=x; } else { y:=x coerce ∏[!𝔹^n for n in ns]; }
+	return y;
+}
+def converted[ns:!ℕ[]](x:∏[!𝔹^n for n in ns]) ⇒ x as ∏[!𝔹^n for n in ns];
+def main(){
+	r:=(earlyReturn[[1,2]](([true],[false,true])),merged[[1,2]](([true],[false,true])),converted[[2]](([true,false],)));
+	assert(r==(([true],[false,true]),([true],[false,true]),([true,false],)));
+	return r;
+}
