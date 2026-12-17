@@ -1105,7 +1105,7 @@ struct QState{
 					auto lctx=closure.context.record,rctx=rhs.closure.context.record;
 					if(lctx.length==rctx.length&&rctx.byKey.all!(k=>k in lctx))
 						return closure.context.forget(state,*rhs.closure.context);
-					auto lcap=closure.fun.capturedDecls,rcap=rhs.closure.fun.capturedDecls;
+					auto lcap=contextDecls(closure.fun),rcap=contextDecls(rhs.closure.fun);
 					enforce(lcap.length==rcap.length&&lctx.length==lcap.length&&rctx.length==rcap.length,"incompatible values for closure forget");
 					foreach(i;0..lcap.length){
 						auto l=lctx.getPtr(lcap[i].getName),r=rctx.getPtr(rcap[i].getName);
@@ -2542,11 +2542,11 @@ struct QState{
 		auto captureAnnotation=fd.ftype.captureAnnotation;
 		bool isMoved=captureAnnotation==CaptureAnnotation.moved||captureAnnotation==CaptureAnnotation.once;
 		enforce(rhs.tag==Value.Tag.record);
-		foreach(meaning,_;fd.captures){
+		foreach(meaning;contextDecls(fd)){ // (with the component captures that the context holds instead of their aggregates, see `ast.semantic_.captureComponent`)
 			auto name=meaning.getName;
 			enforce(name in rhs.record,text("missing capture ",name," in ",rhs.record));
 			auto val=rhs.record[name];
-			if(isMoved&&fd.isConsumedCapture(meaning))
+			if(isMoved&&!cast(ComponentCaptureDecl)meaning&&fd.isConsumedCapture(meaning))
 				rhs.record.remove(name);
 			vars[name]=val;
 		}
@@ -2746,14 +2746,14 @@ struct QState{
 	Value makeFunction(FunctionDef fd,Value* context){
 		return makeClosure(fd.ftype,Closure(fd,context));
 	}
-	Value makeFunction(FunctionDef fd,Scope sc,bool constLookup=false){
+	Value makeFunction(FunctionDef fd,Scope sc,bool constLookup=false,scope Value delegate(Expression) eval=null){ // (`eval`: of the expressions of the defining function, for component captures, see `buildContextFor`)
 		Value* context=null;
-		if(fd.isNested) context=[buildContextFor(this,fd,sc,constLookup)].ptr;
+		if(fd.isNested) context=[buildContextFor(this,fd,sc,constLookup,eval)].ptr;
 		return makeFunction(fd,context);
 	}
-	void declareFunction(FunctionDef fd){
+	void declareFunction(FunctionDef fd,scope Value delegate(Expression) eval=null){
 		vars[fd.getName]=nullValue;
-		auto result=makeFunction(fd,fd.scope_);
+		auto result=makeFunction(fd,fd.scope_,false,eval);
 		assert(result.tag==Value.Tag.closure);
 		if(result.closure.context){
 			assert(result.closure.context.tag==Value.Tag.record);
@@ -2908,10 +2908,91 @@ struct QState{
 				if(context&&(*context).tag==Value.Tag.record)
 					foreach(k,v;(*context).record) nrecord[k]=v;
 				nrecord[fwd.getName]=fv;
-				return [makeRecord(nrecord)].ptr;
+				context=[makeRecord(nrecord)].ptr;
+				break;
 			}
 		}
+		static if(language==silq) context=withHeldAggregates(rf,fwd,context);
 		return context;
+	}
+	static if(language==silq) static Value* withHeldAggregates(FunctionDef rf,FunctionDef fwd,Value* context){ // (the context of the reversal `rf` of a closure of `fwd` whose context holds component captures instead of their aggregates, see `ast.semantic_.captureComponent`: the analysis of the reversal captures those aggregates, of which it reads the same components; the others get dummies, as the components that are being replaced, see `withDummies`)
+		if(!context||(*context).tag!=Value.Tag.record) return context;
+		auto held=contextDecls(fwd).map!(d=>cast(ComponentCaptureDecl)d).filter!(c=>!!c).array;
+		if(!held.length) return context;
+		Record record;
+		foreach(k,v;(*context).record) record[k]=v;
+		bool value(Expression e,out ℤ r){ // (of an index or a bound, from the variables of the context)
+			if(auto c=e.asIntegerConstant()){ r=c.get(); return true; }
+			if(auto id=cast(Identifier)e){
+				auto p=id.meaning?record.getPtr(id.meaning.getName):null;
+				if(!p||!p.isℤ()) return false;
+				r=p.asℤ();
+				return true;
+			}
+			ℤ a,b;
+			if(auto ue=cast(UMinusExp)e){ if(!value(ue.e,a)) return false; r=-a; return true; }
+			auto be1=cast(AddExp)e,be2=cast(SubExp)e,be3=cast(NSubExp)e,be4=cast(MulExp)e;
+			Expression l=be1?be1.e1:be2?be2.e1:be3?be3.e1:be4?be4.e1:null, rr=be1?be1.e2:be2?be2.e2:be3?be3.e2:be4?be4.e2:null;
+			if(!l||!value(l,a)||!value(rr,b)) return false;
+			r=be1?a+b:be2?a-b:be3?(a>b?a-b:ℤ(0)):a*b;
+			return true;
+		}
+		Value missing(Expression ty){ // (an aggregate of type `ty` whose components are all missing)
+			if(auto vt=cast(VectorTy)ty){
+				ℤ n;
+				if(!value(vt.num,n)||n<0) return Value.init;
+				return makeArray(ty,new Value[](smallValue(n)));
+			}
+			if(auto tt=cast(TupleTy)ty) return makeTuple(ty,new Value[](tt.length));
+			return Value.init;
+		}
+		bool place(ref Value agg,Expression ty,Expression[] path,Value val){ // (`val` at the component that `path` selects in `agg`)
+			if(!path.length){ agg=val; return true; }
+			if(!agg.isValid) agg=missing(ty);
+			if(!agg.isValid||agg.tag!=Value.Tag.array_) return false;
+			if(auto ie=cast(IndexExp)path[0]){
+				ℤ i;
+				if(!value(ie.a,i)||i<0||i>=agg.array_.length) return false;
+				auto vt=cast(VectorTy)ty,tt=cast(TupleTy)ty;
+				auto ety=vt?vt.next:tt?tt.types[smallValue(i)]:null;
+				return ety&&place(agg.array_[smallValue(i)],ety,path[1..$],val);
+			}
+			if(auto sl=cast(SliceExp)path[0]){
+				ℤ l,r;
+				if(path.length!=1||!value(sl.l,l)||!value(sl.r,r)||l<0||l>r||r>agg.array_.length) return false;
+				if(val.tag!=Value.Tag.array_||val.array_.length!=r-l) return false;
+				foreach(j;0..smallValue(r-l)) agg.array_[smallValue(l)+j]=val.array_[j];
+				return true;
+			}
+			return false;
+		}
+		bool changed=false;
+		foreach(d;contextDecls(rf)){
+			auto name=d.getName;
+			if(name in record) continue;
+			auto comps=held.filter!(c=>c.aggregate.getName==name).array;
+			if(!comps.length) continue;
+			auto ty=closeType(typeForDecl(comps[0].aggregate),(Identifier id){
+				auto p=id.meaning?record.getPtr(id.meaning.getName):null;
+				return p?*p:Value.init;
+			}).eval();
+			Value agg;
+			bool ok=true;
+			foreach(c;comps){
+				auto val=record.getPtr(c.getName);
+				Expression[] path;
+				for(Expression x=c.access;;){
+					if(auto ie=cast(IndexExp)x){ path=ie~path; x=ie.e; continue; }
+					if(auto sl=cast(SliceExp)x){ path=sl~path; x=sl.e; continue; }
+					break;
+				}
+				if(!val||!place(agg,ty,path,*val)){ ok=false; break; }
+			}
+			if(!ok||!agg.isValid) continue; // (the reversal reports the missing capture)
+			record[name]=withDummies(agg);
+			changed=true;
+		}
+		return changed?[makeRecord(record)].ptr:context;
 	}
 	Value reverse(ref QState qstate,Expression type,Value arg){
 		import ast.reverse;
@@ -3007,10 +3088,27 @@ QState.Value getContextFor(QState)(ref QState qstate,Declaration meaning,Scope s
 			return qstate.readLocal(fd.contextName,true);
 	return QState.nullValue;
 }
-QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,bool constLookup=false)in{assert(fd&&fd.scope_);}do{
+static if(language==silq)
+QState.Value heldComponentValue(QState)(ref QState qstate,ComponentCaptureDecl comp,Scope sc){ // (the value of the component capture that the function of `sc` holds, see `ast.semantic_.captureComponent`; invalid if it does not hold it)
+	auto name=comp.getName;
+	if(name in qstate.vars) return qstate.readLocal(name,true);
+	auto r=getContextFor(qstate,comp,sc);
+	if(r.isValid&&name in r.record) return qstate.readField(r,name,true);
+	return QState.Value.init;
+}
+QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,bool constLookup=false,scope QState.Value delegate(Expression) eval=null)in{assert(fd&&fd.scope_);}do{
 	QState.Record record;
-	foreach(decl;fd.capturedDecls){
+	foreach(decl;contextDecls(fd)){
 		auto name=decl.getName;
+		static if(language==silq) if(auto comp=cast(ComponentCaptureDecl)decl){ // (held instead of its aggregate, see `ast.semantic_.captureComponent`)
+			auto val=heldComponentValue(qstate,comp,sc); // (of an enclosing closure, or of the function itself for a recursive call)
+			if(!val.isValid){
+				enforce(!!eval,"component capture not available");
+				val=eval(comp.access); // (computed by the function of the aggregate)
+			}
+			record[name]=val.dup(qstate);
+			continue;
+		}
 		auto constCapture=constLookup||!fd.isConsumedCapture(decl); // (e.g., a recursive call borrows the captures)
 		auto val=lookupMeaning(qstate,decl,constCapture,sc);
 		if(constCapture) val=QState.withDummies(val.dup(qstate)); // (an aggregate whose other components are being replaced, see `QState.withDummies`)
@@ -3594,7 +3692,29 @@ struct Interpreter(QState){
 			if(root) foreach(b;bounds) foreach(x;b.subexpressions) if(auto id=cast(Identifier)x) if(id.name==root.name&&!id.constLookup&&!id.implicitDup) return true;
 			return false;
 		}
+		static if(language==silq) QState.Value heldComponent()(Expression e){ // (the value of the lookup `e` in a closure whose context holds it as a component capture, or holds the component capture of which it reads a component, see `ast.semantic_.captureComponent`; invalid otherwise)
+			ComponentCaptureDecl comp;
+			Expression index;
+			if(auto idx=cast(IndexExp)e){ comp=idx.componentCapture; index=idx.componentIndex; }
+			else if(auto sl=cast(SliceExp)e) comp=sl.componentCapture;
+			if(!comp) return QState.Value.init;
+			auto root=e;
+			for(;;){
+				if(auto idx=cast(IndexExp)root){ root=idx.e; continue; }
+				if(auto sl=cast(SliceExp)root){ root=sl.e; continue; }
+				break;
+			}
+			auto rid=cast(Identifier)root;
+			if(!rid||!rid.scope_) return QState.Value.init;
+			auto v=heldComponentValue(qstate,comp,rid.scope_);
+			if(v.isValid&&index) v=v[doIt(index)];
+			return v;
+		}
 		QState.Value component(bool slice)(Expression e,ref QState.Value[] indices,ref bool copy,bool copyRoot){ // (the value of a `const` lookup of an aggregate whose component a lookup selects, without copies of the other components, e.g., for `w[q]` in `w[q][1]` or `w` in `w[0]` if `w` is consumed during the borrow, unless `copyRoot`; it refers to the copies of its quantum indices `indices`; `copy`: the component has to be copied)
+			static if(language==silq){
+				auto held=heldComponent(e);
+				if(held.isValid) return held;
+			}
 			try{
 				if(auto id=cast(Identifier)e) if(id.consumedDuringBorrow&&!id.getInitializer()&&!copyRoot){
 					auto r=lookupMeaning(qstate,id);
@@ -3709,8 +3829,9 @@ struct Interpreter(QState){
 			if(auto le=cast(LambdaExp)e){
 				if(!le.fd.scope_&&le.fd.context&&le.fd.capturedDecls.length){ // (a function analyzed in a type has no scope, e.g., in the result of a `let` expression)
 					QState.Record record;
-					foreach(decl;le.fd.capturedDecls){
+					foreach(decl;contextDecls(le.fd)){
 						auto name=decl.getName;
+						if(auto comp=cast(ComponentCaptureDecl)decl){ record[name]=doIt(comp.access).dup(qstate); continue; } // (as for `buildContextFor`)
 						auto constCapture=!le.fd.isConsumedCapture(decl);
 						auto val=qstate.readLocal(name,constCapture);
 						if(constCapture) val=QState.withDummies(val.dup(qstate)); // (as for `buildContextFor`)
@@ -3718,14 +3839,14 @@ struct Interpreter(QState){
 					}
 					return qstate.makeFunction(le.fd,[QState.makeRecord(record)].ptr);
 				}
-				return qstate.makeFunction(le.fd,le.fd.scope_);
+				return qstate.makeFunction(le.fd,le.fd.scope_,false,(Expression x)=>doIt(x));
 			}
 			if(auto vfe=cast(VectorForExp)e){
 				enforce(!!vfe.fd,"vector comprehension not analyzed");
 				auto ft=cast(FunTy)vfe.fd.ftype;
 				enforce(!!ft,"vector comprehension element function has no type");
 				auto elemTy=ft.dom, codTy=ft.cod;
-				auto fv=qstate.makeFunction(vfe.fd,vfe.fd.scope_);
+				auto fv=qstate.makeFunction(vfe.fd,vfe.fd.scope_,false,(Expression x)=>doIt(x));
 				QState.Value[] values;
 				if(auto range=vfe.fe.aggr.isRange){
 					auto l=runExp(range.left), s=range.step?runExp(range.step):qstate.makeInteger(ℤ(1)), r=runExp(range.right);
@@ -3764,6 +3885,10 @@ struct Interpreter(QState){
 				return qstate.makeTuple(unit,[]);
 			}
 			if(auto idx=cast(IndexExp)e){
+				static if(language==silq){ // (read from the context, see `ast.semantic_.captureComponent`)
+					auto v=heldComponent(idx);
+					if(v.isValid) return !idx.constLookup&&!idx.implicitDup?v.dup(qstate):v;
+				}
 				QState.Value[] indices;
 				bool copy=false;
 				auto a=idx.constLookup||idx.implicitDup?component!false(idx.e,indices,copy,rootInBounds(idx)):doIt2(idx.e),i=doIt(idx.a);
@@ -3797,6 +3922,10 @@ struct Interpreter(QState){
 					res.type=evalType(closedType(e.type));
 					foreach(j;to!size_t(l.asℤ)..to!size_t(r.asℤ)) a.array_[j]=QState.Value.init;
 					return res;
+				}
+				static if(language==silq){ // (as for an index)
+					auto v=heldComponent(sl);
+					if(v.isValid) return !sl.constLookup&&!sl.implicitDup?v.dup(qstate):v;
 				}
 				QState.Value[] indices;
 				bool copy=false;
@@ -4618,7 +4747,7 @@ struct Interpreter(QState){
 			runStm(ce.e1,retState);
 			runStm(ce.e2,retState);
 		}else if(auto fd=cast(FunctionDef)e){
-			qstate.declareFunction(fd);
+			qstate.declareFunction(fd,(Expression x)=>runExp(x));
 		}else if(cast(Declaration)e){
 			// do nothing
 		}else{

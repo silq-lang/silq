@@ -3355,7 +3355,16 @@ class ScopeWriter {
 				if (recaptures) {
 					strict = false;
 				}
-				Value v = getVar(cap.outerDecl, keep, strict);
+				Value v;
+				if(auto comp = cast(ast_decl.ComponentCaptureDecl) cap.outerDecl) {
+					if(holdsComponent(comp)) v = getVar(comp, true); // (enclosing closures read it from their contexts)
+					else { // (the function of the aggregate computes it, e.g., `x[1]` for `λ()⇒dup(x[1])` in `with t:=H(x[0]) { … }`, see `ast.semantic_.captureComponent`)
+						auto prev = borrowSliced;
+						borrowSliced = true;
+						scope(exit) borrowSliced = prev;
+						v = genExpr(comp.access);
+					}
+				} else v = getVar(cap.outerDecl, keep, strict);
 				v = genSubtype(v, typeForDecl(cap.innerDecl), typeForDecl(cap.innerDecl));
 				caps[i] = v;
 				if(v.hasQuantum && readsCapture(i)) qtypes[i] = getQType(typeForDecl(cap.innerDecl), v); // (while the captures that it reads are available)
@@ -3885,6 +3894,7 @@ class ScopeWriter {
 		if(e.isClassical_ && ast_ty.isType(e)) {
 			return implType(e);
 		}
+		if(auto comp = e.componentCapture) if(holdsComponent(comp)) return componentRead(comp, e.componentIndex, e.type);
 		if(!typeHasQuantum(e.type)) {
 			if(auto r = genIndexClassical(e)) return r;
 		}
@@ -3907,6 +3917,28 @@ class ScopeWriter {
 		Index i = genIndex(e.a);
 		Value r;
 		r = implIndexDup(v, e.type, ty, i);
+		if(!borrowed) valForget(v);
+		i.forget(this);
+		return r;
+	}
+
+	bool holdsComponent(ast_decl.ComponentCaptureDecl comp) { // (the context of the function holds the component capture, which the closure reads instead of the aggregate, see `ast.semantic_.captureComponent`)
+		for(auto cur = this; cur; cur = cur.parent)
+			if(auto p = cur.vars.getPtr(comp.getId)) return p.decl is comp;
+		return false;
+	}
+
+	Value componentRead(ast_decl.ComponentCaptureDecl comp, Expression index, Expression ty) { // (a copy of the component capture, or of its component `index`, of type `ty`, as for the lookup that it stands for)
+		if(!index) return getVar(comp, true);
+		auto id = new ast_exp.Identifier(comp.getId);
+		id.meaning = comp;
+		id.type = typeForDecl(comp);
+		id.constLookup = true;
+		Value v = borrowVar(id);
+		bool borrowed = !!v;
+		if(!borrowed) v = getVar(comp, true);
+		Index i = genIndex(index);
+		auto r = implIndexDup(v, ty, ast_exp.unfoldTypeVariable(typeForDecl(comp)), i);
 		if(!borrowed) valForget(v);
 		i.forget(this);
 		return r;
@@ -3949,6 +3981,7 @@ class ScopeWriter {
 
 	Value genIndexClassical(ast_exp.IndexExp e) { // (the classical part of the value of `e`, see `genClassicalPart`; `null` if `e` has a quantum index or indexes another kind of value)
 		if(e.byRef || e.replacements.length || ast_ty.isEmpty(e.type) || e.isClassical_ && ast_ty.isType(e) || e in condShared || typeHasQuantum(e.a.type)) return null;
+		if(e.componentCapture && holdsComponent(e.componentCapture)) return null; // (read from the context, see `componentRead`)
 		auto ty = ast_exp.unfoldTypeVariable(e.e.type);
 		auto tupTy = cast(ast_ty.TupleTy) ty;
 		auto vecTy = cast(ast_ty.VectorTy) ty;
@@ -4612,12 +4645,16 @@ class ScopeWriter {
 	}
 
 	Value implExpr(ast_exp.SliceExp e) {
+		if(auto comp = e.componentCapture) if(holdsComponent(comp)) return componentRead(comp, null, e.type); // (as for an index)
 		Expression arg = e.e;
 		assert(arg.constLookup || !typeHasQuantum(arg.type), "TODO non-lifted slicing"); // (as for indexing)
 		assert(e.l.constLookup || !typeHasQuantum(e.l.type), "slice left index must be const");
 		assert(e.r.constLookup || !typeHasQuantum(e.r.type), "slice right index must be const");
 
-		auto v = genExpr(arg);
+		Value v = null;
+		if(borrowSliced) if(auto id = cast(ast_exp.Identifier) arg) if(cast(ast_exp.VectorTy) ast_exp.unfoldTypeVariable(arg.type)) v = borrowVar(id); // (the aggregate of a component capture, without a copy of the other components, see `makeCaptures`)
+		bool borrowed = !!v;
+		if(!borrowed) v = genExpr(arg);
 
 		Index lidx = genIndex(e.l);
 		Index ridx = genIndex(e.r);
@@ -4686,6 +4723,7 @@ class ScopeWriter {
 			itemTy = vecTy.next;
 			len = getVectorLength(vecTy);
 			if(auto rItemTy = resultItemTy(itemTy)) {
+				if(borrowed) { v = valDup(v); borrowed = false; }
 				v = genSubtype(v, argTy, ast_ty.vectorTy(rItemTy, vecTy.num));
 				itemTy = rItemTy;
 			}
@@ -4707,7 +4745,7 @@ class ScopeWriter {
 				ccg.checkLeInt(true, ri, len);
 				ccg.checkLeInt(true, li, ri);
 			}
-			valForget(v);
+			if(!borrowed) valForget(v);
 			return genSubtype(valNewC(null), ast_ty.unit, e.type);
 		}
 		ccg.checkLeInt(true, ri, len);
@@ -4746,7 +4784,7 @@ class ScopeWriter {
 			r = valNewQ(rc, new QReg());
 			qcg.writeQOp(opSliceD, [r.qreg], [len, qts, li, ri], [v.qreg], []);
 		}
-		valForget(v);
+		if(!borrowed) valForget(v);
 		if(rArray) {
 			r = valVectorToArray(rLen, r);
 		}
@@ -9209,6 +9247,7 @@ private:
 	IdMap!Variable vars;
 	bool detPassthrough;
 	bool inStmt = false; // (statements are analyzed outside of types, also within type-level code)
+	bool borrowSliced = false; // (a slice of a variable reads the variable without a copy, for a component capture, see `makeCaptures`)
 	CReg pendingAbort; // (a `let` within the current statement aborts, so the statement aborts as well)
 
 	MapSX!(ExprInfo,CReg) cachedNat;
@@ -10228,11 +10267,18 @@ class Writer {
 			assert(!!fd.ftype);
 			fi.captureAnnotation = fd.ftype.captureAnnotation;
 			Appender!(CapInfo[]) constCaptures, movedCaptures;
-			foreach(cap; fd.capturedDecls) {
+			foreach(cap; ast_sem.contextDecls(fd)) { // (with the component captures that the context holds instead of their aggregates, see `ast.semantic_.captureComponent`)
 				assert(!cap.scope_.isNestedIn(fd.fscope_));
 				auto ty = typeForDecl(cap);
 				CapInfo c;
 				c.outerDecl = cap;
+				if(cast(ast_decl.ComponentCaptureDecl) cap) {
+					c.innerDecl = cap;
+					c.hasClassical = typeHasClassical(ty);
+					c.hasQuantum = typeHasQuantum(ty);
+					constCaptures ~= c;
+					continue;
+				}
 				if (fd.isConsumedCapture(cap)) {
 					assert(cap.splitInto.length == 1);
 					c.innerDecl = cap.splitInto[0];

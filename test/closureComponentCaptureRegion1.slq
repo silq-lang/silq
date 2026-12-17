@@ -1,0 +1,118 @@
+// args: --run
+
+// closures that access components of an aggregate while other components of it are being replaced hold only the values
+// of those components in their contexts, or of slices that contain them, which the function of the aggregate computes
+// where it defines the outermost of the closures: components with indices from there, slices of the elements of vector
+// comprehensions and of the variables of `for` loops, components and slices through other closures and through
+// recursive calls; others hold the aggregate
+def bits[n:!ℕ](const v:!𝔹^n)qfree:𝔹^n{
+	r:=vector(n,0:𝔹);
+	for j in 0..n{ if v[j] { r[j]:=X(r[j]); } }
+	return r;
+}
+def constant(x:𝔹^5)qfree{
+	with t:=X(x[0]){ y:=(λ()qfree⇒dup(x[3]))(); }
+	return (x,y);
+}
+def twice(x:𝔹^5)qfree{
+	with t:=X(x[0]){ y:=(λ()qfree⇒(dup(x[3]),dup(x[3]),dup(x[1])))(); }
+	return (x,y);
+}
+def captured(x:𝔹^6,const k:!ℕ)qfree{
+	assert(1≤k&&k<6);
+	with t:=X(x[0]){ y:=(λ()qfree⇒dup(x[k]))(); }
+	return (x,y);
+}
+def comprehension(x:𝔹^10)qfree{
+	with t:=X(x[0]){ k:=[dup(x[i]) for i in 1..10]; }
+	return (x,k);
+}
+def symbolicRange(x:𝔹^6,const k:!ℕ)qfree{
+	assert(k<6);
+	with t:=X(x[k]){ y:=[dup(x[i]) for i in k+1..6]; }
+	return (x,y);
+}
+def offset(x:𝔹^6)qfree{
+	with t:=X(x[0]){ y:=[dup(x[i+2]) for i in 0..4]; }
+	return (x,y);
+}
+def rows(x:(𝔹^2)^3)qfree{
+	with t:=X(x[0][1]){ k:=[dup(x[i][0]) for i in 0..3]; r:=(λ()qfree⇒dup(x[2]))(); }
+	return (x,k,r);
+}
+def slice(x:𝔹^5)qfree{
+	with t:=X(x[0]){ y:=(λ()qfree⇒dup(x[1..4]))(); }
+	return (x,y);
+}
+def throughSlice(x:𝔹^5)qfree{
+	with t:=X(x[0]){ y:=[dup(x[1..5][j]) for j in 0..4]; }
+	return (x,y);
+}
+def loop(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		f:=λ()qfree{ s:=0:𝔹; for i in 1..5 { s⊕=x[i]; } return s; };
+		k:=f();
+		forget(f);
+	}
+	return (x,k);
+}
+def nestedClosures(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		k:=(λ()qfree{ return ((λ()qfree⇒dup(x[4]))(),[dup(x[i]) for i in 2..4]); })();
+	}
+	return (x,k);
+}
+def recursive(x:𝔹^5)qfree{
+	with t:=X(x[0]){
+		def g(n:!ℕ)qfree:𝔹{ if n=0 { return dup(x[2]); } return g(n sub 1); }
+		k:=g(2);
+	}
+	return (x,k);
+}
+def conditionalIndex(x:𝔹^5,const k:!ℕ)qfree{
+	with t:=X(x[0]){ y:=(λ()qfree⇒if k≠0&&k<5 { dup(x[k]) } else { 0:𝔹 })(); } // (the facts in the closure do not hold where it is defined: it holds the aggregate)
+	return (x,y);
+}
+def reversedClosure(x:𝔹^3)qfree{ // (`--run` analyzes the reversal again: it captures the aggregate, which gets dummies at the components that the closure does not hold)
+	with t:=X(x[0]){
+		f:=λ(y:𝔹)qfree{ y⊕=x[1]; return y; };
+		z:=f(1:𝔹);
+		w:=reverse(f)(z);
+		forget(f);
+	}
+	return (x,w);
+}
+def reversedDef(x:𝔹^4)qfree{
+	with t:=X(x[0]){
+		def g(y:𝔹)qfree{ y⊕=x[2]; y⊕=x[3]; return y; }
+		z:=g(0:𝔹);
+		w:=reverse(g)(z);
+	}
+	return (x,w);
+}
+def escaping(x:𝔹^4)qfree{
+	with t:=X(x[0]){ g:=λ()qfree⇒dup(x[1]); }
+	return (x,g);
+}
+def main(){
+	assert(measure(constant(bits((1,0,1,1,0):!𝔹^5)))==((1,0,1,1,0),1));
+	assert(measure(twice(bits((1,1,0,1,0):!𝔹^5)))==((1,1,0,1,0),(1,1,1)));
+	assert(measure(captured(bits((0,1,1,0,1,0):!𝔹^6),4))==((0,1,1,0,1,0),1));
+	assert(measure(comprehension(bits((0,1,0,1,1,0,0,1,0,1):!𝔹^10)))==((0,1,0,1,1,0,0,1,0,1),(1,0,1,1,0,0,1,0,1)));
+	assert(measure(symbolicRange(bits((0,1,0,1,1,0):!𝔹^6),2))==((0,1,0,1,1,0),(1,1,0)));
+	assert(measure(offset(bits((0,1,0,1,1,0):!𝔹^6)))==((0,1,0,1,1,0),(0,1,1,0)));
+	assert(measure(rows((bits((0,1):!𝔹^2),bits((1,0):!𝔹^2),bits((1,1):!𝔹^2))))==(((0,1),(1,0),(1,1)),(0,1,1),(1,1)));
+	assert(measure(slice(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,0,1)));
+	assert(measure(throughSlice(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,0,1,1)));
+	assert(measure(loop(bits((0,1,1,0,1):!𝔹^5)))==((0,1,1,0,1),1));
+	assert(measure(nestedClosures(bits((0,1,0,1,1):!𝔹^5)))==((0,1,0,1,1),(1,(0,1))));
+	assert(measure(recursive(bits((0,1,1,0,1):!𝔹^5)))==((0,1,1,0,1),1));
+	assert(measure(conditionalIndex(bits((0,1,1,0,1):!𝔹^5),2))==((0,1,1,0,1),1));
+	assert(measure(reversedClosure(bits((1,1,0):!𝔹^3)))==((1,1,0),1));
+	assert(measure(reversedDef(bits((1,0,1,1):!𝔹^4)))==((1,0,1,1),0));
+	(x,g):=escaping(bits((1,1,0,1):!𝔹^4));
+	r:=g();
+	assert(measure(x,r)==((1,1,0,1),1));
+	forget(g);
+	return x;
+}
