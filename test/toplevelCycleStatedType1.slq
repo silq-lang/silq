@@ -1,0 +1,9 @@
+def log₂(k:!ℕ)qfree:!ℕ⇒if k=1 then 0 else 1+a(k div 2);
+a:=a; /// error
+def h(k:!ℕ)qfree:!ℕ⇒b(k)+1;
+b:=c; /// error
+c:=b; /// error
+def main(){
+	n:=0:uint[a(4)];
+	return n+h(1);
+}
