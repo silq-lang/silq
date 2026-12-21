@@ -1,0 +1,89 @@
+
+def straight(a:𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2; /// note
+	m:=measure(v1);
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,m,t,e);
+}
+def emptyConditional(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2; /// note
+	m:=measure(v1);
+	if k<1 { } else { }
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,m,t,e);
+}
+def oneBranch(a:𝔹,const k:!ℕ){
+	v0:=!a;
+	v1:=X(dup(v0));
+	v2:=!v1;
+	e:=v2; /// note
+	m:=measure(v1);
+	ms:=0:!ℕ;
+	if k<1 { ms+=1; }
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,m,t,e,ms);
+}
+def usedInBranch(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2; /// note
+	m:=measure(v1);
+	if k<1 { u:=dup(v2); forget(u); }
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,m,t,e);
+}
+def abortingBranch(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2; /// note
+	m:=measure(v1);
+	if k<1 { v2:=move(v2); assert(false); }
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,m,t,e);
+}
+def abortingBranchDependency(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=X(dup(v0));
+	v2:=!v1;
+	e:=v2; /// note
+	m:=measure(dup(v1));
+	if k<1 { v1:=move(v1); assert(false); }
+	a:=X(a); /// note
+	t:=measure(v2); /// error
+	return (a,e,m,t);
+}
+def consumedBefore(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2;
+	m:=measure(v1);
+	t:=measure(v2);
+	if k<1 { } else { }
+	a:=X(a);
+	return (a,m,t,e);
+}
+def noConsumption(a:𝔹,const k:!ℕ){
+	v0:=dup(a);
+	v1:=dup(v0);
+	v2:=dup(v1);
+	e:=v2;
+	m:=measure(v1);
+	if k<1 { } else { }
+	t:=measure(v2);
+	a:=X(a);
+	return (a,m,t,e);
+}
