@@ -1,0 +1,44 @@
+// args: --run
+
+def f(xs:𝔹^4,const j:!ℕ)mfree{
+	v1:=j+j; v2:=(v1+j)%4;
+	if j%4==2 {
+		forget(v2); v2:=4;
+	} else {
+		with { u:=j*2; } do { xs[(u+j)%4]:=X(xs[(u+j)%4]); forget(v1); v1:=1; v2+=2; }
+	}
+	xs[v2%4]:=X(xs[v2%4]);
+	return xs;
+}
+def g(xs:𝔹^4,const c:!𝔹,const j:!ℕ)mfree{
+	v1:=j+j;
+	v2:=(v1+j)%4;
+	if j%4==2 {
+		with { u:=3; } do {
+			forget(v1);
+			for i in 0..1 { forget(v2); v2:=u+1; }
+		}
+	} else {
+		with { u:=j*2; } do {
+			xs[(u+j)%4]:=X(xs[(u+j)%4]);
+			forget(v1); v1:=1;
+			v2+=2;
+		}
+	}
+	xs[j%4]:=X(xs[j%4]);
+	xs[v2%4]:=X(xs[v2%4]);
+	return xs;
+}
+def main(){
+	n:=0;
+	for j in 0..4 {
+		x:=(1,0,0,1):𝔹^4;
+		y:=f(x,j);
+		z:=reverse(f)(y,j);
+		a:=g(z,false,j);
+		b:=reverse(g)(a,false,j);
+		assert(measure(b)==(1,0,0,1));
+		n+=1;
+	}
+	return n;
+}
