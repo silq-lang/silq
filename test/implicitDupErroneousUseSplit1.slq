@@ -1,0 +1,32 @@
+
+def splitCond()⇒false;
+def straight(w:𝔹,k:!𝔹,j:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { } else { if j { w:=X(w); t:=measure(p); } } /// note
+	t:=measure(p); /// error
+	return (w,t);
+}
+def aborting(w:𝔹,k:!𝔹,j:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { } else { if j { w:=X(w); t:=measure(p); } } /// note
+	t:=measure(p); /// error
+	if splitCond() { assert(false); } else { return (w,t); }
+}
+def returning(w:𝔹,k:!𝔹,j:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { } else { if j { w:=X(w); t:=measure(p); } } /// note
+	t:=measure(p); /// error
+	if splitCond() { return (w,0:!𝔹); } else { return (w,t); }
+}
+def twoConditionals(w:𝔹,k:!𝔹,j:!𝔹){
+	ms:=0:!ℕ;
+	cp:=dup(w);
+	p:=dup(cp); /// error
+	if k { } else { if k { w:=X(w); t:=measure(p); ms+=t; } } /// note
+	if k { } else { if j { t:=measure(p); ms+=t; } } /// error
+	t:=measure(p); /// error
+	if splitCond() { w:=move(w); assert(false); } else { ms+=t; return (w,ms); }
+}
