@@ -1,0 +1,11 @@
+// args: --run
+
+def closure(n:!ℕ)⇒vector(let { if n!=1 { m:=n+1; b:=(λ()⇒vector(m,0:!𝔹))(); } else { b:=vector(n+1,0:!𝔹); } d:=b; } in d.length,1:!𝔹);
+def direct(n:!ℕ)⇒vector(let { if n!=1 { m:=n+1; b:=vector(m,0:!𝔹); } else { b:=vector(n+1,0:!𝔹); } } in b.length,1:!𝔹);
+def scaled(n:!ℕ)⇒vector(let { if n<5 { k:=2·n; c:=(λ()⇒vector(k,1:!𝔹))(); } else { c:=vector(2·n,1:!𝔹); } e:=c; } in e.length,0:𝔹);
+def otherBranch(n:!ℕ)⇒vector(let { if n==1 { b:=vector(n+1,0:!𝔹); } else { m:=n+1; b:=(λ()⇒vector(m,0:!𝔹))(); } d:=b; } in d.length,1:!𝔹);
+def main(){
+	r:=(measure(closure(0)),measure(closure(1)),measure(direct(0)),measure(scaled(1)),measure(otherBranch(0)));
+	assert(r==([1],[1,1],[1],[0,0],[1]));
+	return r;
+}

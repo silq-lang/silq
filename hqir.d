@@ -3695,11 +3695,26 @@ class ScopeWriter {
 			// TODO types as part of merge result?
 			auto ty = typeForDecl(outer);
 			auto ty1 = typeForDecl(t.d1), ty0 = typeForDecl(t.d0);
-			auto r1 = if1.genSubtype(if1.getVar(t.d1, false), ty1, subst1.length ? ty.substitute(subst1) : ty);
-			auto r0 = if0.genSubtype(if0.getVar(t.d0, false), ty0, subst0.length ? ty.substitute(subst0) : ty);
+			auto mty1 = subst1.length ? ty.substitute(subst1) : ty, mty0 = subst0.length ? ty.substitute(subst0) : ty;
+			auto r1 = if1.genSubtype(if1.getVar(t.d1, false), knownMergedType(ty1, mty1, sc1), mty1);
+			auto r0 = if0.genSubtype(if0.getVar(t.d0, false), knownMergedType(ty0, mty0, sc0), mty0);
 			auto val = valMerge(cond, r0, r1);
 			defineVar(outer, val);
 		}
+	}
+
+	static Expression knownMergedType(Expression ty, Expression merged, ast_scope.NestedScope branch) { // (the type of the version of a branch, or the merged type where only the known values of the locals of the branch make it that, e.g., `!𝔹^1` for `!𝔹^m` after `m:=0+1`, see `ast.semantic_.knownBranchType`, also in a closure, which `knownForm` does not resolve)
+		if(ty == merged || !branch || ast_conv.typeExplicitConversion(ty, merged, ast_exp.TypeAnnotationType.annotation)) return ty;
+		MapSX!(Id, Expression) subst;
+		foreach(id; ast_ty.freeIdentifiers(ty)) {
+			auto vd = cast(ast_decl.VarDecl) id.meaning;
+			if(!vd || !vd.scope_ || !vd.scope_.isNestedIn(branch)) continue;
+			if(auto kv = ast_decl.knownValueOf(vd)) subst[id.id] = kv;
+		}
+		if(!subst.length) return ty;
+		auto k = ty.substitute(subst);
+		if(k.isSemCompleted() && ast_exp.isEqual(k.eval(), merged, null)) return merged;
+		return ty;
 	}
 
 	Value genCompoundValue(ast_exp.CompoundExp e, ast_exp.Expression fin, Expression ty, bool* aborted=null) {
