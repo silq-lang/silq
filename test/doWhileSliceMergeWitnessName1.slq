@@ -1,0 +1,32 @@
+// args: --run
+
+def measuredCopy(m:!ℕ){
+	j:=0;
+	do { x:=vector(m+j,1:𝔹); z:=dup(x); w:=measure(x); if w[0] { j+=1; } } while j<2;
+	v:=measure(z);
+	return v.length;
+}
+def chainedCopies(m:!ℕ){
+	s:=0; j:=0;
+	do { x:=vector(m+j,1:𝔹); y:=dup(x); z:=dup(y); w:=measure(x); s+=w.length; if w[0] { j+=1; } } while j<2;
+	v:=measure(z);
+	u:=measure(y);
+	return s+v.length+u.length;
+}
+def classicalCondition(m:!ℕ){
+	j:=0;
+	do { x:=vector(m+j,0:𝔹); z:=dup(x); w:=measure(x); if j<1 { j+=2; } else { j+=1; } } while j<3;
+	v:=measure(z);
+	return (v.length,w.length);
+}
+def otherOrder(m:!ℕ){
+	j:=0;
+	do { x:=vector(m+j,1:𝔹); a:=dup(x); b:=measure(x); if b[0] { j+=1; } } while j<2;
+	v:=measure(a);
+	return v.length+b.length;
+}
+def main(){
+	r:=(measuredCopy(2),chainedCopies(2),classicalCondition(1),otherOrder(1));
+	assert(r==(3,11,(3,3),4));
+	return r;
+}
