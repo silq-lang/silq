@@ -1,0 +1,32 @@
+// args: --run
+
+def empty[n:!ℕ](ys:𝔹^n)qfree{
+	ys:=ys:𝔹[];
+	[]:=ys;
+	return ();
+}
+def zip[a,b,n:!ℕ](xs:a^n,ys:b^n)qfree:(a×b)^n{
+	xs:=xs:a[];
+	r:=[]:(a×b)[];
+	repeat n{
+		(x,)~xs:=xs;
+		(y,)~ys:=ys;
+		r~=[(x,y)];
+	}
+	ys:=ys:b[];
+	([],[]):=(xs,ys);
+	return r coerce (a×b)^n;
+}
+def twice[n:!ℕ](xs:𝔹^n)qfree{
+	ys:=xs:𝔹[];
+	zs:=ys:𝔹[];
+	return zs;
+}
+def main(){
+	x:=reverse(empty[0])();
+	(xs,ys):=reverse(zip[int[8],int[8],2])(((1,2),(3,4)):(int[8]^2)^2);
+	zs:=reverse(twice[3])([1:𝔹,0:𝔹,1:𝔹]);
+	r:=(measure(x).length,measure(xs,ys),measure(zs));
+	assert(r==(0,((1,3),(2,4)),(1,0,1)));
+	return r;
+}
