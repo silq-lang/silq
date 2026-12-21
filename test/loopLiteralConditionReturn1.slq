@@ -1,0 +1,53 @@
+// args: --run
+
+def forLoop(){
+	xs:=();
+	s:=0;
+	for i in 0..2{
+		if true { for x in xs { } return s+1; }
+		xs~=[i];
+	}
+	return s;
+}
+def whileLoop(){
+	xs:=();
+	s:=0; k:=0;
+	while k<2{
+		if true { for x in xs { } return s+2; }
+		xs~=[k];
+		k+=1;
+	}
+	return s;
+}
+def repeatLoop(){
+	xs:=();
+	s:=0;
+	repeat 2{
+		if true { for x in xs { } return s+3; } else { }
+		xs~=[s];
+	}
+	return s;
+}
+def falseCondition(n:!ℕ){
+	xs:=();
+	s:=0;
+	for i in 0..n{
+		if false { } else { for x in xs { } return s+4; }
+		xs~=[i];
+	}
+	return s;
+}
+def nested(n:!ℕ){
+	xs:=();
+	s:=0;
+	for i in 0..n{
+		if i<5 { if true { for x in xs { } return s+5; } xs~=[i]; }
+		s+=1;
+	}
+	return s;
+}
+def main(){
+	r:=(forLoop(),whileLoop(),repeatLoop(),falseCondition(2),nested(2));
+	assert(r==(1,2,3,4,5));
+	return r;
+}

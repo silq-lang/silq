@@ -1,0 +1,13 @@
+// args: --run
+
+def main(){
+	xs:=();
+	for i in 0..10{
+		if true{
+			(a,b):=xs; /// run_error
+			return (a,b);
+		}
+		xs~=[i];
+	}
+	return (xs,)[2];
+}
