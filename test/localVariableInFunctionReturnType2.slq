@@ -1,7 +1,8 @@
+// args: --run
 
 def main(){
 	n:=0;
 	def foo(x:𝔹^n)lifted⇒0;
-	n=3; /// TODO
+	n=3;
 	return foo;
 }

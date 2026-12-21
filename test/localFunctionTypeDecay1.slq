@@ -1,0 +1,66 @@
+// args: --run
+
+def splitCond()⇒false;
+def straight(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	n=3;
+	return f(vector(2,true));
+}
+def forgotten(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[1];
+	forget(n);
+	return f(vector(2,true));
+}
+def recursive(){
+	n:=2;
+	def f(k:!ℕ,x:!𝔹^n):!ℕ{ if k==0 { return 0; } return f(k-1,x)+1; }
+	n+=1;
+	return f(3,vector(2,true))==3;
+}
+def quantumCapture(){
+	n:=2;
+	q:=1:𝔹;
+	def f(x:!𝔹^n)⇒(x[0],q);
+	n=3;
+	(r,q):=f(vector(2,false));
+	return !r&&measure(q);
+}
+def reversed(){
+	n:=2;
+	def f(x:𝔹^n)mfree{ x[0]:=X(x[0]); return x; }
+	n=3;
+	y:=reverse(f)(vector(2,0:𝔹));
+	return measure(y)==(1,0);
+}
+def abortingBranch(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	if splitCond() { forget(n); assert(false); }
+	n=3;
+	return f(vector(2,true));
+}
+def elseBranch(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	if splitCond() { n:=move(n); assert(false); } else { n=3; return f(vector(2,true)); }
+}
+def otherBranch(c:!𝔹){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	if c { forget(f); def f(x:!𝔹^n)⇒!x[0]; }
+	n=3;
+	return f(vector(2,true));
+}
+def inLoop(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x.length;
+	for i in 0..3 { n+=1; }
+	return n==5;
+}
+def main(){
+	r:=(straight(),forgotten(),recursive(),quantumCapture(),reversed(),abortingBranch(),elseBranch(),otherBranch(false),!otherBranch(true),inLoop());
+	assert(r==(true,true,true,true,true,true,true,true,true,true));
+	return r;
+}

@@ -1,0 +1,13 @@
+
+def lengthChanged(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	n=3;
+	return f(vector(3,true)); /// error
+}
+def consumed(){
+	n:=2;
+	def f(x:!𝔹^n)⇒x[0];
+	m:=move(n); /// error
+	return (f(vector(2,true)),m);
+}
