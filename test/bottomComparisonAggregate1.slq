@@ -1,0 +1,8 @@
+
+def vectors(v:!⊥^2){ return (v,)[1]==v; }
+def swapped(v:!⊥^2){ return v≠(v,)[1]; }
+def tuples(v:!⊥×!𝔹){ return (v,)[1]==v; }
+def branch(v:!⊥^2,c:!𝔹){ if c { return (v,)[1]≠v; } return false; }
+def boolean(v:!𝔹,w:!⊥^1){ return v≠w; }
+def integer(v:!ℕ,w:!⊥×!𝔹,c:!𝔹){ if c { return w≤v; } return false; }
+def array(const v:(!⊥^2)×!𝔹,w:!ℕ[]){ return v==w; }
