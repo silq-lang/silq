@@ -1,0 +1,70 @@
+
+def splitCond()⇒false;
+def straight(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { w:=X(w); } else { t:=measure(p); } /// note
+	m:=measure(p); /// error
+	return (w,m);
+}
+def abortingBranch(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { w:=X(w); } else { t:=measure(p); } /// note
+	if splitCond() { assert(false); } else {
+		m:=measure(p); /// error
+		return (w,m);
+	}
+}
+def returningBranch(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { w:=X(w); } else { t:=measure(p); }
+	if splitCond() { return (w,0:!𝔹); } else {
+		m:=measure(p); /// error
+		return (w,m);
+	}
+}
+def returningBranchUse(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { w:=X(w); } else { t:=measure(p); } /// note
+	if splitCond() {
+		m0:=measure(p); /// error
+		return (w,m0);
+	} else {
+		m:=measure(p);
+		return (w,m);
+	}
+}
+def nestedConditional(w:𝔹,const k:!𝔹,const j:!𝔹){
+	ms:=0:!ℕ;
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { w:=X(w); } else { t:=measure(p); ms+=t; } /// note
+	if splitCond() { assert(false); } else {
+		if j {
+			ms+=2*measure(p); /// error
+		} else {
+			ms+=4*measure(p); /// error
+		}
+		return (w,ms);
+	}
+}
+def usedBefore(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { m:=measure(p); w:=X(w); } else { t:=measure(p); m:=measure(p); }
+	if splitCond() { assert(false); } else {
+		return (w,m);
+	}
+}
+def notConsumed(w:𝔹,const k:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp);
+	if k { u:=dup(w); forget(u); } else { t:=measure(p); }
+	if splitCond() { assert(false); } else {
+		m:=measure(p);
+		return (w,m);
+	}
+}
