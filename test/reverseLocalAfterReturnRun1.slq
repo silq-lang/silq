@@ -1,0 +1,45 @@
+// args: --run
+
+def aborting(const k:!ℕ){
+	s:=2;
+	φ:=0:𝔹;
+	if k==2 { assert(false); } else {
+		def g(φ:𝔹)mfree{ if s==2 { φ:=X(φ); } return φ; }
+		φ:=reverse(g)(φ);
+		return measure(φ);
+	}
+}
+def returning(const k:!ℕ){
+	s:=3;
+	φ:=0:𝔹;
+	if k==2 { return 0:!𝔹; } else {
+		def g(φ:𝔹)mfree{ for i in 0..s { φ:=X(φ); } return φ; }
+		φ:=reverse(g)(φ);
+		return measure(φ);
+	}
+}
+def thenBranch(const k:!ℕ){
+	s:=2;
+	φ:=0:𝔹;
+	if k!=2 {
+		h:=λ(φ:𝔹)mfree{ repeat s { φ:=X(φ); } φ:=X(φ); return φ; };
+		φ:=reverse(h)(φ);
+		return measure(φ);
+	} else { assert(false); }
+}
+def inLoop(const k:!ℕ){
+	s:=2;
+	φ:=0:𝔹;
+	if k==2 { assert(false); } else {
+		for j in 0..2 {
+			def g(φ:𝔹)mfree{ for i in 0..s+j { φ:=X(φ); } return φ; }
+			φ:=reverse(g)(φ);
+		}
+		return measure(φ);
+	}
+}
+def main(){
+	r:=(aborting(0),returning(0),thenBranch(0),inLoop(0));
+	assert(r==(1,1,1,1));
+	return r;
+}
