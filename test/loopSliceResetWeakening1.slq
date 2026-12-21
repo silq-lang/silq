@@ -1,0 +1,62 @@
+// args: --run
+
+def resetLoop(){
+	n:=2;
+	x:=1:𝔹;
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	c1:=0;
+	do{
+		c1+=1;
+		n=3; forget(z); z:=vector(n,0:𝔹);
+		forget(q); q:=vector(n,dup(x));
+	}while c1<2 {
+		c3:=0;
+		while c3<2 {
+			c3+=1;
+			forget(q); q:=vector(n,dup(x));
+			t:=dup(z); forget(t);
+			n+=1;
+		}
+		forget(c3);
+	}
+	return (n,measure(q),measure(z),measure(x));
+}
+def nested(a:𝔹,const d:!𝔹,const e:!𝔹){
+	n:=2;
+	x:=H(a);
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	v:=vector(n,1:!𝔹);
+	c1:=0;
+	do{
+		c1+=1;
+		c2:=0;
+		do{
+			c2+=1;
+			n=3;
+			forget(z); z:=vector(n,0:𝔹);
+		}while c2<2 {
+			n=3;
+			forget(v); v:=vector(n,1:!𝔹);
+		}
+		forget(c2);
+		forget(q); q:=vector(n,dup(x));
+	}while c1<2 {
+		c3:=0;
+		while c3<2 {
+			c3+=1;
+			forget(q); q:=vector(n,dup(x));
+			t:=dup(z); forget(t);
+			n+=1;
+		}
+		forget(c3);
+	}
+	forget(c1);
+	return (n,measure(H(x)),v:!𝔹[]);
+}
+def main(){
+	r:=(resetLoop(),nested(0:𝔹,false,false));
+	assert(r==((3,(1,1,1),(0,0,0),1),(3,0,(1,1,1))));
+	return r;
+}
