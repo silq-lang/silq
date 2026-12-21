@@ -1,0 +1,11 @@
+// args: --check --run
+
+def straight(x:!ℕ,r:!ℕ)⇒x+(let { def f(){ w:=move(x); return 1; } const a:=r; } in dup(a));
+def conditional(x:!ℕ,r:!ℕ)⇒x+(let { def f(c:!𝔹){ if c { return 0; } w:=move(x); return 1; } const a:=r; } in dup(a));
+def closure(x:!ℕ,r:!ℕ)⇒x+(let { f:=λ(){ w:=move(x); return 1; }; const a:=r; } in dup(a));
+def nested(b:!ℕ)⇒vector(let { def go(n:!ℕ):!ℕ{ r:=1; h:=λ(x:!ℕ)⇒x+(let { def f(c:!𝔹){ if c { return 0; } w:=move(x); return 1; } const a:=r; } in dup(a)); r=h(r); return r+n; } } in go(b),false);
+def main(){
+	r:=(straight(1,2),conditional(3,4),closure(5,6),nested(2).length);
+	assert(r==(3,7,11,4));
+	return r;
+}
