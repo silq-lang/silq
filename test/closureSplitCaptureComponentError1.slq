@@ -1,0 +1,57 @@
+
+def written(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { y[0]:=X(y[0]); z:=dup(y[2]); } else { z:=(λ()⇒y[2])(); } /// error
+	return (measure(z),measure(y));
+}
+def returned(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { return (measure(dup(y[2])),measure(y)); }
+	else { z:=(λ()⇒y[2])(); return (measure(z),measure(y)); } /// error
+}
+def afterReturn(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { return (measure(dup(y[2])),measure(y)); }
+	z:=(λ()⇒y[2])(); /// error
+	return (measure(z),measure(y));
+}
+def consumed(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { forget(y); y:=vector(4,0:𝔹); z:=dup(y[2]); } else { z:=(λ()⇒y[2])(); } /// error
+	return (measure(z),measure(y));
+}
+def slice(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { y[0]:=X(y[0]); z:=dup(y[1..3]); } else { z:=(λ()⇒y[1..3])(); } /// error
+	return (measure(z),measure(y));
+}
+def components(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { y[0]:=X(y[0]); z:=(dup(y[1]),dup(y[2])); } else { z:=(λ()⇒(y[1],y[2]))(); } /// error
+	return (measure(z),measure(y));
+}
+def nested(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { y[0]:=X(y[0]); z:=dup(y[2]); } else { z:=(λ()⇒(λ()⇒y[2])())(); } /// error
+	return (measure(z),measure(y));
+}
+def afterLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	repeat 4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	z:=(λ()⇒(x[0],x[1]))(); /// error
+	return measure(z);
+}
+def explicit(const k:!ℕ){
+	y:=vector(4,0:𝔹);
+	if k<1 { y[0]:=X(y[0]); z:=dup(y[2]); } else { z:=(λ()⇒dup(y[2]))(); }
+	w:=(λ()⇒(dup(y[1..3]),(λ()⇒dup(y[3]))()))();
+	return (measure(z),measure(w),measure(y));
+}
+def explicitAfterLoop(){
+	x:=vector(4,0:𝔹);
+	j:=0:!ℕ;
+	repeat 4 { x[j]:=X(x[j]); x[j]:=measure(x[j]); j+=1; }
+	z:=(λ()⇒(dup(x[0]),dup(x[1])))();
+	return (measure(z),measure(x));
+}
