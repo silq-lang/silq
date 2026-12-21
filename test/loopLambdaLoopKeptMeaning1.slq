@@ -1,0 +1,33 @@
+// args: --run
+
+def forRepeat(x:𝔹^5,c:!𝔹)qfree{
+	k:=vector(4,0:𝔹);
+	for i in 1..5 { if c { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; repeat 2 { w:=(x[i],)[2]; a⊕=w; } a⊕=x[i]; return a; })(); } }
+	return (x,k);
+}
+def repeatRepeat(x:𝔹^5,c:!𝔹)qfree{
+	k:=vector(4,0:𝔹);
+	i:=1;
+	repeat 4 { if c { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; repeat 2 { w:=(x[i],)[2]; a⊕=w; } a⊕=x[i]; return a; })(); } i+=1; }
+	return (x,k);
+}
+def whileRepeat(x:𝔹^5,c:!𝔹)qfree{
+	k:=vector(4,0:𝔹);
+	i:=1;
+	while i<5 { if c { k[i-1]⊕=(λ()qfree{ a:=0:𝔹; repeat 2 { w:=(x[i],)[2]; a⊕=w; } a⊕=x[i]; return a; })(); } i+=1; }
+	return (x,k);
+}
+def returningLoop(x:𝔹^5)qfree{
+	k:=vector(4,0:𝔹);
+	for i in 1..5 { k[i-1]⊕=(λ()qfree{ repeat 2 { return dup(x[i]); } return 0:𝔹; })(); }
+	return (x,k);
+}
+def main(){
+	(x,k):=forRepeat(vector(5,1:𝔹),false);
+	(y,l):=repeatRepeat(vector(5,1:𝔹),false);
+	(z,m):=whileRepeat(vector(5,0:𝔹),false);
+	(u,n):=returningLoop(vector(5,1:𝔹));
+	r:=(measure(x),measure(k),measure(y),measure(l),measure(z),measure(m),measure(u),measure(n));
+	assert(r==([1,1,1,1,1],[0,0,0,0],[1,1,1,1,1],[0,0,0,0],[0,0,0,0,0],[0,0,0,0],[1,1,1,1,1],[1,1,1,1]));
+	return r;
+}
