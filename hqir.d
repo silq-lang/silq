@@ -5953,6 +5953,13 @@ class ScopeWriter {
 		return true;
 	}
 
+	void unlend(ref Variable var) { // (a version that an enclosing writer keeps, see `genSplit`, whose components a borrow or a write-back swaps: on a path that aborts under quantum control, those of a copy, as for a use that consumes it, see `getVar`)
+		if(!var.borrowed) return;
+		assert(onAbortingPath(var.decl.getId), format("Variable %s swapped while borrowed", var.decl.getId.str));
+		var.value = valDup(var.value);
+		var.borrowed = false;
+	}
+
 	bool dropLent(ast_decl.Declaration decl, bool aborts) { // (a version that an enclosing writer keeps, see `genSplit`, which a path that aborts does not need)
 		auto p = vars.getPtr(decl.getId);
 		if(!p || !p.value || !p.borrowed) return false;
@@ -6931,6 +6938,7 @@ class ScopeWriter {
 		assert(var && var.value);
 		assert(var.decl is chain.base.meaning);
 		if(var.carried.length) splitCarried(*var);
+		unlend(*var);
 
 		auto indices = chain.ie.map!(at => genIndex(at.a)).array;
 		Index li, ri;
@@ -7058,6 +7066,7 @@ class ScopeWriter {
 		assert(var && var.value);
 		assert(var.decl is base.meaning);
 		if(var.carried.length) splitCarried(*var);
+		unlend(*var);
 		auto li = genIndex(sl.l), ri = genIndex(sl.r);
 		assert(!li.isQuantum && !ri.isQuantum, "quantum slice bounds");
 		auto b = defineBorrow(lhs, []);
@@ -7086,6 +7095,7 @@ class ScopeWriter {
 		auto var = vars.getPtr(base.meaning.getId());
 		assert(var && var.value);
 		if(var.carried.length) splitCarried(*var);
+		unlend(*var);
 		auto baseTy1 = typeForDecl(var.decl);
 		auto baseTy2 = base.type;
 		implSliceSwapIn(var.value, baseTy1, baseTy2, rhs.type, b.sliceL, b.sliceR, b.dummy, rhsv);
@@ -7130,6 +7140,7 @@ class ScopeWriter {
 		auto var = vars.getPtr(chain.base.meaning.getId());
 		assert(var && var.value);
 		if(var.carried.length) splitCarried(*var);
+		unlend(*var);
 
 		auto baseTy1 = typeForDecl(var.decl);
 		auto baseTy2 = chain.base.type;

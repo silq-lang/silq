@@ -1,0 +1,30 @@
+// args: --run
+
+def withCoerced(x:𝔹^4,y:𝔹,const k:!ℕ,const c:!ℕ)qfree{
+	if c==5 { if y { assert(k<2); with { t:=(x[k] coerce ⊥); } do { t:=X(t); } } }
+	return (x,y);
+}
+def updated(x:𝔹^4,y:𝔹,const k:!ℕ,const c:!ℕ){
+	if c==5 { if x[3]&&y { assert(k<2); x[k]:=H(x[k]); x[k]:=H(x[k]); assert(false); } }
+	x[0]:=X(x[0]);
+	return (x,y);
+}
+def slice(x:𝔹^4,y:𝔹,const c:!ℕ){
+	for i in 0..c { if i==5 { if x[3] { } else { with { s:=x[0..2]; } do { s[1]:=X(s[1]); assert(false); } } } }
+	return (x,y);
+}
+def replaced(x:𝔹^4,y:𝔹,const k:!ℕ,const c:!ℕ){
+	if c==5 { if k<2 { if x[3] { x[k]:=(x[k] coerce ⊥); } else { y:=X(y); y:=X(y); } } }
+	x[k]:=X(x[k]);
+	return (x,y);
+}
+def main(){
+	x:=vector(4,0:𝔹); x[3]:=X(x[3]);
+	(x,y):=withCoerced(x,1:𝔹,1,0);
+	(x,y):=updated(x,y,0,0);
+	(x,y):=slice(x,y,2);
+	(x,y):=replaced(x,y,1,0);
+	r:=(measure(x),measure(y));
+	assert(r==([1,1,0,1],1));
+	return r;
+}
