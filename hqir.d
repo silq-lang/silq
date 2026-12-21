@@ -3601,8 +3601,8 @@ class ScopeWriter {
 				continue;
 			}
 			auto ty = typeForDecl(outer);
-			auto r1 = if1.genSubtype(if1.getVar(d1, false), typeForDecl(d1), ty);
-			auto r0 = if0.genSubtype(if0.getVar(d0, false), typeForDecl(d0), ty);
+			auto r1 = if1.genSubtype(if1.getVar(d1, false), typeForDecl(d1), ty, null, bs1);
+			auto r0 = if0.genSubtype(if0.getVar(d0, false), typeForDecl(d0), ty, null, bs0);
 			auto val = valMerge(cond, r0, r1);
 			defineVar(outer, val);
 			merged ~= val._qreg;
@@ -3696,8 +3696,8 @@ class ScopeWriter {
 			auto ty = typeForDecl(outer);
 			auto ty1 = typeForDecl(t.d1), ty0 = typeForDecl(t.d0);
 			auto mty1 = subst1.length ? ty.substitute(subst1) : ty, mty0 = subst0.length ? ty.substitute(subst0) : ty;
-			auto r1 = if1.genSubtype(if1.getVar(t.d1, false), knownMergedType(ty1, mty1, sc1), mty1);
-			auto r0 = if0.genSubtype(if0.getVar(t.d0, false), knownMergedType(ty0, mty0, sc0), mty0);
+			auto r1 = if1.genSubtype(if1.getVar(t.d1, false), knownMergedType(ty1, mty1, sc1), mty1, null, sc1);
+			auto r0 = if0.genSubtype(if0.getVar(t.d0, false), knownMergedType(ty0, mty0, sc0), mty0, null, sc0);
 			auto val = valMerge(cond, r0, r1);
 			defineVar(outer, val);
 		}
@@ -8600,11 +8600,12 @@ class ScopeWriter {
 		return v;
 	}
 
-	Value genSubtype(Value v, Expression fromTy, Expression toTy, Expression stated = null) { // (`stated`: see `ast.type.statedType`)
+	Value genSubtype(Value v, Expression fromTy, Expression toTy, Expression stated = null, ast_scope.Scope facts = null) { // (`stated`: see `ast.type.statedType`; `facts`: the scope whose facts the conversion may need, e.g., the branch of `if n=0` for `!𝔹^1` to `!𝔹^(n+1)` at a merge, as in the analysis, see `ast.semantic_.rescope`)
 		assert(fromTy.isSemEvaluated());
 		assert(toTy.isSemEvaluated());
 		if(fromTy == toTy) return genNoopConvert(v, fromTy, toTy);
 		auto conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.annotation, stated);
+		if(!conv && facts) conv = ast_conv.typeExplicitConversion!true(fromTy, ast_sem.rescope(toTy, facts), ast_exp.TypeAnnotationType.annotation, stated);
 		assert(conv, format("not a subtype: %s -> %s", fromTy, toTy));
 		return genConvert(conv, v);
 	}

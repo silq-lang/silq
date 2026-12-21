@@ -1,0 +1,23 @@
+// args: --run
+
+def classicalValues(n:!ℕ){
+	if n==0 { b:=vector(1,1:!𝔹); } else { b:=vector(n+1,1:!𝔹); }
+	return b;
+}
+def call(n:!ℕ){
+	if n==0 { b:=(λ()⇒vector(1,1:!𝔹))(); } else { b:=vector(n+1,0:!𝔹); }
+	return b;
+}
+def qubits(n:!ℕ){
+	if n!=1 { b:=vector(n,1:𝔹); } else { b:=vector(1,0:𝔹); }
+	return measure(b);
+}
+def nested(n:!ℕ,m:!ℕ){
+	if n==m { if m==2 { b:=vector(2,1:!𝔹); } else { b:=vector(n,0:!𝔹); } } else { b:=vector(m,1:!𝔹); }
+	return b;
+}
+def main(){
+	r:=(classicalValues(0),classicalValues(2),call(0),call(1),qubits(1),qubits(2),nested(2,2),nested(1,1),nested(1,3));
+	assert(r==([1],[1,1,1],[1],[0,0],[0],[1,1],[1,1],[0],[1,1,1]));
+	return r;
+}
