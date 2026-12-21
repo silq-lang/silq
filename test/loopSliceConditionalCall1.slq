@@ -1,0 +1,35 @@
+// args: --run
+
+def constantCondition(){
+	x:=0:𝔹;
+	for i in 0..3{
+		x:=H(x); x:=H(x); x:=X(x);
+		x:=(if true then measure(x) else measure(x));
+	}
+	return measure(x);
+}
+def loopVariable(){
+	x:=0:𝔹;
+	r:=0;
+	for i in 0..3{
+		x:=H(x); x:=H(x); x:=X(x);
+		x:=(if i%2==0 then measure(x) else measure(X(x)));
+		r+=x;
+	}
+	return (measure(x),r);
+}
+def whileLoop(){
+	x:=1:𝔹;
+	n:=0;
+	while n<3{
+		n+=1;
+		x:=H(x); x:=H(x);
+		x:=(if n<2 then measure(X(x)) else measure(x));
+	}
+	return measure(x);
+}
+def main(){
+	r:=(constantCondition(),loopVariable(),whileLoop());
+	assert(r==(1,(0,2),0));
+	return r;
+}
