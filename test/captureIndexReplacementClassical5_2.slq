@@ -1,0 +1,30 @@
+def main(){
+	x:=0;
+	a:=vector(3,x);
+	(a[0],f):=(0:𝔹,(){ /// TODO
+		x:=a[0];
+		(a[1],a[2]):=(a[2],a[1]);
+		return (x,)[1];
+	});
+	return f();
+}
+def assertFalse(){
+	x:=0;
+	a:=vector(3,x);
+	(a[0],f):=(0:𝔹,(){ /// TODO
+		x:=a[0];
+		(a[1],a[2]):=(a[2],a[1]);
+		assert(false);
+	});
+	return f();
+}
+def coerceBottom(){
+	x:=1;
+	a:=vector(3,x);
+	(a[2],f):=(0,(){ /// TODO
+		y:=a[2];
+		a[1]=a[0];
+		return y coerce ⊥;
+	});
+	return f();
+}
