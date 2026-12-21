@@ -1,0 +1,47 @@
+// args: --run
+
+def repeatLoop(x:𝔹){
+	n:=2;
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	repeat 2 {
+		n+=1; forget(z); z:=(λ(y:typeof(vector(n,0:𝔹)))qfree⇒y)(vector(n,0:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+def forLoop(x:𝔹){
+	n:=1;
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	for i in 0..2 {
+		n+=i; forget(z); z:=(λ(y:typeof(vector(n,1:𝔹)))qfree⇒y)(vector(n,1:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+def whileLoop(x:𝔹){
+	n:=2; k:=0;
+	q:=vector(n,dup(x));
+	z:=vector(n,0:𝔹);
+	while k<2 {
+		k+=1; n+=1; forget(z); z:=(λ(y:typeof(vector(n,0:𝔹)))qfree⇒y)(vector(n,0:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+def tupleType(x:𝔹){
+	n:=2;
+	q:=vector(n,dup(x));
+	t:=(vector(n,0:𝔹),n);
+	repeat 2 {
+		n+=1; forget(t); t:=(λ(y:typeof((vector(n,0:𝔹),n)))qfree⇒y)((vector(n,0:𝔹),n));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(t[0]) as !𝔹[],t[1],measure(x));
+}
+def main(){
+	r:=(repeatLoop(1:𝔹),forLoop(1:𝔹),whileLoop(0:𝔹),tupleType(1:𝔹));
+	assert(r==((4,[1,1,1,1],[0,0,0,0],1),(2,[1,1],[1,1],1),(4,[0,0,0,0],[0,0,0,0],0),(4,[1,1,1,1],[0,0,0,0],4,1)));
+	return r;
+}
