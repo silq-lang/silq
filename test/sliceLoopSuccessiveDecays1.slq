@@ -1,0 +1,47 @@
+// args: --run
+
+def f(){
+	c:=false; j:=0;
+	do{
+		x:=vector(c+j+1,0:𝔹);
+		w:=measure(dup(x));
+		c=w[0];
+		j+=1;
+	}while j<4;
+	u:=measure(x);
+	return u.length;
+}
+def g(){
+	c:=false; j:=0;
+	do{
+		x:=vector(c+j+1,0:𝔹);
+		w:=measure(dup(x));
+		j+=1;
+		c=w[0];
+	}while j<4;
+	return measure(x).length;
+}
+def h(m:!ℕ){
+	s:=0; c:=false; k:=0;
+	do{
+		j:=0;
+		do{
+			x:=vector(c+j+k+m,1:𝔹);
+			g:=λ()⇒dup(x);
+			j+=1;
+			w:=measure(g());
+			s+=w.length;
+			c=w[0];
+			j+=1;
+		}while j<4;
+		k+=1;
+	}while k<2;
+	u:=measure(g());
+	s+=u.length;
+	return s;
+}
+def main(){
+	r:=(f(),g(),h(1));
+	assert(r==(4,4,18));
+	return r;
+}
