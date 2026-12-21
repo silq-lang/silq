@@ -1,0 +1,82 @@
+// args: --run
+
+def forUpdate(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		for j in 0..1 { t[0]+=1; }
+		if measure(0:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def repeatUpdate(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<3 {
+		k+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		repeat 2 { t[0]+=1; }
+		if measure(k==2:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def measuringNested(){
+	t:=[1,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	c:=0;
+	do{
+		c+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		j:=0;
+		while j<1 { j+=1; t[0]+=(measure(0:𝔹) as !ℕ)+1; }
+		if measure(c==1:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+		forget(z);
+		z:=vector(t[0],0:𝔹);
+	}while c<2;
+	return (t,measure(q):!𝔹[],measure(x),measure(z):!𝔹[]);
+}
+def recomputedBefore(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		c:=0;
+		do{ c+=1; if measure(0:𝔹) { forget(q); } q:=vector(t[0],dup(x)); }while c<1;
+		for j in 0..1 { t[0]+=1; }
+		if measure(0:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def bothBranches(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..2 {
+		forget(q);
+		q:=vector(t[0],dup(x));
+		i:=0;
+		do{ i+=1; t[0]+=1; }while i<2;
+		if measure(0:𝔹) { forget(q); q:=vector(t[0],dup(x)); } else { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def main(){
+	r:=(forUpdate(),repeatUpdate(),measuringNested(),recomputedBefore(),bothBranches());
+	assert(r==(([4,3],[1,1,1],1),([8,3],[1,1,1,1,1,1],1),([3,3],[1,1],1,[0,0,0]),([4,3],[1,1,1],1),([6,3],[1,1,1,1,1,1],1)));
+	return r;
+}
