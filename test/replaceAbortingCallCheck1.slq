@@ -1,0 +1,31 @@
+// args: --run
+
+def foo(const y:𝔹,x:𝔹){
+	x⊕=y;
+	return (x coerce ⊥);
+}
+def replaced(i:!ℕ,j:!ℕ){
+	x:=[1,1];
+	if i==1 { x[i]:=foo(x[j],x[i]); }
+	return x;
+}
+def replacedElse(i:!ℕ,j:!ℕ){
+	x:=[1,0];
+	if i==1 { x[i]:=foo(x[j],x[i]); } else { x=[0,0]; }
+	return x;
+}
+def pattern(i:!ℕ,j:!ℕ){
+	x:=[0,1];
+	if i==1 { (x[i],):=(foo(x[j],x[i]),); }
+	return x;
+}
+def nested(i:!ℕ,j:!ℕ){
+	x:=[1,0];
+	if i<2 { if i==1 { x[i]:=foo(x[j],x[i]); } }
+	return x;
+}
+def main(){
+	r:=(replaced(0,0),replacedElse(0,1),pattern(0,0),nested(0,1));
+	assert(r==([1,1],[0,0],[0,1],[1,0]));
+	return r;
+}
