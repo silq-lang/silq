@@ -1,0 +1,41 @@
+// args: --run
+
+def oneBranch(){
+	s:=2;
+	φ:=0:𝔹;
+	def k(φ:𝔹)mfree{
+		def g(φ:𝔹)mfree{ def h(moved φ:𝔹)qfree{ if 0<s { φ:=X(φ); } return φ; } φ:=h(φ); return φ; }
+		φ:=reverse(g)(φ);
+		return φ;
+	}
+	φ:=k(φ);
+	return measure(φ);
+}
+def loopInLocal(){
+	s:=1;
+	φ:=0:𝔹;
+	def k(φ:𝔹)mfree{
+		def g(φ:𝔹)mfree{ def h(moved φ:𝔹)qfree{ for i in 0..2 { if i<s { φ:=X(φ); } } return φ; } φ:=h(φ); return φ; }
+		φ:=reverse(g)(φ);
+		return φ;
+	}
+	φ:=k(φ);
+	return measure(φ);
+}
+def inLoop(){
+	s:=2;
+	φ:=0:𝔹;
+	repeat 3 { def g(φ:𝔹)mfree{ def h(moved φ:𝔹)qfree{ if 0<s { φ:=X(φ); } return φ; } φ:=h(φ); return φ; } φ:=reverse(g)(φ); }
+	return measure(φ);
+}
+def loopInFunction(){
+	s:=1;
+	φ:=0:𝔹;
+	for j in 0..3 { def g(φ:𝔹)mfree{ for i in 0..2 { if i<s { φ:=X(φ); } } return φ; } φ:=reverse(g)(φ); }
+	return measure(φ);
+}
+def main(){
+	r:=(oneBranch(),loopInLocal(),inLoop(),loopInFunction());
+	assert(r==(1,1,1,1));
+	return r;
+}
