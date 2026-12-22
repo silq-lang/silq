@@ -1,0 +1,30 @@
+// args: --check --run
+
+def repeatLoop(const x:𝔹,n:!ℕ){
+	t:=[n,n+1];
+	q:=vector(n,0:𝔹); s:=0:!ℕ;
+	repeat 2 { forget(q); with { const m:=t[0]; } do { q:=vector(m,dup(x)); } s+=q.length; }
+	return (measure(q),s);
+}
+def forLoop(const x:𝔹,n:!ℕ){
+	q:=vector(n,0:𝔹); s:=0:!ℕ;
+	for i in 0..3 { with { const m:=dup(n); } do { forget(q); q:=vector(m,dup(x)); s+=m; } s+=q.length; }
+	return (measure(q),s);
+}
+def twoStatements(const x:𝔹,n:!ℕ){
+	t:=[n,n+1];
+	q:=vector(n,0:𝔹); s:=0:!ℕ;
+	for i in 0..3 { forget(q); with { const m:=dup(n); } do { q:=vector(m,dup(x)); } forget(q); with { const l:=t[1]; } do { q:=vector(l,dup(x)); } s+=q.length; }
+	return (measure(q),s);
+}
+def condition(const x:𝔹,n:!ℕ){
+	q:=vector(n,0:𝔹); s:=0:!ℕ;
+	repeat 3 { forget(q); with { const m:=n+1; } do { q:=vector(m,dup(x)); } if q.length>1 { s+=2; } }
+	return (measure(q),s);
+}
+def main(){
+	assert(repeatLoop(1:𝔹,2)==((1,1),4));
+	assert(forLoop(0:𝔹,2)==((0,0),12));
+	assert(twoStatements(1:𝔹,1)==((1,1),6));
+	assert(condition(1:𝔹,1)==((1,1),6));
+}
