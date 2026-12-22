@@ -1,0 +1,36 @@
+// args: --run
+
+def prefix(s:!ℕ){
+	a:=vector(s,2:!ℕ);
+	with { w:=a~[1]; } do { a:=dup(w[0..s]); }
+	return a;
+}
+def both(s:!ℕ){
+	a:=vector(s,2:!ℕ);
+	b:=vector(s+1,3:!ℕ);
+	with { w:=a~b; } do { a:=dup(w[0..s]); b:=dup(w[s..2*s+1]); }
+	return (a,b);
+}
+def array(a:!ℕ[]){
+	with { w:=[0]~a; } do { a:=dup(w[1..w.length]); }
+	return a;
+}
+def twice(s:!ℕ){
+	a:=vector(s,2:!ℕ);
+	with { w:=a~a; } do { a:=dup(w[s..2*s]); }
+	return a;
+}
+def qubits(a:𝔹^2){
+	with { w:=a~[0:𝔹]; } do { a:=dup(w[0..2]); }
+	return a;
+}
+def changed(s:!ℕ){
+	a:=vector(s,2:!ℕ);
+	with { w:=a~a; } do { a:=dup(w); } /// run_error
+	return a;
+}
+def main(){
+	r:=(prefix(2),both(1),array([4,5]),twice(3),measure(qubits((1:𝔹,0:𝔹))));
+	assert(r==([2,2],([2],[3,3]),[4,5],[2,2,2],(1,0)));
+	return changed(1);
+}
