@@ -1,0 +1,39 @@
+// args: --check --run
+
+def whileLoop(){
+	t:=[2,3]; x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 { k+=1; forget(q); with { const w:=t[0]; } do { q:=vector(w,dup(x)); } }
+	return (measure(q),measure(x));
+}
+def laterLoop(){
+	t:=[2,3]; x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 { k+=1; forget(q); with { const w:=t[0]; } do { q:=vector(w,dup(x)); } repeat 2 { forget(q); q:=vector(t[0],dup(x)); } }
+	return (measure(q),measure(x));
+}
+def forLoop(const x:𝔹,n:!ℕ){
+	q:=vector(n,0:𝔹);
+	for k in 0..2 { with { const m:=n; } do { forget(q); q:=vector(m,dup(x)); } }
+	return q;
+}
+def doWhileLoop(const x:𝔹,n:!ℕ){
+	q:=vector(n,0:𝔹);
+	k:=0;
+	do { k+=1; with { const m:=n; } do { forget(q); q:=vector(m,dup(x)); } } while k<2;
+	return q;
+}
+def quantumLocal(const x:𝔹,n:!ℕ){
+	k:=0; q:=vector(n,0:𝔹);
+	while k<2 { k+=1; with { const m:=n; const c:=dup(x); } do { forget(q); q:=vector(m,dup(c)); } }
+	return q;
+}
+def main(){
+	assert(whileLoop()==((1,1),1));
+	assert(laterLoop()==((1,1),1));
+	assert(measure(forLoop(1:𝔹,2))==(1,1));
+	assert(measure(doWhileLoop(1:𝔹,3))==(1,1,1));
+	assert(measure(quantumLocal(1:𝔹,2))==(1,1));
+}
