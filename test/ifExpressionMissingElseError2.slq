@@ -1,0 +1,14 @@
+def f(a:𝔹,c:!𝔹){
+	b:=!a;
+	d:=dup(b);
+	ms:=measure(d);
+	if c { a:=X(a); } else { u:=if true { !d }; forget(u); } /// error
+	return (a,ms);
+}
+def g(a:𝔹,const c:𝔹){
+	b:=!a;
+	d:=dup(b);
+	ms:=measure(d);
+	if c { a:=X(a); } else { u:=if true { !d }; forget(u); t:=X(b); forget(t=dup(a)); } /// error
+	return (a,ms);
+}
