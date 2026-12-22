@@ -1,0 +1,28 @@
+// args: --run
+
+def identity(m:!ℕ){
+	x:=vector(m,0:𝔹);
+	k:=0;
+	do{ k+=1; b:=𝔹^m; c:=b; (k,c):=(k,c); }while k<2;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def counter(m:!ℕ){
+	x:=vector(m,1:𝔹);
+	k:=0;
+	do{ c:=𝔹^m; (k,c):=(move(k)+1,c); }while k<3;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def swapped(m:!ℕ){
+	x:=vector(m+1,1:𝔹);
+	k:=0;
+	do{ k+=1; c:=𝔹^m; d:=𝔹^(m+1); (c,d):=(d,c); }while k<2;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def main(){
+	assert(identity(2)==(2,(0,0)));
+	assert(counter(1)==(3,(1,)));
+	assert(swapped(2)==(2,(1,1,1)));
+}
