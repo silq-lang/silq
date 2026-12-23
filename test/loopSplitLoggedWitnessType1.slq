@@ -1,0 +1,30 @@
+// args: --run
+
+def lq[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def grow(s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..3 { y:=y~vector(1,1:𝔹); a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def growAnnotated(s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..3 { y:=y~vector(1,1:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; a+=lq(y); a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def growConditional(const d:!𝔹,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..4 { y:=y~vector(1,1:𝔹); if d||i%2==0 { a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def main(){
+	r:=(grow(0),grow(2),growAnnotated(1),growConditional(true,1),growConditional(false,1));
+	assert(r==((6,3),(12,5),(18,4),(14,5),(6,5)));
+	return r;
+}
