@@ -4614,20 +4614,24 @@ class ScopeWriter {
 	}
 
 	Value implSliceSwapVector(ref Value v, Expression itemTy1, Expression itemTy2, CReg len, Expression sliceLen, CReg li, CReg ri, Value delegate(ref Expression, CReg, CReg) repl) {
+		ast_conv.Conversion narrowing = null; // (the replacement gives the items a narrower type, e.g., `!𝔹` for `t[0..2]=[1,1]` with `t:!ℕ^2`, as the analysis knows the other items to have it, see `ast.semantic_.updatedSliceType`: the vector is converted after the replacement, as the old values of the slice need not have it)
 		if(itemTy1 !is itemTy2) {
-			auto conv = ast_conv.typeExplicitConversion!true(itemTy1, itemTy2, ast_exp.TypeAnnotationType.annotation);
-			assert(conv, format("not a subtype: %s -> %s", itemTy1, itemTy2));
-			itemTy1 = itemTy2;
-			v = implConvertVector(conv, len, v);
+			if(auto conv = ast_conv.typeExplicitConversion!true(itemTy1, itemTy2, ast_exp.TypeAnnotationType.annotation)) {
+				itemTy1 = itemTy2;
+				v = implConvertVector(conv, len, v);
+			} else {
+				narrowing = ast_conv.typeExplicitConversion!true(itemTy1, itemTy2, ast_exp.TypeAnnotationType.coercion);
+				assert(narrowing, format("not a subtype: %s -> %s", itemTy1, itemTy2));
+			}
 		}
 		ccg.checkLeInt(true, li, ri);
 		ccg.checkLeInt(true, ri, len);
 		auto n1 = ccg.intSub(ri, li), n2 = ccg.intSub(len, ri), n12 = ccg.intSub(len, li);
 		Value v0, v12, v1, v2;
-		valVectorUncat(v0, v12, itemTy2, li, n12, len, v);
-		valVectorUncat(v1, v2, itemTy2, n1, n2, n12, v12);
-		Expression ty = ast_ty.vectorTy(itemTy2, sliceLen);
-		auto qt = typeHasQuantum(itemTy2) ? getVectorQType(itemTy2, n1, v1.creg) : ctx.qtUnit;
+		valVectorUncat(v0, v12, itemTy1, li, n12, len, v);
+		valVectorUncat(v1, v2, itemTy1, n1, n2, n12, v12);
+		Expression ty = ast_ty.vectorTy(itemTy1, sliceLen);
+		auto qt = typeHasQuantum(itemTy1) ? getVectorQType(itemTy1, n1, v1.creg) : ctx.qtUnit;
 		auto p = repl(ty, v1.creg, qt);
 		Expression pItemTy, pLen;
 		if(auto pvt = cast(ast_ty.VectorTy) ty) {
@@ -4636,9 +4640,10 @@ class ScopeWriter {
 		} else if(auto ptt = ty.isTupleTy()) {
 			pLen = ast_exp.LiteralExp.makeInteger(ptt.length);
 		} else assert(false, format("slice replacement with %s", ty));
-		if(pItemTy !is itemTy2) p = genSubtype(p, ty, ast_ty.vectorTy(itemTy2, pLen));
-		auto p2 = valVectorCat(itemTy2, n1, p, n2, v2);
-		v = valVectorCat(itemTy2, li, v0, n12, p2);
+		if(pItemTy !is itemTy1) p = genSubtype(p, ty, ast_ty.vectorTy(itemTy1, pLen));
+		auto p2 = valVectorCat(itemTy1, n1, p, n2, v2);
+		v = valVectorCat(itemTy1, li, v0, n12, p2);
+		if(narrowing) v = implConvertVector(narrowing, len, v);
 		return v1;
 	}
 

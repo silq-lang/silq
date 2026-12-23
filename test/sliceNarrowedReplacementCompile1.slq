@@ -1,0 +1,32 @@
+// args: --run
+
+def whole(){
+	t:=[2,1];
+	t[0..2]=[1,1];
+	return t;
+}
+
+def inLoop(){
+	t:=[2,1];
+	for i in 0..2 { t[0..2]=[1,0]; }
+	return t;
+}
+
+def parts(){
+	t:=[2,3,0];
+	t[0..1]=[1];
+	t[1..3]=[0,1];
+	return t;
+}
+
+def generic(n:!ℕ){
+	t:=vector(n,2);
+	t[0..n]=vector(n,1:!𝔹);
+	return t;
+}
+
+def main(){
+	r:=(whole(),inLoop(),parts(),generic(3));
+	assert(r==([1,1],[1,0],[1,0,1],[1,1,1]));
+	return r;
+}
