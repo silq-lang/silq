@@ -1,0 +1,38 @@
+// args: --check --run
+
+def annotated(c:!𝔹){
+	if c { x:=((0:𝔹,) coerce ⊥); y:=x:⋃[t:!ℕ^2]. 𝔹^t[0]; forget(y); }
+	return 1;
+}
+def movedValue(c:!𝔹){
+	if c { x:=((0:𝔹,) coerce ⊥); (y,):=(move(x):⋃[t:!ℕ^2]. 𝔹^t[0],); forget(y); }
+	return 2;
+}
+def closure(c:!𝔹){
+	t:=[2,3];
+	q:=vector(2,0:𝔹);
+	if c { g:=λ()qfree{ t[0]+=1; return ((t,q) coerce ⊥); }; (t,q):=g(); (q,):=(move(q):⋃[t:!ℕ^2]. 𝔹^t[0],); forget(q); }
+	return (t,measure(q));
+}
+def resetClosure(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 {
+		k+=1;
+		j:=0;
+		do{
+			j+=1;
+			forget(q); q:=vector(t[0],dup(x));
+		}while j<2 {
+			g:=λ(){ t[0]+=1; return ((t,q) coerce ⊥); }; (t,q):=g();
+		}
+		t[0]+=1;
+	}
+	forget(q);
+	return (t,measure(x));
+}
+def main(){
+	return (annotated(false),movedValue(false),closure(false));
+}
