@@ -1,0 +1,33 @@
+// args: --run
+
+def straightLine(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	return ((λ(){ return move(s); })(),measure(y));
+}
+
+def inBranch(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	if d { return ((λ(){ return move(s); })(),measure(y).length); }
+	return (s,measure(y).length);
+}
+
+def inLoop(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d&&k==2 { return ((λ(){ return move(s); })(),measure(y).length); }
+	}
+	return (s,measure(y).length);
+}
+
+def updatingClosure(s:!ℕ){
+	y:=vector(s,0:𝔹);
+	return ((λ(){ s+=1; return s; })(),measure(y));
+}
+
+def main(){
+	r:=(straightLine(2),inBranch(true,2),inBranch(false,3),inLoop(true,1),inLoop(false,2),updatingClosure(1));
+	assert(r==((2,[1,1]),(2,2),(3,3),(1,1),(2,2),(2,[0])));
+	return r;
+}
