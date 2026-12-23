@@ -1,0 +1,43 @@
+// args: --run
+
+def resetAssertion(n:!ℕ){
+	m:=dup(n);
+	do{
+		m+=0;
+		if m==5 { m+=1; }
+		m+=1;
+	}while m<6{
+		assert(m==m);
+	}
+	return m;
+}
+
+def resetUnequal(n:!ℕ){
+	m:=dup(n);
+	do{
+		m+=0;
+		if m==3 { m+=1; }
+		m+=1;
+	}while m!=6{
+		assert(m==m);
+	}
+	return m;
+}
+
+def nestedConditional(n:!ℕ){
+	m:=dup(n);
+	do{
+		m+=0;
+		if m==5 { if m==4 { m+=1; } }
+		m+=1;
+	}while m<6{
+		assert(m<6);
+	}
+	return m;
+}
+
+def main(){
+	r:=(resetAssertion(3),resetUnequal(3),nestedConditional(2));
+	assert(r==(7,6,6));
+	return r;
+}
