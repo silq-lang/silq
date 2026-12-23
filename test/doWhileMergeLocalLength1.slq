@@ -1,0 +1,56 @@
+// args: --run
+
+def gc[n:!ℕ](x:!𝔹^n)qfree:!𝔹^n⇒x;
+def gq[n:!ℕ](x:𝔹^n)qfree:𝔹^n⇒x;
+def redefinedAtEnd(const d:!𝔹,s:!ℕ){ // (the merge of the loop declares a witness for the length of `y`, as in loops it does not merge by the known values of the locals of the branches; with `--remove-loops`, the function of the loop returns it for the code after the loop)
+	y:=vector(s,1:!𝔹);
+	k:=0;
+	do{
+		k+=1;
+		if !d { n1:=y.length; y:=y coerce !𝔹^n1; } else { n2:=y.length; y:=y coerce !𝔹^n2; }
+		y:=gc(y);
+		forget(y); y:=vector(s,0:!𝔹);
+	}while k<3;
+	return y;
+}
+def quantumVector(const d:!𝔹,s:!ℕ){ // (likewise for a quantum vector)
+	x:=1:𝔹;
+	y:=vector(s,dup(x));
+	k:=0;
+	do{
+		k+=1;
+		if d { n1:=y.length; y:=y coerce 𝔹^n1; } else { n2:=y.length; y:=y coerce 𝔹^n2; }
+		y:=gq(y);
+		z:=measure(y);
+		y:=vector(s,dup(x));
+	}while k<2;
+	return (measure(y),measure(x));
+}
+def redefinedInReset(const d:!𝔹,s:!ℕ){ // (likewise where the reset redefines the vector)
+	y:=vector(s,1:!𝔹);
+	k:=0;
+	do{
+		k+=1;
+		if !d { n1:=y.length; y:=y coerce !𝔹^n1; } else { n2:=y.length; y:=y coerce !𝔹^n2; }
+		y:=gc(y);
+	}while k<3 {
+		forget(y); y:=vector(s,0:!𝔹);
+	}
+	return y;
+}
+def redefinedAtStart(const d:!𝔹,s:!ℕ){ // (likewise where the body redefines it before the conditional)
+	y:=vector(s,1:!𝔹);
+	k:=0;
+	do{
+		k+=1;
+		forget(y); y:=vector(s+1,0:!𝔹);
+		if !d { n1:=y.length; y:=y coerce !𝔹^n1; } else { n2:=y.length; y:=y coerce !𝔹^n2; }
+		y:=gc(y);
+	}while k<3;
+	return y;
+}
+def main(){
+	r:=(redefinedAtEnd(true,2),redefinedAtEnd(false,3),quantumVector(true,1),quantumVector(false,2),redefinedInReset(true,2),redefinedInReset(false,1),redefinedAtStart(true,1),redefinedAtStart(false,2));
+	assert(r==([0,0],[0,0,0],([1],1),([1,1],1),[0,0],[0],[0,0],[0,0,0]));
+	return r;
+}
