@@ -1,0 +1,34 @@
+// args: --run
+
+def returningElse(y:𝔹){
+	const a:=dup(y);
+	c:=a;
+	if splitCond() { assert(false); } else { return (measure(c),measure(y)); }
+}
+def tupleConst(y:𝔹){
+	(const a,b):=(dup(y),X(0:𝔹));
+	c:=a;
+	if splitCond() { c:=move(c); assert(false); } else { z:=H(H(y)); return (measure(b),measure(c),measure(z)); }
+}
+def abortingElse(y:𝔹){
+	const a:=dup(y);
+	c:=a;
+	if !splitCond() { z:=X(y); return (measure(c),measure(z)); } else { assert(false); }
+}
+def g(a:𝔹)⇒a;
+def calledBefore(y:𝔹){
+	const x:=dup(y);
+	r:=g(x);
+	if splitCond() { assert(false); } else { s:=x; return (measure(r),measure(s),measure(y)); }
+}
+def consumedInAbort(y:𝔹){ // (likewise, where the aborting branch consumes `y`, which `x` depends on)
+	const x:=dup(y);
+	r:=g(x);
+	if splitCond() { y:=move(y); assert(false); } else { return (measure(r),measure(y)); }
+}
+def splitCond()⇒false;
+def main(){
+	r:=(returningElse(X(0:𝔹)),tupleConst(X(0:𝔹)),abortingElse(X(0:𝔹)),calledBefore(X(0:𝔹)),consumedInAbort(X(0:𝔹)));
+	assert(r==((1,1),(1,1,1),(1,0),(1,1,1),(1,1)));
+	return r;
+}
