@@ -1,0 +1,30 @@
+// args: --run
+
+def g(t:!ℕ×!ℤ){ // (the argument is a vector of naturals, whose value kept its type: after the update of a component, the value of `t`, the witness of the union, did not fit that type)
+	t[1]=-1;
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	q:=q:⋃[u:!ℕ×!ℤ]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def loop(){ // (likewise with `--remove-loops`, whose function of the loop has a parameter of the type of the state of the loop)
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<2 { k+=1; forget(q); q:=vector(t[0],dup(x)); t[1]=-1; }
+	return (t,measure(q),measure(x));
+}
+def doWhileLoop(){ // (likewise, the value `[1,1,1]` of type `!𝔹^3`, where the state of the loop has the type `!ℕ×!𝔹×!𝔹`, gave the type `𝔹^t[0]` of `q` the length `1` at the merge after the exit test)
+	t:=[1,1,1];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	do{ k+=1; t[0]=3; forget(q); q:=vector(t[0],dup(x)); }while k<2;
+	return (t,measure(q):!𝔹[],measure(x));
+}
+def main(){
+	r:=(g([2,3]),loop(),doWhileLoop());
+	assert(r==(((2,-1),[1,1],1),((2,-1),[1,1],1),((3,1,1),[1,1,1],1)));
+	return r;
+}

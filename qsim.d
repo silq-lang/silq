@@ -3120,16 +3120,25 @@ QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,b
 	return QState.makeRecord(record);
 }
 
-Expression classicalArrayExp(QState.Value v){ // (a classical array or tuple of integers as an expression, e.g., `[2,3]` for `t` in `𝔹^t[0]`, see `closeType`)
+Expression classicalArrayExp(QState.Value v,Expression type=null){ // (a classical array or tuple of integers as an expression, e.g., `[2,3]` for `t` in `𝔹^t[0]`, see `closeType`; `type`: the static type of the value, which the expression has where it is the type of an aggregate, as the value can have the type of the argument that it was passed as, e.g., `!ℕ^2` for `t:!ℕ×!ℤ`, which no longer holds after `t[1]=-1`)
 	if(v.tag!=QState.Value.Tag.array_||!v.type||!v.isClassical()) return null;
+	import ast.type:freeIdentifiers;
+	bool open=false;
+	if(type) foreach(id;type.freeIdentifiers){ open=true; break; } // (not with the variables that it mentions, whose values the value has)
+	auto tt=cast(TupleTy)type;
+	if(open||!(tt&&tt.length==v.array_.length||cast(VectorTy)type||cast(ArrayTy)type)){
+		type=v.type;
+		tt=cast(TupleTy)type;
+	}
 	Expression[] es;
-	foreach(ref e;v.array_){
-		Expression x=e.tag==QState.Value.Tag.array_?classicalArrayExp(e):e.isℤ()?LiteralExp.makeInteger(e.asℤ()):null;
+	foreach(i,ref e;v.array_){
+		Expression etype=tt?tt.types[i]:cast(VectorTy)type?(cast(VectorTy)type).next:cast(ArrayTy)type?(cast(ArrayTy)type).next:null;
+		Expression x=e.tag==QState.Value.Tag.array_?classicalArrayExp(e,etype):e.isℤ()?LiteralExp.makeInteger(e.asℤ()):null;
 		if(!x) return null;
 		es~=x;
 	}
-	Expression r=cast(TupleTy)v.type?new TupleExp(es):new VectorExp(es);
-	r.type=v.type;
+	Expression r=cast(TupleTy)type?new TupleExp(es):new VectorExp(es);
+	r.type=type;
 	r.setSemCompleted();
 	return r;
 }
@@ -3164,7 +3173,7 @@ Expression closeType(Expression te,scope QState.Value delegate(Identifier) looku
 			le.type=id.type?id.type:v.type;
 			le.setSemCompleted();
 			subst[id.id]=le;
-		}else if(auto le=classicalArrayExp(v)){
+		}else if(auto le=classicalArrayExp(v,id.type)){
 			le.loc=id.loc;
 			subst[id.id]=le;
 		}
