@@ -21,6 +21,20 @@ To install via vscode without building from source, see: https://silq.ethz.ch/in
 
 Silq is written in the D programming language. D compilers are available at http://dlang.org/download.html.
 
+### WebAssembly
+
+1. Run `dependencies-wasm.sh` to download the LDC D compiler, its add-on for WASI and the WASI SDK into the local directory.
+
+2. Run `build-wasm-release.sh` to build `silq.wasm`, or `build-wasm.sh` for a debug build. Either takes about 8.5 GB of memory.
+
+`silq.wasm` is a WASI command, which for example Wasmtime can run:
+
+```
+$ wasmtime run silq.wasm --stdin --run < example.slq
+```
+
+It needs the standardized WebAssembly exceptions, so at least Wasmtime 47, Node.js 24.15, Chrome 137, Firefox 131 or Safari 18.4.
+
 ### FreeBSD
 
 Silq can be built from a port or installed as a binary package on FreeBSD/amd64. 

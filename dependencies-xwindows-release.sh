@@ -4,7 +4,7 @@ VERSION=$(cat version-ldc.txt)
 LINK=https://github.com/ldc-developers/ldc/releases/download/v$VERSION/
 NAME="ldc2-$VERSION-windows-x64"
 FILE="$NAME.7z"
-SUM="fa0682e8d3e29a1eb90ae8e9e83c4304"
+SUM="2b39f4c019bff7a46ab3f4c63f7f7fa0"
 if [[ "$OSTYPE" == "linux-gnu" ]]; then
     SUM1="$SUM  $FILE"
     MD5="md5sum"

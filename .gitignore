@@ -19,6 +19,7 @@ Cuba*
 *.obj
 dmd*
 ldc2-*
+wasi-sdk-*
 docker-ldc-darwin
 **#*#
 .DS_Store
