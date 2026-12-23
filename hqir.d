@@ -4178,7 +4178,7 @@ class ScopeWriter {
 		}
 		if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 			CReg len = getVectorLength(vecTy);
-			assert(rTy == (idx.isQuantum() ? vecTy.next.getQuantum : vecTy.next));
+			assert(rTy == (idx.isQuantum() && ast_ty.hasClassicalComponent(vecTy.next) ? vecTy.next.getQuantum : vecTy.next)); // (as the analysis, see `ast.semantic_.checkIndex`: an element type without classical components is the type of the item, also where it is not a quantum type by its form, e.g., `(λ()⇒𝔹)()`)
 			if(idx.isQuantum() && typeHasClassical(vecTy.next)) { // (also of an empty vector, e.g., `!𝔹^0`, whose type has no classical values)
 				auto vecTy2 = cast(ast_ty.VectorTy) vecTy.getQuantum();
 				assert(vecTy2 && !typeHasClassical(vecTy2));

@@ -1,0 +1,20 @@
+// args: --run
+
+def vectorIndex(){ // (the type of the item is the type of the elements, which has no classical components, but is not a quantum type by its form)
+	x:=[]:(λ()⇒𝔹)()^0;
+	i:=0:𝔹;
+	return (x[i],i); /// run_error
+}
+def arrayIndex(){ // (likewise for an array)
+	x:=[]:(λ()⇒𝔹)()[];
+	i:=0:𝔹;
+	return (x[i],i);
+}
+def nestedIndex(){ // (likewise for nested vectors)
+	x:=[]:((λ()⇒𝔹)()^0)^0;
+	i:=0:𝔹;
+	return (x[i],i);
+}
+def main(){
+	return (vectorIndex(),arrayIndex(),nestedIndex());
+}
