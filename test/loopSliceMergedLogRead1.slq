@@ -1,0 +1,44 @@
+// args: --run
+
+def forOuter(const d:!𝔹){ // (with `--remove-loops`, the lowering of the `for` loop slices the `do`-`while` loop, whose recomputation of `q` gave it the type that merges those of the versions of `t` that the branches read from the logs, and `z` that of a later read of `t`, which failed the decay `(q,z):=(q,z):⋃[t:!ℕ^2]. (𝔹^t[0])^2` for `t[0]+=1`: "type is `𝔹^__tmp48₍₈₁₎[0] × 𝔹^__tmp50[0]`, not `⋃[t'':!ℕ^2]. (𝔹^t''[0])^2`")
+	t:=[2,3]; x:=1:𝔹; q:=vector(t[0],dup(x)); z:=vector(t[0],0:𝔹);
+	for j in 0..2 {
+		c1:=0;
+		do { c1+=1; if d { forget(q); q:=vector(t[0],dup(x)); } else { t[1]=5; forget(q); q:=vector(t[0],dup(x)); } } while c1<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q),measure(z));
+}
+def whileOuter(const d:!𝔹){ // (likewise, where both branches change `t`)
+	t:=[2,3]; x:=1:𝔹; q:=vector(t[0],dup(x)); z:=vector(t[0],dup(x));
+	k:=0;
+	while k<1 {
+		k+=1;
+		c1:=0;
+		do { c1+=1; if d { t[1]=5; forget(q); q:=vector(t[0],dup(x)); } else { t[1]=6; forget(q); q:=vector(t[0],dup(x)); } } while c1<2 {
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q),measure(z));
+}
+def forgetBefore(const d:!𝔹){ // (likewise, where only one branch changes `t`, after `q` is forgotten before the conditional)
+	t:=[2,3]; x:=1:𝔹; q:=vector(t[0],dup(x)); z:=vector(t[0],0:𝔹);
+	k:=0;
+	while k<2 {
+		k+=1;
+		c1:=0;
+		do { c1+=1; forget(q); if d { t[1]=4; q:=vector(t[0],dup(x)); } else { q:=vector(t[0],dup(x)); } } while c1<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q),measure(z));
+}
+def main(){
+	r:=(forOuter(true),forOuter(false),whileOuter(true),whileOuter(false),forgetBefore(true),forgetBefore(false));
+	assert(r==(([4,3],1,[1,1,1,1],[0,0,0]),([4,5],1,[1,1,1,1],[0,0,0]),([3,5],1,[1,1,1],[1,1]),([3,6],1,[1,1,1],[1,1]),([4,4],1,[1,1,1,1],[0,0,0]),([4,3],1,[1,1,1,1],[0,0,0])));
+	return r;
+}
