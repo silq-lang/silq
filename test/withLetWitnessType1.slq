@@ -1,0 +1,30 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def assigned(m:!ℕ){
+	s:=0; j:=0;
+	do{ x:=vector(let { with { w:=bits(m); } do { a:=w; } } in a.length,1:!𝔹); s+=x.length; j+=1; }while j<2;
+	return s;
+}
+def copied(m:!ℕ){
+	s:=0; j:=0;
+	do{ x:=vector(let { with { w:=bits(m); } do { a:=dup(w); } } in a.length,1:!𝔹); s+=x.length; j+=1; }while j<2;
+	return s;
+}
+def afterLoop(m:!ℕ){
+	j:=0;
+	do{ x:=vector(let { with { w:=bits(m+j); } do { a:=w; } } in a.length,1:!𝔹); j+=1; }while j<3;
+	return x.length;
+}
+def qubits(m:!ℕ){
+	s:=0; j:=0;
+	do{ x:=vector(let { with { w:=bits(m); } do { a:=w; } } in a.length,0:𝔹); x[0]:=H(x[0]); x[0]:=H(x[0]); y:=measure(x); s+=y.length+y[0]; j+=1; }while j<2;
+	return s;
+}
+def inType(m:!ℕ)⇒(vector(let { with { w:=bits(m+1); } do { a:=dup(w); } c:=0; for i in 0..2 { c+=a.length; } } in c,1:!𝔹),m);
+def main(){
+	(z,n):=inType(1);
+	r:=(assigned(2),copied(3),afterLoop(1),qubits(2),z.length+n);
+	assert(r==(4,6,3,4,5));
+	return r;
+}

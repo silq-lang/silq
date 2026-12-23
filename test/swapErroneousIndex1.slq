@@ -1,0 +1,24 @@
+
+def swapped(){
+	a:=vector(3,0:!ℕ);
+	i:=1; j:!𝔹:=2; /// error
+	(a[i],a[j]):=(a[j],a[i]);
+	return a;
+}
+def closure(){
+	x:=H(0:𝔹);
+	a:=vector(3,x);
+	f:=(){
+		i:=1,j:!𝔹:=2; /// error
+		(a[i],a[j]):=(a[j],a[i]);
+		return a;
+	};
+	forget(f()=(x,x,x));
+	return measure(H(x));
+}
+def replaced(){
+	a:=vector(3,0:!ℕ);
+	i:=1; j:!𝔹:=2; /// error
+	a[i]:=a[j];
+	return a;
+}
