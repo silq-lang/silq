@@ -1,0 +1,32 @@
+// args: --run
+
+def whileLoop(x:𝔹,n:!ℕ){
+	o:=dup(x);
+	while n>0 { y:=dup(o); x:=X(x); forget(y); assert(false); }
+	x:=X(x);
+	return measure(x);
+}
+def forLoop(x:𝔹,n:!ℕ){
+	o:=dup(x);
+	for i in 0..n { forget(o); assert(false); }
+	x:=X(x);
+	return measure(x);
+}
+def repeatLoop(x:𝔹,n:!ℕ){
+	o:=dup(x);
+	repeat n { y:=dup(o); if n>3 { x:=X(x); forget(y); assert(false); } else { forget(y); measure(o); assert(false); } }
+	x:=X(x);
+	return measure(x);
+}
+def explicitForget(x:𝔹,n:!ℕ){
+	o:=dup(x);
+	while n>0 { y:=dup(o); x:=X(x); forget(y); assert(false); }
+	forget(o);
+	x:=X(x);
+	return measure(x);
+}
+def main(){
+	r:=(whileLoop(0:𝔹,0),forLoop(1:𝔹,0),repeatLoop(0:𝔹,0),explicitForget(1:𝔹,0));
+	assert(r==(1,0,1,0));
+	return r;
+}
