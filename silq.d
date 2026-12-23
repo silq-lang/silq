@@ -15,8 +15,10 @@ import lsp=lsp;
 extern(C) __gshared string[] rt_options=["gcopt=cleanup:none minPoolSize:64"]; // skip gc at program exit; large pools: fewer collections
 
 static this(){
-	astopt.importPath ~= buildPath(dirName(file.thisExePath),"library");
-	static if(language==psi) astopt.importPath ~= buildPath(dirName(file.thisExePath),"..","..","..","..","ras","psi","library"); // TODO: remove
+	version(WASI) enum exeDir="/"; // (an executable has no path there: who runs it can provide the library as `/library`)
+	else auto exeDir=dirName(file.thisExePath);
+	astopt.importPath ~= buildPath(exeDir,"library");
+	static if(language==psi) astopt.importPath ~= buildPath(exeDir,"..","..","..","..","ras","psi","library"); // TODO: remove
 }
 
 class Backend {

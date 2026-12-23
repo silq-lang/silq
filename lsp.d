@@ -96,7 +96,10 @@ private string emptyDirectory() {
 	import std.file: tempDir;
 	import std.path: buildPath;
 	if(!emptyDir.length) {
-		version(Posix) {
+		version(WASI) enum haveMkdtemp = false; // WASI has no temporary directories
+		else version(Posix) enum haveMkdtemp = true;
+		else enum haveMkdtemp = false;
+		static if(haveMkdtemp) {
 			// mkdtemp picks a fresh name and creates the directory in one step.
 			// (It also exists in the Emscripten build, which has no
 			// std.process.thisProcessID.)
