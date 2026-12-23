@@ -1,0 +1,32 @@
+// args: --run
+
+def returningBranch(a:𝔹,k:!𝔹){ // (the implicit `dup` of `v1` is kept, as the other branch of the conditional, which consumes `a`, returns)
+	ms:=0:!ℕ;
+	v0:=dup(a);
+	v1:=dup(v0);
+	if k { t1:=measure(v1); ms+=t1; } else { a:=X(a); return (a,ms); }
+	if splitCond() { a:=move(a); assert(false); } else { t3:=measure(v1); ms+=2*t3; return (a,ms); }
+}
+def constUse(a:𝔹,k:!𝔹){ // (with a `const` use of `v0` in the branch that returns)
+	ms:=0:!ℕ;
+	v0:=dup(a);
+	v1:=dup(v0);
+	if k { t1:=measure(v1); ms+=t1; } else { u2:=!v0; forget(u2); a:=X(a); return (a,ms); }
+	if splitCond() { a:=move(a); assert(false); } else { t3:=measure(v1); ms+=2*t3; return (a,ms); }
+}
+def straightLine(a:𝔹,k:!𝔹){ // (the code after the aborting conditional, as in straight-line code)
+	ms:=0:!ℕ;
+	v0:=dup(a);
+	v1:=dup(v0);
+	if k { t1:=measure(v1); ms+=t1; } else { a:=X(a); return (a,ms); }
+	if splitCond() { a:=move(a); assert(false); }
+	t3:=measure(v1);
+	ms+=2*t3;
+	return (a,ms);
+}
+def splitCond()⇒false;
+def main(){
+	r:=(measure(returningBranch(1:𝔹,true)),measure(returningBranch(1:𝔹,false)),measure(constUse(1:𝔹,true)),measure(constUse(0:𝔹,false)),measure(straightLine(1:𝔹,true)));
+	assert(r==((1,3),(0,0),(1,3),(1,0),(1,3)));
+	return r;
+}
