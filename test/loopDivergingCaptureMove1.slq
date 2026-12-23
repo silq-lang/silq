@@ -1,0 +1,42 @@
+// args: --check --run
+
+def repeatLoop(x:⊥){
+	f:=(){ repeat 2 { x:=x; } return move(x); };
+	return measure(f());
+}
+
+def forLoop(x:⊥){
+	f:=(){ for _ in 0..2 { x:=x; } return move(x); };
+	return measure(f());
+}
+
+def whileLoop(x:⊥){
+	f:=(){ k:=0; while k<2 { x:=x; k+=1; } y:=move(x); return y; };
+	return measure(f());
+}
+
+def forgetAfterLoop(x:⊥){
+	f:=(){ for _ in 0..2 { x:=x; } forget(x); return 0; };
+	return f();
+}
+
+def doWhileLoop(x:⊥){
+	f:=(){ do{ x:=x; }while true; return move(x); };
+	return measure(f());
+}
+
+def lambdaMove(c:!𝔹){
+	if c {
+		x:=(0:𝔹,)[1];
+		f:=(){
+			for i in 0..2 { x:=x; }
+			return (λ(d:!𝔹){ if d { return dup(x); } return move(x); })(false);
+		};
+		return measure(f());
+	}
+	return false;
+}
+
+def main(){
+	return lambdaMove(false);
+}
