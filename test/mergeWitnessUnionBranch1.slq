@@ -1,0 +1,39 @@
+// args: --run
+
+def updateComponent(const d:!𝔹){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	repeat 2 {
+		if !d {
+			forget(q); q:=vector(t[0],dup(x));
+			t[0]+=1;
+			forget(z); z:=vector(t[0],0:𝔹);
+		}
+	}
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[],measure(x));
+}
+
+def updateCapture(const d:!𝔹){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	repeat 2 {
+		if d {
+			y:=dup(z); forget(y);
+		} else {
+			forget(q); q:=vector(t[0],dup(x));
+			g:=λ(){ t[0]+=1; return t; }; t:=g();
+			forget(z); z:=vector(t[0],0:𝔹);
+		}
+	}
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[],measure(x));
+}
+
+def main(){
+	r:=(updateComponent(false),updateComponent(true),updateCapture(false),updateCapture(true));
+	assert(r==(([4,3],[1,1,1],[0,0,0,0],1),([2,3],[1,1],[0,0],1),([4,3],[1,1,1],[0,0,0,0],1),([2,3],[1,1],[0,0],1)));
+	return r;
+}
