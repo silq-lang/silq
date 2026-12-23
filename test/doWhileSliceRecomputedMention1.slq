@@ -1,0 +1,86 @@
+// args: --check --run
+
+def same[n:!ℕ](a:!𝔹^n,b:!𝔹^n)⇒n;
+
+def annotated(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,0:𝔹); } else { x:=vector(2,0:𝔹); }
+		z:=vector(x.length,0:!𝔹);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	u:=z:!𝔹^(x.length);
+	return s+u.length;
+}
+
+def tuple(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,0:𝔹); } else { x:=vector(2,0:𝔹); }
+		z:=(vector(x.length,0:!𝔹),1);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	(u,k):=z:!𝔹^(x.length)×!ℕ;
+	return s+u.length+k;
+}
+
+def called(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,0:𝔹); } else { x:=vector(2,0:𝔹); }
+		z:=vector(x.length+1,1:!𝔹);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<3;
+	return s+same(z,vector(x.length+1,0:!𝔹));
+}
+
+def qubits(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,1:𝔹); } else { x:=vector(2,1:𝔹); }
+		q:=vector(x.length,0:𝔹);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	u:=measure(q:𝔹^(x.length));
+	return s+u.length;
+}
+
+def nested(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,0:𝔹); } else { x:=vector(2,0:𝔹); }
+		z:=vector(2,vector(x.length,0:!𝔹));
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	u:=z:(!𝔹^(x.length))^2;
+	return s+u[1].length;
+}
+
+def closure(m:!ℕ,c:!𝔹){
+	s:=0; j:=0;
+	do{
+		if c { x:=vector(m+j,0:𝔹); } else { x:=vector(2,0:𝔹); }
+		g:=λ(y:!𝔹^(x.length)). y.length;
+		z:=vector(x.length,0:!𝔹);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	return s+g(z);
+}
+
+def main(){
+	r:=(annotated(1,true),tuple(1,true),called(2,true),qubits(0,false),nested(3,true),closure(1,true));
+	assert(r==(5,6,14,6,11,5));
+	return r;
+}
