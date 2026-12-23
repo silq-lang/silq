@@ -1,0 +1,24 @@
+// args: --run
+
+def straightLine(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:!𝔹);
+	if d { if d { return s+1; } y=[d]; }
+	return y.length;
+}
+
+def inLoop(const d:!𝔹,s:!ℕ){
+	a:=0; y:=vector(s,1:!𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d { if d { return (s+1,5); } forget(y); y:=vector(s+1,0:!𝔹); }
+		a+=y.length;
+	}
+	return (s,a);
+}
+
+def main(){
+	r:=(straightLine(true,0),straightLine(false,2),inLoop(true,0),inLoop(false,2));
+	assert(r==(1,2,(1,5),(2,6)));
+	return r;
+}

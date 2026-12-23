@@ -9902,6 +9902,10 @@ class CodeWriter {
 			foreach(r; cRet) if(r !is ctx.nullReg) r.unreachable = true;
 			return;
 		}
+		if(!qRet.length && !qcArgs.length && !qiArgs.length && cArgs.any!(r => r.unreachable)) { // (a classical operation on a register whose definition is unreachable is unreachable as well, e.g., the boxing of an array for the merge after `if d { if d { return s+1; } y=[d]; }`, whose definition of `y` is under both values of `d`)
+			foreach(r; cRet) if(r !is ctx.nullReg) r.unreachable = true;
+			return;
+		}
 		if(condC.length) foreach(r; cRet) cregConds[r] = condC;
 		code.put(IrStatement(condC, condQ, op, cRet, qRet, cArgs, qcArgs, qiArgs, ctx.curLoc.loc, isPure));
 	}
