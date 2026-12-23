@@ -1,0 +1,26 @@
+
+def direct(m:!ℕ){ // (the forget converts its value to the type of the forgotten value after it evaluates it, which needs `m`)
+	z:=vector(m+1,false);
+	forget(z=vector(move(m)+1,false)); /// error
+	return 1;
+}
+def constForgotten(m:!ℕ){ // (likewise for a `const` value, also where a closure consumes `m`)
+	const z:=vector(m+1,false);
+	forget(z=vector((λ(){ return move(m); })()+1,false)); /// error
+	return 1;
+}
+def tupleForgotten(m:!ℕ){ // (likewise for a tuple)
+	z:=(vector(m,false),2);
+	forget(z=(vector(move(m),false),2)); /// error
+	return 1;
+}
+def readOnly(m:!ℕ){ // (the value can read `m`)
+	z:=vector(m+1,false);
+	forget(z=vector(dup(m)+1,false));
+	return m;
+}
+def afterForget(m:!ℕ){ // (and the code after the forget can consume it)
+	z:=vector(m+1,false);
+	forget(z=vector(m+1,false));
+	return move(m);
+}
