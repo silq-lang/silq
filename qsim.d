@@ -1839,9 +1839,12 @@ struct QState{
 				return compareRanges(a.map!(x=>x[1]),b.map!(x=>x[1]));
 			}
 			if(tag==Tag.closure&&r.tag==Tag.closure){
-				if(mixin(`closure.fun.text `~op~` r.closure.fun.text`))
-					return true;
-				return closure.context.classicalCompare!op(*r.closure.context);
+				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`, e.g., copies of nested closures whose captures have other names)
+				else{
+					if(mixin(`closure.fun.text `~op~` r.closure.fun.text`))
+						return true;
+					return closure.context.classicalCompare!op(*r.closure.context);
+				}
 			}
 			static if(op=="=="||op=="!="){
 				enum complexSupported=[Tag.cval];

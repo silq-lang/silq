@@ -1,0 +1,16 @@
+// args: --run
+
+def unused(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=vector(m+j,0:𝔹); } else { x:=vector(m,0:𝔹); } g:=λ(y:!ℕ). y+x.length; k:=λ(y:!ℕ). g(y)+1; w:=measure(x); s+=w.length; j+=1; } while j<2; return s; }
+def called(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=vector(m+j,0:𝔹); } else { x:=vector(m,0:𝔹); } g:=λ(y:!ℕ). y+x.length; k:=λ(y:!ℕ). g(y)+1; s+=k(0); w:=measure(x); s+=w.length; j+=1; } while j<2; return s; }
+def forgotten(n:!ℕ,m:!ℕ){
+	g1:=λ(y:!ℕ). y+n; k1:=λ(y:!ℕ). g1(y)+1;
+	g2:=λ(y:!ℕ). y+m; k2:=λ(y:!ℕ). g2(y)+1;
+	r:=k1(0);
+	forget(k1=dup(k2));
+	return r;
+}
+def main(){
+	r:=(unused(2,true),unused(2,false),called(1,true),called(3,false),forgotten(2,2));
+	assert(r==(5,4,8,14,3));
+	return r;
+}
