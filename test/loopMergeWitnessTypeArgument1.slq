@@ -1,0 +1,72 @@
+// args: --run
+
+def g[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ return x; }
+
+def inferredArgument(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d&&k==1 {
+			if d { return (s+1,5); }
+			n1:=y.length;
+			y:=y coerce 𝔹^n1;
+		}
+		measure(y);
+		y:=vector(s,0:𝔹);
+	}
+	return (s,measure(y).length);
+}
+
+def userGeneric(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d&&k==1 {
+			if d { return (s+1,5); }
+			n1:=y.length;
+			y:=y coerce 𝔹^n1;
+		}
+		y:=g(y);
+		z:=dup(y);
+		measure(z,y);
+		y:=vector(s,0:𝔹);
+	}
+	return (s,measure(y).length);
+}
+
+def reverseDefinition(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	for k in 0..3 {
+		if d&&k==0 {
+			if d { return (s+1,5); }
+			n1:=y.length;
+			y:=y coerce 𝔹^n1;
+		}
+		g(z):=y;
+		measure(z);
+		y:=vector(s,0:𝔹);
+	}
+	return (s,measure(y).length);
+}
+
+def afterReturn(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	do{
+		k+=1;
+		if d&&k==1 { y:=y~vector(1,1:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; }
+		else { y:=y~vector(1,0:𝔹); n2:=y.length; y:=y coerce 𝔹^n2; }
+		if d { return (y.length,3); }
+		measure(y);
+		y:=vector(s,0:𝔹);
+	}while k<2;
+	return (s,measure(y).length);
+}
+
+def main(){
+	r:=(inferredArgument(true,2),inferredArgument(false,2),userGeneric(true,1),userGeneric(false,3),reverseDefinition(true,0),reverseDefinition(false,4),afterReturn(true,2),afterReturn(false,2));
+	assert(r==((3,5),(2,2),(2,5),(3,3),(1,5),(4,4),(3,3),(2,2)));
+	return r;
+}
