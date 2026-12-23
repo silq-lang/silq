@@ -1,0 +1,126 @@
+// args: --run
+
+def returnIndex(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..3 {
+		if k==1 { t[0]+=1; return (t,measure(q).length,measure(x)); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def returnOtherComponent(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	while k<3 {
+		k+=1;
+		if k==2 { t[1]=7; return (t,measure(q).length,measure(x)); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def returnNestedIndex(){
+	t:=[[2,3],[4,5]];
+	x:=1:𝔹;
+	q:=vector(t[0][1],dup(x));
+	repeat 3 {
+		if t[1][0]==4 { t[0][1]=t[0][1]+2; return (t,measure(q).length,measure(x)); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def returnSlice(){
+	t:=[2,3,4];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..3 {
+		q[0]:=X(q[0]);
+		if measure(k==1:𝔹) { t[0..2]=[5,6]; return (t,measure(q),measure(x)); }
+	}
+	return (t,measure(q),measure(x));
+}
+
+def returnSliced(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..3 {
+		forget(q);
+		q:=vector(t[0],dup(x));
+		if measure(k==2:𝔹) { t[0]+=1; return (t,measure(q).length,measure(x)); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def returnDoWhile(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	c:=0;
+	do{
+		c+=1;
+		if c==2 { t[0]+=c; forget(q); return (t,measure(x)); }
+	}while c<3;
+	forget(q);
+	return (t,measure(x));
+}
+
+def abortIndex(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..3 {
+		if measure(k==2:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+		if k==5 { t[0]+=1; assert(false); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def returnClosureMove(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d&&k==2 { return ((λ(){ return move(s); })(),5); }
+	}
+	return (s,measure(y).length);
+}
+
+def returnClosureUpdate(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	for k in 0..3 {
+		if k==1 { g:=λ(){ s+=k; return s; }; return (g(),measure(y)); }
+	}
+	return (s,measure(y));
+}
+
+def abortClosureUpdate(){
+	t:=[2,3,4];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..3 {
+		if k==5 { g:=λ(){ t[1]=1; return t; }; u:=g(); assert(false); }
+	}
+	return (t,measure(q).length,measure(x));
+}
+
+def abortClosureIncrement(){
+	n:=2;
+	x:=1:𝔹;
+	q:=vector(n,dup(x));
+	k:=0;
+	while k<3 {
+		k+=1;
+		if n==5 { g:=λ(){ n+=1; return n; }; u:=g(); assert(false); }
+	}
+	return (n,measure(q).length,measure(x));
+}
+
+def main(){
+	r:=(returnIndex(),returnOtherComponent(),returnNestedIndex(),returnSlice(),returnSliced(),returnDoWhile(),abortIndex(),returnClosureMove(true,2),returnClosureMove(false,3),returnClosureUpdate(2),abortClosureUpdate(),abortClosureIncrement());
+	assert(r==(([3,3],2,1),([2,7],2,1),([[2,5],[4,5]],3,1),([5,6,4],[1,1],1),([3,3],2,1),([4,3],1),([2,3],2,1),(2,5),(3,3),(3,[1,1]),([2,3,4],2,1),(2,2,1)));
+	return r;
+}
