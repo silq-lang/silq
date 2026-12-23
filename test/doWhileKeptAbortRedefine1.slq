@@ -1,0 +1,22 @@
+// args: --run
+
+def straight(m:!ℕ){ // (the version of `x` after the loop, whose implicit `dup` the analysis keeps at the exit, is merged after the conditional whose other branch consumes `m`, which its type mentions, and aborts: the definition of `x` after it cancels the implicit `dup`, as without the conditional, rather than being a redefinition)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	x:=vector(m+1,0:𝔹); s+=measure(x).length;
+	return s;
+}
+def nestedLoop(m:!ℕ){ // (in nested loops, as in `loopRedefineKeptAtExit1`)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	repeat 2 { k:=0; while k<2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; k+=1; } }
+	return s;
+}
+def splitCond()⇒false;
+def main(){
+	r:=(straight(1),nestedLoop(1));
+	assert(r==(4,10));
+	return r;
+}
