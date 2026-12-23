@@ -1,0 +1,29 @@
+// args: --run
+
+def gq[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ return x; }
+
+def reverseDefinition(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	if d { measure(y); y:=vector(s+1,0:𝔹); }
+	gq(z):=y;
+	return measure(z).length;
+}
+
+def reverseCall(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	if d { measure(y); y:=vector(s+1,0:𝔹); }
+	z:=reverse(gq)(y);
+	return measure(z).length;
+}
+
+def annotatedArray(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	gq(z):=y:𝔹[];
+	return measure(z).length;
+}
+
+def main(){
+	r:=(reverseDefinition(true,2),reverseDefinition(false,2),reverseCall(true,1),reverseCall(false,3),annotatedArray(4));
+	assert(r==(3,2,2,3,4));
+	return r;
+}
