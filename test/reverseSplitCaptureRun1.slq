@@ -1,0 +1,47 @@
+// args: --run
+
+def splitCapture(const k:!ℕ){
+	s:=3; φ:=0:𝔹;
+	if splitCond() { s:=move(s); assert(false); } else {
+		def g(φ:𝔹)mfree{ if s==3 { φ:=X(φ); } return φ; }
+		φ:=reverse(g)(φ);
+		return measure(φ);
+	}
+}
+def loopBound(const k:!ℕ){
+	s:=3; φ:=0:𝔹;
+	if splitCond() { s:=move(s); assert(false); } else {
+		def g(φ:𝔹)mfree{ for i in 0..s { φ:=X(φ); } return φ; }
+		φ:=reverse(g)(φ);
+		return measure(φ);
+	}
+}
+def closure(const k:!ℕ){
+	s:=3; φ:=0:𝔹;
+	if splitCond() { s+=1; assert(false); } else {
+		h:=λ(φ:𝔹)mfree{ if s==3 { φ:=X(φ); } return φ; };
+		φ:=reverse(h)(φ);
+		return measure(φ);
+	}
+}
+def nestedReturn(const k:!ℕ){
+	s:=3; φ:=0:𝔹;
+	if splitCond() { s:=move(s); assert(false); } else { if k==2 { return 0:!𝔹; } else {
+		def g(φ:𝔹)mfree{ repeat s { φ:=X(φ); } return φ; }
+		φ:=reverse(g)(φ);
+		return measure(φ);
+	} }
+}
+def inLoop(const k:!ℕ){
+	s:=3; φ:=0:𝔹;
+	if splitCond() { s+=1; assert(false); } else {
+		for j in 0..2 { def g(φ:𝔹)mfree{ repeat s { φ:=X(φ); } return φ; } φ:=reverse(g)(φ); }
+		return measure(φ);
+	}
+}
+def splitCond()⇒false;
+def main(){
+	r:=(splitCapture(1),loopBound(1),closure(1),nestedReturn(1),inLoop(1));
+	assert(r==(1,1,1,1,0));
+	return r;
+}
