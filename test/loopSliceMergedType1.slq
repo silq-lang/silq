@@ -1,0 +1,30 @@
+// args: --run
+
+def gq[n:!ℕ](x:𝔹^n)qfree:𝔹^n⇒x;
+
+def doWhileCopy(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	do{ k+=1; if d { n1:=y.length; y:=y coerce 𝔹^n1; } z:=dup(y); measure(z); }while k<2;
+	return measure(y).length;
+}
+
+def whileGeneric(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<2 { k+=1; if d { n1:=y.length; y:=y coerce 𝔹^n1; } y:=gq[s](y); z:=dup(y); measure(z); }
+	return measure(y).length;
+}
+
+def doWhileElse(const d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	do{ k+=1; if d { n1:=dup(s); y:=y coerce 𝔹^n1; } else { y[0]:=X(y[0]); } z:=dup(y); measure(z); }while k<2;
+	return measure(y);
+}
+
+def main(){
+	r:=(doWhileCopy(true,0),doWhileCopy(false,2),whileGeneric(true,1),whileGeneric(false,3),doWhileElse(true,1),doWhileElse(false,2));
+	assert(r==(0,2,1,3,[1],[1,1]));
+	return r;
+}
