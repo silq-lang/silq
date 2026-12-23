@@ -1,0 +1,16 @@
+// args: --run
+
+def nested(const k:!ℕ){
+	x:=vector((let { m:=k+0; } in let { t:=m+1; } in t),0:!ℕ);
+	return x.length;
+}
+def parameter(n:!ℕ,c:!ℕ)⇒vector((let { m:=dup(n); } in let { t:=m+c; } in t),0:!ℕ);
+def quantumVector(const k:!ℕ){
+	x:=vector((let { m:=k+0; } in let { t:=m+1; } in t),0:𝔹);
+	return measure(x).length;
+}
+def main(){
+	r:=(nested(3),parameter(1,2).length,quantumVector(2));
+	assert(r==(4,3,3));
+	return r;
+}
