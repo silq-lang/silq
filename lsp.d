@@ -4,9 +4,8 @@
 // Language Server Protocol front-end for silq (`silq --lsp`).
 //
 // One server, two clients: it speaks JSON-RPC over stdin/stdout, so the VSCode
-// extension can spawn it directly, and the browser build exports it one
-// message per call (silq_lsp_message, silq_lsp_idle; see the end of this
-// file), which the WASM IDE's worker drives.
+// extension can spawn it directly, and the web IDE runs it in WebAssembly, once
+// per check, with all the messages of that check as its input.
 //
 // Scope for now: document synchronisation and diagnostics. Diagnostics reuse
 // the type checker directly (`importModule`) rather than shelling out, so a
@@ -88,8 +87,7 @@ private __gshared ServerErrorHandler handler;
 private string checkDir; // the directory of the check in progress, or null
 
 // A directory that is guaranteed to contain nothing, created on first use and
-// removed when the native server exits (runLanguageServer). The browser build's
-// instances are thrown away whole, file system included.
+// removed when the server exits (runLanguageServer).
 private string emptyDir;
 
 private string emptyDirectory() {
@@ -101,8 +99,6 @@ private string emptyDirectory() {
 		else enum haveMkdtemp = false;
 		static if(haveMkdtemp) {
 			// mkdtemp picks a fresh name and creates the directory in one step.
-			// (It also exists in the Emscripten build, which has no
-			// std.process.thisProcessID.)
 			import core.sys.posix.stdlib: mkdtemp;
 			import std.string: fromStringz;
 			auto t = (buildPath(tempDir, "silq-lsp-empty-XXXXXX") ~ "\0").dup;
@@ -336,8 +332,7 @@ private void sendError(JSONValue id, int code, string message) {
 }
 
 // Reading a field that may be absent must not throw: an exception escaping the
-// dispatch loop ends the editor session, and catching it is not something to
-// rely on (the Emscripten build does not unwind through this loop reliably).
+// dispatch loop ends the editor session.
 private string strField(JSONValue v, string key) {
 	if(v.type != JSONType.object) return null;
 	if(auto p = key in v) if(p.type == JSONType.string) return p.str;
@@ -415,8 +410,7 @@ private Read readMessage(out string result) {
 // stdio buffer while poll reports the pipe empty. Elsewhere the answer is no,
 // which means checking at once, as without this.
 private bool inputPending() {
-	version(Emscripten) return false;
-	else version(Posix) {
+	version(Posix) {
 		import core.sys.posix.poll: poll, pollfd, POLLIN;
 		import core.sys.posix.sys.stat: fstat, stat_t, S_IFMT, S_IFREG;
 		import core.stdc.stdio: fileno;
@@ -843,63 +837,5 @@ int runLanguageServer() {
 		}
 		auto code = server.handle(raw);
 		if(code >= 0) return code;
-	}
-}
-
-// The browser build has no stream to read: the IDE's worker hands over one
-// message per call, and calls silq_lsp_idle once it has nothing queued, which
-// is when deferred checks run (inputPending is always false there). Both
-// return what the server sent in response, as a JSON array. The returned text
-// stays valid until the next call; the caller copies it.
-version(Emscripten) {
-	private __gshared Server embedded;
-	private __gshared string embeddedReply;
-	private __gshared string[] outbox;
-
-	private void startEmbedded() {
-		if(embedded) return;
-		// Nothing has run main, which is what normally starts the D runtime
-		// (and with it the module constructors that set the library path).
-		import core.runtime: Runtime;
-		import core.memory: GC;
-		if(!Runtime.initialize()) throw new Error("the D runtime did not start");
-		// The IDE runs one check per instance and then drops it, memory and
-		// all. A collection could only run after the call returns (the
-		// runtime cannot see the wasm stack, so it queues one), on an instance
-		// about to be discarded: measured at about 2.5 ms of a 16 ms check.
-		GC.disable();
-		emit = (string body_) { outbox ~= body_; };
-		embedded = new Server();
-	}
-
-	private const(char)* takeReply() {
-		embeddedReply = "[" ~ outbox.join(",") ~ "]\0";
-		outbox = null;
-		return embeddedReply.ptr;
-	}
-
-	// Nothing may escape into JavaScript, building the reply included. A
-	// failure answers with an empty list; the IDE treats a check that
-	// publishes nothing for its document as failed, not as clean.
-	private const(char)* answer(scope void delegate() work) {
-		static immutable empty = "[]\0";
-		try {
-			startEmbedded();
-			work();
-			return takeReply();
-		} catch(Throwable) {
-			outbox = null;
-			return empty.ptr;
-		}
-	}
-
-	extern(C) const(char)* silq_lsp_message(const(char)* json) {
-		return answer(() { embedded.handle(fromStringz(json).idup); });
-	}
-
-	extern(C) const(char)* silq_lsp_idle() {
-		return answer(() {
-			if(embedded.stale.length && !embedded.shuttingDown) embedded.flushStale();
-		});
 	}
 }

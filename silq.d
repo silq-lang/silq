@@ -497,14 +497,4 @@ int main_(string[] args){
 	}
 }
 
-version(Emscripten){
-	extern(C) int main(int argc, char** argv){
-		import core.runtime : rt_init, rt_term;
-		if(!rt_init()) return 1;
-		//scope(exit) rt_term(); // crashes
-		import core.memory; GC.disable();
-		import std.range, core.stdc.string;
-		auto args=iota(argc).map!(i=>argv[i][0..strlen(argv[i])].text).array;
-		return main_(args);
-	}
-}else int main(string[] args)=>main_(args);
+int main(string[] args)=>main_(args);
