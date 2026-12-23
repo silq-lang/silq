@@ -1,0 +1,26 @@
+// args: --run
+
+def value(n:!ℕ){
+	return let { a:=n; while true { a+=1; } } in a;
+}
+
+def afterLoop(n:!ℕ){
+	return let { a:=n; while true { a+=1; } b:=a+1; } in (a,b);
+}
+
+def doWhileLoop(n:!ℕ){
+	return let { a:=n; do { a+=2; } while true; } in a;
+}
+
+def vectorLoop(n:!ℕ){
+	x:=let { y:=vector(n,0:𝔹); while true { y:=y~vector(1,1:𝔹); } } in y;
+	return measure(x);
+}
+
+def main(){
+	k:=0;
+	r:=(0,(0,0),0,0);
+	if k==1 { r=(value(2),afterLoop(2),doWhileLoop(2),vectorLoop(2).length); }
+	assert(r==(0,(0,0),0,0));
+	return r;
+}
