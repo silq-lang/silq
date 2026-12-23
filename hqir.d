@@ -4896,6 +4896,14 @@ class ScopeWriter {
 		assert(false, format("Cannot forget %s %s", typeid(e).name, e));
 	}
 
+	static double literalDouble(ast_exp.LiteralExp e,bool imaginary){ // (the nearest `double` to the value of the literal, as for its run, see `util.toDouble`; `std.conv.to` does not always give it, e.g., for `1.387781091909983`)
+		import util:ℤ,ℚ,toDouble;
+		auto c=(imaginary?e.asImaginaryRationalConstant():e.asRationalConstant()).get();
+		auto num=c[0],den=c[1];
+		if(c[3]<0) den*=ℤ(c[2])^^(-c[3]);
+		else num*=ℤ(c[2])^^c[3];
+		return toDouble(ℚ(num,den));
+	}
 	CReg rationalFromConstant(ast_exp.LiteralExp e) {
 		auto cbe = e.asRationalConstant().get();
 		auto num = ctx.literalInt(cbe[0]);
@@ -4938,13 +4946,13 @@ class ScopeWriter {
 				return valNewC(rationalFromConstant(e));
 			case ast_ty_NumericType_R:
 				assert(!typeHasQuantum(ty));
-				return valNewC(ctx.literalFloat(to!double(e.lit.str)));
+				return valNewC(ctx.literalFloat(literalDouble(e,false)));
 			case ast_ty_NumericType_C:
 				assert(!typeHasQuantum(ty));
 				if(!e.lit.str.endsWith("i")) {
 					goto default;
 				}
-				auto val = ctx.literalFloat(to!double(e.lit.str[0..$-1]));
+				auto val = ctx.literalFloat(literalDouble(e,true));
 				auto z = ccg.boxPack(ctypeSilqComplex, [ctx.floatZero, val]);
 				return valNewC(z);
 			default:

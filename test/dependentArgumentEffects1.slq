@@ -1,0 +1,12 @@
+// args: --run
+
+def f(){ print(1); return (3,3); }
+def g(){ print(2); return 3; }
+def h(){ return g()+1; }
+def main(){
+	a:=vector(f());
+	b:=vector(g(),0:!𝔹);
+	c:=vector(h(),1:!𝔹);
+	assert(a.length==3&&b.length==3&&c.length==4);
+	return (a,b,c);
+}

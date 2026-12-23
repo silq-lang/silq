@@ -1,0 +1,20 @@
+// args: --run
+
+def g(k:!ℕ,const x:𝔹)lifted:⋃[n:!ℕ]. 𝔹^(n+1)⇒vector(k+1,dup(x));
+def f(x:𝔹)mfree{
+	w:=g(3,x);
+	y:=H(0:𝔹);
+	if w[0] { y:=X(y); }
+	return (x,y);
+}
+def main(){
+	(x,y):=f(1:𝔹);
+	z:=reverse(f)(x,y);
+	r1:=measure(z);
+	v:=1:𝔹;
+	(v,u):=f(v);
+	v:=reverse(f)(v,u);
+	r2:=measure(v);
+	assert(r1==1&&r2==1);
+	return (r1,r2);
+}

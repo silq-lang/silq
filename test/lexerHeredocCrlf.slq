@@ -1,6 +1,6 @@
 def main(){
-	s := q"END
+	__show(q"END
 hello
-END";
+END");
 	return y; /// error
 }

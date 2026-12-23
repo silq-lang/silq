@@ -95,7 +95,7 @@ class QSim{
 	/// Returns null or error message, final state in `ret`.
 	string run(FunctionDef def,ErrorHandler err,out QState ret){
 		ret=QState.empty();
-		if(def.params.length){
+		if(!def.params.all!(p=>p.vtype&&p.vtype==unit)){ // (parameters of type `𝟙` have only one argument, e.g., that of a `lifted` main function without parameters, see `ast.parser.liftParameters`)
 			auto error="use `--run-on=args` or `--run-on-each=[args_1,...,args_n]` to run main function with parameters";
 			err.run_error(error,def.loc);
 			return error;
@@ -104,6 +104,7 @@ class QSim{
 		foreach(i,a;def.params) fields[a.getName]=dVar(a.getName);
 		DExpr init=dRecord(fields);+/
 		auto init=QState.unit();
+		foreach(p;def.params) init.passParameter(p.getName,p.isConst,QState.makeTuple(unit,[]));
 		auto interpreter=Interpreter!QState(def,def.body_,init,false);
 		try{
 			interpreter.runFun(ret);
@@ -612,6 +613,10 @@ struct QState{
 	}else{
 		alias R=double;
 		alias C=Complex!double;
+	}
+	static R toR(T)(T x){ // (the nearest value of type `R` to an exact number, which conversions to `real` and then to `double` do not always give)
+		static if(is(R==double)) return toDouble(x);
+		else return toReal(x);
 	}
 	static abstract class QVal{
 		override string toString(){ return text("_ (",typeid(this),")"); }
@@ -1293,15 +1298,15 @@ struct QState{
 					if(ntag==Tag.bval) return neqZ;
 					if(ntag==Tag.zval) return makeInteger(.floor(qval+ℚ(1,2)));
 					if(ntag==Tag.qval) return this;
-					if(ntag==Tag.fval) return makeReal(toReal(qval));
-					if(ntag==Tag.cval) return makeComplex(C(toReal(qval)));
+					if(ntag==Tag.fval) return makeReal(toR(qval));
+					if(ntag==Tag.cval) return makeComplex(C(toR(qval)));
 					break;
 				case Tag.zval:
 					if(ntag==Tag.bval) return neqZ;
 					if(ntag==Tag.zval) return this;
 					if(ntag==Tag.qval) return makeRational(ℚ(zval));
-					if(ntag==Tag.fval) return makeReal(toReal(zval));
-					if(ntag==Tag.cval) return makeComplex(C(toReal(zval)));
+					if(ntag==Tag.fval) return makeReal(toR(zval));
+					if(ntag==Tag.cval) return makeComplex(C(toR(zval)));
 					if(ntag==Tag.zmodval){
 						if(auto zmod=isℤmodTy(ntype)){
 							if(auto v=zmod.N.asIntegerConstant()){
@@ -1320,8 +1325,8 @@ struct QState{
 					if(ntag==Tag.bval) return neqZ;
 					if(ntag==Tag.zval) return makeInteger(otag==Tag.intval?intval.val:uintval.val);
 					if(ntag==Tag.qval) return makeRational(ℚ(otag==Tag.intval?intval.val:uintval.val));
-					if(ntag==Tag.fval) return makeReal(toReal(otag==Tag.intval?intval.val:uintval.val));
-					if(ntag==Tag.cval) return makeComplex(C(toReal(otag==Tag.intval?intval.val:uintval.val)));
+					if(ntag==Tag.fval) return makeReal(toR(otag==Tag.intval?intval.val:uintval.val));
+					if(ntag==Tag.cval) return makeComplex(C(toR(otag==Tag.intval?intval.val:uintval.val)));
 					if(ntag==tag){
 						auto r=this;
 						r.type=ntype;
@@ -1373,8 +1378,8 @@ struct QState{
 					if(ntag==Tag.bval) return neqZ;
 					if(ntag==Tag.zval) return makeInteger(zmodval.val);
 					if(ntag==Tag.qval) return makeRational(ℚ(zmodval.val));
-					if(ntag==Tag.fval) return makeReal(toReal(zmodval.val));
-					if(ntag==Tag.cval) return makeComplex(C(toReal(zmodval.val)));
+					if(ntag==Tag.fval) return makeReal(toR(zmodval.val));
+					if(ntag==Tag.cval) return makeComplex(C(toR(zmodval.val)));
 					if(ntag==tag){
 						auto r=this;
 						r.type=ntype;
@@ -1838,13 +1843,9 @@ struct QState{
 				sort!"a[0]<b[0]"(b);
 				return compareRanges(a.map!(x=>x[1]),b.map!(x=>x[1]));
 			}
-			if(tag==Tag.closure&&r.tag==Tag.closure){
-				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`, e.g., copies of nested closures whose captures have other names)
-				else{
-					if(mixin(`closure.fun.text `~op~` r.closure.fun.text`))
-						return true;
-					return closure.context.classicalCompare!op(*r.closure.context);
-				}
+			if(tag==Tag.closure&&r.tag==Tag.closure){ // (by the values that they capture, as copies of a function can have other texts, e.g., copies of nested closures whose captures have other names; also where the texts are equal, as the values distinguish closures of the same function, e.g., the terms of `(λ()⇒q,p)` for `q:=H(0:𝔹); p:=H(0:𝔹);`, which were ordered as they happened to be stored)
+				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`)
+				else return closure.context.classicalCompare!op(*r.closure.context);
 			}
 			static if(op=="=="||op=="!="){
 				enum complexSupported=[Tag.cval];
@@ -1860,26 +1861,26 @@ struct QState{
 					return mixin(`a `,op,` b`); // TODO: improve
 				}else static if(is(S==C)){
 					static if(is(T==BitInt!true)||is(T==BitInt!false)||is(T==ℤmod)){
-						return mixin(`a `,op,`C(toReal(b.val))`);
+						return mixin(`a `,op,`C(toR(b.val))`);
 					}else static if(is(T==ℤ)||is(T==ℚ)||is(T==BitInt!true)||is(T==BitInt!false))
-						return mixin(`a `,op,` C(toReal(b))`); // TODO: improve
+						return mixin(`a `,op,` C(toR(b))`); // TODO: improve
 					else return mixin(`a `,op,` C(b)`);
 				}else static if(is(T==C)){
 					static if(is(S==BitInt!true)||is(S==BitInt!false)||is(S==ℤmod)){
-						return mixin(`C(toReal(a.val)) `,op,` b`);
+						return mixin(`C(toR(a.val)) `,op,` b`);
 					}else static if(is(S==ℤ)||is(S==ℚ)){
-						return mixin(`C(toReal(a)) `,op,` b`); // TODO: improve
+						return mixin(`C(toR(a)) `,op,` b`); // TODO: improve
 					}else return mixin(`C(a) `,op,` b`);
 				}else static if(is(S==T)||(is(S==ℚ)&&is(T==ℤ)||is(S==ℤ)&&is(T==ℚ))||
 				          is(S==BitInt!true)||is(S==BitInt!false)||is(S==ℤmod)||
 				          is(T==BitInt!true)||is(T==BitInt!false)||is(T==ℤmod))
 					return mixin(text(`a `,op,` b`));
 				else static if(is(S==R)){
-					static if(is(T==ℚ)||is(T==ℤ)) return mixin(text(`a `,op,` toReal(b)`)); // TODO: improve
+					static if(is(T==ℚ)||is(T==ℤ)) return mixin(text(`a `,op,` toR(b)`)); // TODO: improve
 					else static if(is(T==bool)) return mixin(text(`a `,op,` to!R(b)`));
 					else static assert(0);
 				}else static if(is(T==R)){
-					static if(is(S==ℚ)||is(S==ℤ)) return mixin(text(`toReal(a) `,op,` b`));
+					static if(is(S==ℚ)||is(S==ℤ)) return mixin(text(`toR(a) `,op,` b`));
 					else static if(is(S==bool)) return mixin(text(`to!R(a) `,op,` b`));
 					else static assert(0);
 				}else static if(is(S==bool)) return compareImpl(ℤ(cast(int)a),b);
@@ -3983,7 +3984,7 @@ struct Interpreter(QState){
 					auto den = t[1];
 					auto base = t[2];
 					auto exp = t[3];
-					val = QState.makeComplex(QState.C(0,toReal(num)/toReal(den)*QState.R(base)^^exp));
+					val = QState.makeComplex(QState.C(0,QState.toR(exp<0?ℚ(num,den*ℤ(base)^^(-exp)):ℚ(num*ℤ(base)^^exp,den))));
 				}
 				if(val.isValid()) {
 					return convertTo(val, le.type, false);

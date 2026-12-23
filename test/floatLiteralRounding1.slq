@@ -1,0 +1,12 @@
+// args: --run
+
+def main(){
+	a:=1.387781091909983:!ℝ; // (a literal is the nearest `double` to its value: here not the next one, `1.3877810919099831`, which a conversion through `real` gave)
+	b:=1.3877810919099831:!ℝ;
+	assert(a!=b);
+	c:=2.305852019477171:!ℝ;
+	d:=2.3058520194771708:!ℝ;
+	assert(c!=d);
+	e:=asinh(-1.8781613763136136); // (printed as `-1.3877810919099831`, the shortest text that reads back as its value, not as `-1.387781091909983`)
+	return (a,b,c,d,e);
+}

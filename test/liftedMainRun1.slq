@@ -1,0 +1,9 @@
+// args: --run
+
+def twice(x:!ℕ)lifted⇒2·x;
+
+def main()lifted{
+	r:=twice(21);
+	assert(r==42);
+	return r;
+}

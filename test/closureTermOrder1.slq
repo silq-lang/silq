@@ -1,0 +1,7 @@
+// args: --run
+
+def main(){ // (the terms are ordered by the components of their values, also by the values that closures capture: `{q ↦ 0}…0`, `{q ↦ 0}…1`, `{q ↦ 1}…0`, `{q ↦ 1}…1`)
+	q:=H(0:𝔹);
+	p:=H(0:𝔹);
+	return (λ()⇒q,p);
+}

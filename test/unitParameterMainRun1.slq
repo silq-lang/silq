@@ -1,0 +1,7 @@
+// args: --run
+
+def main(u:𝟙,v:𝟙){
+	r:=(u,v,1:!ℕ);
+	assert(r[2]==1);
+	return r;
+}

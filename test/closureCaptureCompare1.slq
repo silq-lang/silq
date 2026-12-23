@@ -1,0 +1,11 @@
+// args: --run
+
+def mk(n:!ℕ)⇒λ(y:!ℕ). y+n;
+def main(){
+	f:=mk(1);
+	g:=mk(1);
+	forget(f=dup(g));
+	h:=mk(2);
+	forget(g=dup(h)); /// run_error
+	return h(0);
+}

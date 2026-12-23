@@ -1,0 +1,7 @@
+def main(){
+	print("hello"); /// TODO
+	s:="hi"; /// TODO
+	x:=1;
+	__show("x is ",x);
+	return x;
+}

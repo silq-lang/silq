@@ -1,8 +1,8 @@
 def main(){
-	s := q"(αβ)";
-	t := q"αfooα";
-	u := q"END
+	s := q"(αβ)"; /// TODO
+	t := q"αfooα"; /// TODO
+	__show(q"END
 αβγ
-END";
+END");
 	return 1;
 }

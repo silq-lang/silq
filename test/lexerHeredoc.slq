@@ -1,12 +1,12 @@
 def main(){
-	s := q"END
+	__show(q"END
 hello
-END";
-	t := q"END
+END");
+	__show(q"END
 ENDING
-END";
-	u := q"END
+END");
+	__show(q"END
 x
-END";
+END");
 	return y; /// error
 }

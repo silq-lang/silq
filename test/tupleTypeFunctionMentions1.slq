@@ -1,0 +1,14 @@
+// args: --run
+
+def reported(n:!ℕ,m:!ℕ){ return (𝔹^(n+m)→!𝔹)×𝔹; } // (the value of the tuple type reads the variables that the parameter types of its function types mention)
+def second(n:!ℕ,m:!ℕ){ return 𝔹×(𝔹^n×𝔹^m→!𝔹); }
+def result(n:!ℕ,m:!ℕ){ return (!ℕ^m→𝔹^n)×!ℕ; } // (and their result types)
+def unionComponent(n:!ℕ){ return (⋃[k:!ℕ]. 𝔹^(k+n))×𝔹; } // (and the types of the components of union types)
+def nested(n:!ℕ,m:!ℕ){ return ((𝔹^(n+m)→!𝔹)×𝔹)[]; }
+def later(n:!ℕ,m:!ℕ){ t:=(𝔹^(n+m)→!𝔹)×𝔹; return (t,n+m); } // (the variables stay available after the tuple type)
+
+def main(){
+	(t,s):=later(2,3);
+	assert(s==5);
+	return (reported(2,3),second(2,3),result(2,3),unionComponent(2),nested(2,3),t);
+}

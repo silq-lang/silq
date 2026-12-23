@@ -1,0 +1,61 @@
+// args: --run
+
+def keep(S:!ℕ[]){
+	R:=[]:!ℕ[];
+	for i in 0..S.length { R~=[S[i]]; }
+	return R;
+}
+def update(S0:!ℕ[]){
+	S:=keep(S0);
+	j:=0;
+	while j<S.length {
+		if S[j]≠1 { S:=keep(S); }
+		j+=1;
+	}
+	return S;
+}
+
+def removeOnes(S:!ℕ[]){
+	R:=[]:!ℕ[];
+	for i in 0..S.length { s:=S[i]; if s≠1 { R~=[s]; } }
+	return R;
+}
+def egcd(a:!ℤ,b:!ℤ){
+	(x,y,u,v):=(a,b,1,0):!ℤ^4;
+	while y≠0 { (x,y,u,v)=(y,x%y,v,u-(x div y)·v); }
+	return (x,u);
+}
+def gcdn(a:!ℕ,b:!ℕ):!ℕ⇒egcd(a,b)[0] coerce !ℕ;
+def reduceCoprime(S0:!ℕ[]){
+	S:=removeOnes(S0);
+	changed:=true;
+	while changed {
+		changed=false;
+		i:=0;
+		while i<S.length {
+			j:=i+1;
+			while j<S.length&&!changed {
+				a:=S[i]; b:=S[j];
+				g:=gcdn(a,b);
+				if g≠1 {
+					changed=true;
+					if g=a { S[j]=b div a; }
+					else if g=b { S[i]=a div b; }
+					else { S[i]=g; S[j]=b div g; S~=[a div g]; }
+					S:=removeOnes(S);
+				}
+				j+=1;
+			}
+			i+=1;
+		}
+	}
+	return removeOnes(S);
+}
+
+def main(){
+	r1:=update([1,2,3]);
+	assert(r1.length==3&&r1[0]==1&&r1[1]==2&&r1[2]==3);
+	r2:=reduceCoprime([6,10,15]);
+	assert(r2.length==3&&r2[0]==2&&r2[1]==5&&r2[2]==3);
+	return (r1,r2);
+}
