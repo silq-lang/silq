@@ -1,0 +1,61 @@
+// args: --run --remove-loops
+
+def omittedConditional(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..2 {
+		forget(q);
+		q:=vector(t[0],dup(x));
+		if measure(1:𝔹) { for j in 0..2 { t[0]+=1; } }
+		if measure(k==1:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t[0],measure(q).length);
+}
+
+def omittedElse(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	for k in 0..2 {
+		forget(q);
+		q:=vector(t[0],dup(x));
+		if measure(0:𝔹) { } else { repeat 2 { t[0]+=1; } }
+		if measure(k==0:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t[0],measure(q).length);
+}
+
+def omittedNestedConditional(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	i:=0;
+	while i<2 {
+		i+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		if measure(1:𝔹) { if measure(i==1:𝔹) { c:=0; while c<2 { c+=1; t[0]+=1; } } }
+		if measure(i==2:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t[0],measure(q).length);
+}
+
+def omittedBothBranches(){
+	t:=[1,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	repeat 3 {
+		forget(q);
+		q:=vector(t[0],dup(x));
+		if measure(t[0]==3:𝔹) { for j in 0..1 { t[0]+=1; } } else { c:=0; while c<2 { c+=1; t[0]+=1; } }
+		if measure(t[0]==4:𝔹) { forget(q); q:=vector(t[0],dup(x)); }
+	}
+	return (t[0],measure(q).length);
+}
+
+def main(){
+	r:=(omittedConditional(),omittedElse(),omittedNestedConditional(),omittedBothBranches());
+	assert(r==((6,6),(6,4),(4,4),(6,4)));
+	return r;
+}
