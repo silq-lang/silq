@@ -1,0 +1,10 @@
+// args: --run
+
+def direct(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=m+c; def q()⇒move(t); } in q())(n),0:!ℕ); // (the substitution into the type of the call of the lambda gives the local function a twin, which consumes its own version of `t`)
+def nested(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=m+c; def q()⇒(λ()⇒move(t))(); } in q())(n),0:!ℕ);
+def twoCaptures(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=m+c; u:=t+1; def q(){ x:=move(t); y:=move(u); return x+y; } } in q())(n),0:!ℕ);
+def main(){
+	r:=(direct(1,2).length,nested(2,2).length,twoCaptures(1,2).length);
+	assert(r==(3,4,7));
+	return r;
+}
