@@ -1,0 +1,19 @@
+// args: --run
+
+def repeatInDoWhile(const m:!ℕ){
+	do{ if m==7 { repeat 1 { if m<1 { return (0,)[1]; } } } return m; }while true;
+	return m;
+}
+def whileInDoWhile(const m:!ℕ){
+	do{ if m==7 { k:=0; while k<2 { k+=1; if m<1 { return (0,)[1]; } } } return m; }while true;
+	return m;
+}
+def withValue(const m:!ℕ){ // (a return of a value as well)
+	do{ if m==7 { repeat 1 { if m<1 { return (0,)[1]; } if m<9 { return m+1; } } } return m; }while true;
+	return m;
+}
+def main(){
+	r:=(repeatInDoWhile(3),repeatInDoWhile(7),whileInDoWhile(7),withValue(7),withValue(3));
+	assert(r==(3,7,7,8,3));
+	return r;
+}
