@@ -1,0 +1,29 @@
+def pairWithSelf(k:!ℕ){ /// error
+	return (dup(pairWithSelf),k);
+}
+def copiesOfSelf(k:!ℕ){ /// error
+	const x:=dup(copiesOfSelf);
+	a:=x;
+	return (x,a,k);
+}
+def withQubit(b:!𝔹){ /// error
+	y:=H(b);
+	const x:=dup(withQubit);
+	return (x,x,y);
+}
+def vectorOfSelf(n:!ℕ){ /// error
+	return vector(n,vectorOfSelf);
+}
+def closureOfSelf(b:!𝔹){ /// error
+	return λ()⇒(closureOfSelf,b);
+}
+def fibonacci(n:!ℕ){ // (the result does not contain the type of the function)
+	if n==0 { return (0,1); }
+	(a,b):=fibonacci(n-1);
+	return (b,a+b);
+}
+def adder(n:!ℕ){
+	if n==0 { return λ(x:!ℕ)⇒x; }
+	g:=adder(n-1);
+	return λ(x:!ℕ)⇒g(x)+1;
+}

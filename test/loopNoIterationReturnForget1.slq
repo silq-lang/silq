@@ -1,0 +1,50 @@
+// args: --run
+
+def keptAfter(a:𝔹,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	repeat n {
+		return (a,false:𝔹);
+	}
+	t:=measure(v0);
+	return (a,t:𝔹);
+}
+
+def consumedInBody(a:𝔹,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	repeat n {
+		t:=measure(v0);
+		return (a,t:𝔹);
+	}
+	return (a,false:𝔹);
+}
+
+def forgottenInBody(a:𝔹,k:!𝔹):𝔹{
+	v0:=dup(a);
+	while k {
+		forget(v0);
+		return a;
+	}
+	return a;
+}
+
+def chainAfter(a:𝔹,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=!v0;
+	for i in 0..n {
+		return (a,true:𝔹);
+	}
+	t:=measure(v1);
+	return (a,t:𝔹);
+}
+
+def main(){
+	r1:=measure(keptAfter(1:𝔹,0),keptAfter(1:𝔹,2),keptAfter(0:𝔹,0));
+	r2:=measure(consumedInBody(1:𝔹,0),consumedInBody(1:𝔹,2),consumedInBody(0:𝔹,1));
+	r3:=measure(forgottenInBody(1:𝔹,true),forgottenInBody(0:𝔹,false));
+	r4:=measure(chainAfter(1:𝔹,0),chainAfter(0:𝔹,0),chainAfter(1:𝔹,3));
+	assert(r1==((1,1),(1,0),(0,0)));
+	assert(r2==((1,0),(1,1),(0,0)));
+	assert(r3==(1,0));
+	assert(r4==((1,0),(0,1),(1,1)));
+	return (r1,r2,r3,r4);
+}

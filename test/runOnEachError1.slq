@@ -1,0 +1,2 @@
+// args: --run-on-each="[1,undefinedArgument]" /// error
+def main(x:!ℕ)⇒x+1; // (an argument of `--run-on-each=` is not defined)

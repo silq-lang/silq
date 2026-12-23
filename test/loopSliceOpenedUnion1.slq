@@ -1,0 +1,64 @@
+// args: --run
+
+def recomputed(const d:!𝔹,n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=0:uint[t[1]];
+	repeat 2 {
+		q:=q;
+		q[0]:=X(q[0]);
+		if d {
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		} else {
+			y+=1;
+		}
+	}
+	return (measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def carried(const d:!𝔹,n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=0:uint[t[1]];
+	repeat 2 {
+		q:=q;
+		q[0]:=H(q[0]);
+		q[0]:=H(q[0]);
+		if d {
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		} else {
+			y+=1;
+		}
+	}
+	return (measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def nested(const d:!𝔹,n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=0:uint[2];
+	c:=0;
+	while c<2 {
+		c+=1;
+		repeat 2 {
+			q:=q;
+			t[0]+=1;
+			q[0]:=H(q[0]);
+			q[0]:=H(q[0]);
+			if d {
+				w:=dup(t);
+				m:=measure(q); forget(m);
+				q:=vector(w[0],0:𝔹);
+			}
+		}
+		if d { y+=1; }
+	}
+	return (t,measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def main(){
+	assert(recomputed(true,2)==([0,0],0)&&recomputed(false,3)==([0,0,0],2));
+	assert(carried(true,2)==([0,0],0)&&carried(false,3)==([0,0,0],2));
+	assert(nested(true,2)==([6,2,2],[0,0,0,0,0,0],2)&&nested(false,3)==([7,3,3],[0,0,0],0));
+}

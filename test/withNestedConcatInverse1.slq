@@ -1,0 +1,19 @@
+// args: --run
+
+def nested(φ:(𝔹^2)[]){
+	with { with { φ~=[(0,1):𝔹^2]; } do { } } do { k:=φ.length; }
+	return (measure(φ),k);
+}
+def looped(φ:(𝔹^2)[],n:!ℕ){
+	with { with { for i in [0..n){ φ~=[(1,0):𝔹^2]; } } do { } } do { k:=φ.length; }
+	return (measure(φ),k);
+}
+def deeper(φ:(𝔹^2)[]){
+	with { with { with { φ~=[(1,1):𝔹^2]; } do { } } do { } } do { k:=φ.length; }
+	return (measure(φ),k);
+}
+def main(){
+	r:=(nested([(1,1):𝔹^2]),looped([]:(𝔹^2)[],2),deeper([(0,1):𝔹^2,(1,0):𝔹^2]));
+	assert(r==(([(1,1)],1),([],0),([(0,1),(1,0)],2)));
+	return r;
+}

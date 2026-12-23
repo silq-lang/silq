@@ -1,0 +1,21 @@
+// args: --run
+
+def forgotten[n:!ℕ](x:𝔹^n,m:!ℕ){ // (a closure that the body of a `do`-`while` loop defines before a definition that hides the generic parameter `n`, and the last value of `y`, which the lowering computes again after the loop from the definition of `g`, whose type argument `𝔹^n` reads the parameter, not the `n` of the body: it needs no copy of the value of `n` from before the definition)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { g:=λ()qfree⇒dup(x); n:=m; y:=g(); k+=measure(y).length; forget(g); c+=1; } while c<2;
+	return (measure(x),k);
+}
+def kept[n:!ℕ](x:𝔹^n,m:!ℕ){ // (the closure of the last iteration after the loop)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { g:=λ(j:!ℕ)qfree⇒dup(x); n:=m; k+=n; y:=g(c); k+=measure(y).length; c+=1; } while c<1;
+	z:=g(c);
+	k+=measure(z).length;
+	return (measure(x),k);
+}
+def main(){
+	r:=(forgotten(vector(2,1:𝔹),1),kept(vector(1,1:𝔹),2));
+	assert(r==(([1,1],4),([1],4)));
+	return r;
+}

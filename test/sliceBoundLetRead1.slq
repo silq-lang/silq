@@ -1,0 +1,30 @@
+// args: --run
+def upper(j:!ℕ){ // (the type of the slice mentions its bounds, whose evaluation reads `j` again: `j` is not forgotten at its last use in the `let` expression)
+	x:=vector(3,0:𝔹);
+	x[1]:=X(x[1]);
+	z:=measure(x[j..(let { t:=dup(j); t+=0; } in t+1)][0]);
+	return (z,measure(x));
+}
+def lower(j:!ℕ){
+	x:=vector(3,0:𝔹);
+	x[1]:=X(x[1]);
+	z:=measure(x[(let { t:=dup(j); t+=0; } in t)..2][0]);
+	return (z,measure(x));
+}
+def updated(j:!ℕ){
+	x:=vector(3,0:𝔹);
+	x[1]:=X(x[1]);
+	x[2]⊕=x[0..(let { t:=dup(j); t+=0; } in t)+1][1];
+	return measure(x);
+}
+def looped(k:!ℕ){
+	x:=vector(3,0:𝔹);
+	s:=0;
+	for i in 0..k { s+=x[(let { t:=dup(i); } in t)..(let { t:=dup(i); if t>9 { t+=1; } } in t+2)].length; }
+	return (s,measure(x));
+}
+def main(){
+	r:=(upper(1),upper(0),lower(1),updated(1),looped(2));
+	assert(r==((1,(0,1,0)),(0,(0,1,0)),(1,(0,1,0)),(0,1,1),(4,(0,0,0))));
+	return r;
+}

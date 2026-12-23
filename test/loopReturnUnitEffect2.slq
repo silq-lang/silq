@@ -1,0 +1,12 @@
+// args: --run
+
+def coerced(n:!ℕ,c:!𝔹){
+	for i in 0..n {
+		if c { return (0 coerce ⊥); } /// run_error
+	}
+}
+
+def main(){
+	coerced(2,false);
+	coerced(2,true);
+}

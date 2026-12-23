@@ -1,7 +1,8 @@
+// args: --run
 
 def main(){
 	x:=1:𝔹;
 	y:=H(x);
-	f:=()⇒CNOT(x,y); /// TODO
+	f:=()⇒CNOT(x,y);
 	return H(f());
 }

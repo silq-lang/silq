@@ -1,0 +1,61 @@
+// args: --run
+
+def h(x:𝔹){ return measure(x); }
+def g(const x:𝔹){ return measure(dup(x)); }
+
+def readThenConsume(a:𝔹,c:!𝔹){ // (in a branch, a `const` use of `v1`, which the implicit `dup` at `h(v1)` keeps, the consumption of `a`, which it depends on through `v0`, and then the consumptions of `v1` and of `v0`)
+	v0:=dup(a);
+	v1:=dup(v0);
+	t1:=h(v1);
+	if c { t:=g(v1); x:=X(a); return (t1,t,measure(v1),measure(v0),measure(x)); }
+	return (t1,false,measure(v1),measure(v0),measure(a));
+}
+
+def notNegated(a:𝔹,c:!𝔹){
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=h(v1);
+	if c {
+		t:=g(v1);
+		x:=(a,true);
+		r:=measure(v1);
+		s:=measure(v0);
+		return (t1,t,r,s,measure(x)[0]);
+	}
+	return (t1,false,measure(v1),measure(v0),measure(a));
+}
+
+def otherBranchAborts(a:𝔹,c:!𝔹){ // (as found by the generator of batch 646, with the branch that aborts)
+	v0:=dup(a);
+	v1:=dup(v0);
+	t1:=h(v1);
+	if c { m:=h(v0); assert(false); } else {
+		t:=g(v1);
+		x:=(a,true);
+		return (t1,t,measure(v1),measure(v0),measure(x)[0]);
+	}
+}
+
+def nestedRead(a:𝔹,c:!𝔹,k:!𝔹){ // (the `const` use in a nested conditional of the branch)
+	v0:=dup(a);
+	v1:=dup(v0);
+	t1:=h(v1);
+	if c {
+		t:=if k { g(v1) } else { false };
+		x:=X(a);
+		return (t1,t,measure(v1),measure(v0),measure(x));
+	}
+	return (t1,false,measure(v1),measure(v0),measure(a));
+}
+
+def main(){
+	r1:=(readThenConsume(0:𝔹,true),readThenConsume(1:𝔹,true));
+	r2:=(notNegated(0:𝔹,true),notNegated(1:𝔹,true));
+	r3:=(otherBranchAborts(0:𝔹,false),otherBranchAborts(1:𝔹,false));
+	r4:=(nestedRead(0:𝔹,true,true),nestedRead(1:𝔹,true,false));
+	assert(r1==((0,0,0,0,1),(1,1,1,1,0)));
+	assert(r2==((1,1,1,0,0),(0,0,0,1,1)));
+	assert(r3==((0,0,0,0,0),(1,1,1,1,1)));
+	assert(r4==((0,0,0,0,1),(1,0,1,1,0)));
+	return (r1,r2,r3,r4);
+}

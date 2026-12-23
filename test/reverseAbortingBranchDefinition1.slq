@@ -1,0 +1,34 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+def f(const c:!𝔹)mfree{
+	x:=0:𝔹;
+	if c { x:=X(x); assert(false); } else { forget(x); }
+}
+def g(const c:!𝔹,y:𝔹)mfree:𝔹{
+	x:=dup(y);
+	if c { z:=move(x); assert(false); } else { forget(x=dup(y)); }
+	return y;
+}
+def h(const c:!𝔹,y:𝔹)mfree:𝔹×𝔹{
+	x:=0:𝔹;
+	if !c { x:=X(x); } else { y:=H(y); w:=move(y); assert(false); }
+	return (x,y);
+}
+def k(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v:=dup(x);
+	if c { z:=move(v); fail(); } else { forget(v); }
+	if n>2 { x:=X(x); }
+	return (x,y);
+}
+def main(){
+	c:=false; n:=3;
+	reverse(f)(c);
+	a:=reverse(g)(c,1:𝔹);
+	b:=reverse(h)(c,(1:𝔹,0:𝔹));
+	(x,y):=k(c,n,H(0:𝔹),1:𝔹);
+	(x,y):=reverse(k)(c,n,(x,y));
+	r:=measure(a,b,H(x),y);
+	assert(r==(1,0,0,1));
+	return r;
+}

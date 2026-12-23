@@ -1,0 +1,34 @@
+def afterMeasuringLoop(n:!ℕ){
+	x:=vector(3,1:𝔹);
+	repeat n { x[1]:=measure(x[1]); }
+	with { w:=x[2]; } do { y:=x[2]; } /// error
+	return (measure(y),measure(x));
+}
+def localFunction(n:!ℕ){
+	x:=vector(n,1:!𝔹);
+	def g(k:!ℕ){
+		x:=vector(k+3,1:𝔹);
+		with { w:=x[2]; } do { y:=x[2]; } /// error
+		return (measure(y),measure(x));
+	}
+	return (g(n),x);
+}
+def closure(x:𝔹^3){
+	g:=λ(k:!ℕ){
+		x:=vector(k+3,1:𝔹);
+		with { w:=x[2]; } do { y:=x[2]; } /// error
+		return (measure(y),measure(x));
+	};
+	return (g(1),measure(x));
+}
+def otherComponent(n:!ℕ){ // (accepted)
+	x:=vector(3,1:𝔹);
+	repeat n { x[1]:=measure(x[1]); }
+	with { w:=x[2]; } do { y:=x[0]; z:=dup(w); }
+	def g(k:!ℕ){
+		x:=vector(k+3,1:𝔹);
+		with { w:=x[2]; } do { y:=x[0]; z:=dup(w); }
+		return (measure(y),measure(z),measure(x));
+	}
+	return (measure(y),measure(z),measure(x),g(n));
+}

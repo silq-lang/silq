@@ -1,0 +1,16 @@
+// args: --run
+
+def fail(){ assert(false); } /// run_error
+
+def called(n:!ℕ,c:!𝔹){
+	k:=0;
+	while k<n {
+		if c { return fail(); }
+		k+=1;
+	}
+}
+
+def main(){
+	called(2,false);
+	called(2,true);
+}

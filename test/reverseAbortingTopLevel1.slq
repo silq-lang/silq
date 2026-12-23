@@ -1,0 +1,41 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+def whole(x:𝔹)mfree{
+	with { t:=(x coerce ⊥); } do { t:=X(t); }
+	return x;
+}
+def borrowed(x:𝔹^2,y:𝔹)mfree{
+	a:=X(y);
+	with { t:=(x[0] coerce ⊥); } do { a:=X(a); }
+	return (x,a);
+}
+def asserted(x:𝔹)mfree:𝔹{
+	y:=X(x);
+	assert(false);
+	return y;
+}
+def called(x:𝔹)mfree:𝔹{
+	y:=X(x);
+	fail();
+	return y;
+}
+def coerced(x:𝔹)mfree:𝔹{
+	y:=X(x);
+	z:=(y coerce ⊥); /// run_error
+	return z;
+}
+def run(c:!𝔹,d:!𝔹){
+	(r,s):=((0,0):!𝔹^2,0:!𝔹);
+	if c {
+		s=measure(whole(1:𝔹));
+		(r,s)=measure(reverse(borrowed)(((0,1):𝔹^2,0:𝔹)));
+		s=measure(reverse(asserted)(0:𝔹));
+		s=measure(reverse(called)(0:𝔹));
+	}
+	if d { s=measure(reverse(coerced)(1:𝔹)); }
+	return (r,s);
+}
+def main(){
+	return run(false,true);
+}

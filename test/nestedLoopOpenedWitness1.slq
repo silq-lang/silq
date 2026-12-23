@@ -1,0 +1,78 @@
+// args: --run
+
+def sliced(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		q[0]:=X(q[0]);
+		repeat 2 {
+			q[0]:=X(q[0]);
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		}
+	} while c<2;
+	return measure(q):!𝔹[];
+}
+
+def whileLoop(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	while c<2 {
+		c+=1;
+		q[0]:=X(q[0]);
+		repeat 2 {
+			q[0]:=X(q[0]);
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		}
+	}
+	return measure(q):!𝔹[];
+}
+
+def indexed(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	r:=0:!𝔹;
+	c:=0;
+	do {
+		c+=1;
+		q[0]:=X(q[0]);
+		repeat 2 {
+			q[0]:=X(q[0]);
+			w:=dup(t);
+			r=measure(q)[0];
+			q:=vector(w[0],0:𝔹);
+		}
+	} while c<2;
+	return (measure(q):!𝔹[],r);
+}
+
+def inReset(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		q[0]:=X(q[0]);
+	} while c<2 {
+		repeat 2 {
+			q[0]:=X(q[0]);
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		}
+	}
+	return measure(q):!𝔹[];
+}
+
+def main(){
+	assert(sliced(2)==[0,0]);
+	assert(whileLoop(3)==[0,0,0]);
+	assert(indexed(2)==([0,0],1));
+	assert(inReset(2)==[1,0]);
+}

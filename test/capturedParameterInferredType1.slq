@@ -1,0 +1,33 @@
+// args: --run
+
+def straight[n:!ℕ](x:𝔹^n,m:!ℕ){ // (`dup(y)` infers the argument `𝔹^n × 𝔹^m`, a copy of the type of `y`, which is not a mention of the generic parameter `n` by the code: the function can define `n` again afterwards, as after `dup(x)`)
+	y:=(dup(x),vector(m,0:𝔹));
+	z:=dup(y);
+	n:=m;
+	forget(y);
+	return (measure(x),measure(z),n);
+}
+def iterated[n:!ℕ](x:𝔹^n,m:!ℕ){ // (in the body of a loop whose analysis takes more than one iteration, as `q` changes its length: the later iterations define `n` after the arguments that the analysis inferred in the earlier ones)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	q:=vector(m+2,0:𝔹);
+	while c<2 { n:=m+c; y:=(dup(x),vector(n,0:𝔹)); (a,b):=measure(dup(y)); k+=a.length+b.length; forget(y); measure(q); q:=vector(c,0:𝔹); c+=1; }
+	return (measure(x),measure(q),k);
+}
+def sliced[n:!ℕ](x:𝔹^n,m:!ℕ){ // (in a `do`-`while` loop that `--remove-loops` slices: the code that the slicing makes has the arguments that the analysis inferred)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m+c; y:=(dup(x),vector(n,0:𝔹)); (a,b):=measure(dup(y)); k+=a.length+b.length; c+=1; } while c<2;
+	return (measure(x),measure(y),k);
+}
+def closure[n:!ℕ](x:𝔹^n,m:!ℕ){ // (the argument `𝟙 →qfree 𝔹^n` of `dup(g)`)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m; k+=n; g:=λ()qfree⇒dup(x); h:=dup(g); y:=h(); forget(h); k+=measure(y).length; forget(g); c+=1; } while c<2;
+	return (measure(x),k);
+}
+def main(){
+	r:=(straight(vector(2,1:𝔹),1),iterated(vector(2,1:𝔹),1),sliced(vector(2,1:𝔹),1),closure(vector(2,1:𝔹),1));
+	assert(r==(([1,1],([1,1],[0]),1),([1,1],[0],7),([1,1],([1,1],[0,0]),7),([1,1],6)));
+	return r;
+}

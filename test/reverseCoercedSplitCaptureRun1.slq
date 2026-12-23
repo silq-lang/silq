@@ -1,0 +1,19 @@
+// args: --run
+
+def splitCond()⇒false;
+def coerced(){
+	k:=λ(x:𝔹)qfree{ x:=X(x); return x; };
+	g:=k coerce 𝔹 →mfree 𝔹;
+	if splitCond() { g:=move(g); assert(false); } else { z:=reverse(g)(1:𝔹); return measure(z); }
+}
+def closure(){
+	k:=λ(x:𝔹)qfree{ x:=X(x); return x; };
+	g:=k coerce 𝔹 →mfree 𝔹;
+	h:=λ(x:𝔹)mfree⇒g(x);
+	if splitCond() { h:=move(h); assert(false); } else { y:=h(0:𝔹); a:=measure(dup(y)); z:=reverse(h)(y); return (a,measure(z)); }
+}
+def main(){
+	r:=(coerced(),closure());
+	assert(r==(0,(1,0)));
+	return r;
+}

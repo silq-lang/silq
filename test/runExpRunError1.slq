@@ -1,0 +1,5 @@
+// args: --run="f(3)"
+def f(n:!ℕ){ // (the run of the expression of `--run=` fails: the exit status is not `0`)
+	assert(n<2); /// run_error
+	return n;
+}

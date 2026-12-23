@@ -1,0 +1,44 @@
+// args: --run
+
+def recomputedApart(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	repeat 2 {
+		if t[0]==n {
+			x:=x:⋃[u:!ℕ^3]. !uint[u[2]];
+		} else {
+			y:=y:⋃[u:!ℕ^3]. uint[u[1]];
+			q[0]:=H(q[0]);
+			t[2]+=1;
+		}
+	}
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+
+def updatedApart(n:!ℕ,d:!𝔹){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	repeat 2 {
+		if d {
+			x:=x:⋃[u:!ℕ^3]. !uint[u[2]];
+		} else {
+			y:=y:⋃[u:!ℕ^3]. uint[u[1]];
+			q[0]:=H(q[0]);
+			q[0]:=H(q[0]);
+			t[2]+=1;
+		}
+	}
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+
+def main(){
+	assert(recomputedApart(2)==([2,2,2],[0,0],1,0));
+	assert(updatedApart(2,true)==([2,2,2],[0,0],1,0));
+	assert(updatedApart(3,false)==([3,3,5],[0,0,0],1,0));
+}

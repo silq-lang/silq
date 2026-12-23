@@ -1,0 +1,6 @@
+
+def main(){
+	x:=0:𝔹;
+	let{ y := X(x); with z := y do z := X(z); } in z := 1; /// error
+	return x;
+}

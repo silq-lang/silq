@@ -1,0 +1,60 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+
+def whileTrue(a:𝔹,k:!𝔹):𝔹×𝔹{
+	v0:=dup(a);
+	if k {
+		t:=measure(v0);
+		s:=g(v0);
+		while true {
+			if k {
+				u:=measure(v0);
+				return (a,(t&&s&&u):𝔹);
+			}
+		}
+	}
+	t:=measure(v0);
+	return (a,!t:𝔹);
+}
+
+def forLoop(a:𝔹,j:!ℕ,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	t:=measure(v0);
+	s:=g(v0);
+	for i in 0..n {
+		if i==j {
+			u:=measure(v0);
+			return (a,(t&&s&&u):𝔹);
+		}
+	}
+	u:=measure(v0);
+	return (a,!u:𝔹);
+}
+
+def twoLevels(a:𝔹,k:!𝔹):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=dup(v0);
+	if k {
+		t:=measure(v1);
+		s:=g(v1);
+		while true {
+			if k {
+				u:=measure(v1);
+				return (a,(t&&s&&u):𝔹);
+			}
+		}
+	}
+	t:=measure(v1);
+	return (a,!t:𝔹);
+}
+
+def main(){
+	r1:=measure(whileTrue(1:𝔹,true),whileTrue(1:𝔹,false),whileTrue(0:𝔹,true));
+	r2:=measure(forLoop(1:𝔹,1,3),forLoop(1:𝔹,3,3),forLoop(0:𝔹,0,2));
+	r3:=measure(twoLevels(1:𝔹,true),twoLevels(0:𝔹,false));
+	assert(r1==((1,1),(1,0),(0,0)));
+	assert(r2==((1,1),(1,0),(0,0)));
+	assert(r3==((1,1),(0,1)));
+	return (r1,r2,r3);
+}

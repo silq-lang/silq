@@ -1,0 +1,24 @@
+// args: --run
+
+def lq[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def gq[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ return x; }
+def opAssign(s:!ℕ){
+	a:=0; y:=vector(s,1:𝔹);
+	k:=0; do{ k+=1; a+=lq(y); y:=y~vector(1,0:𝔹); }while k<3;
+	return (a,measure(y).length);
+}
+def nested(const d:!𝔹,s:!ℕ){
+	a:=0; y:=vector(s,1:𝔹);
+	k:=0; do{ k+=1; a+=lq(y); if d { if d { y:=y~vector(1,0:𝔹); } else { n1:=y.length; y:=y coerce 𝔹^n1; } } y:=gq(y); }while k<3;
+	return (s,a,measure(y).length);
+}
+def reset(s:!ℕ){
+	a:=0; y:=vector(s,1:𝔹);
+	k:=0; do{ k+=1; y:=y~vector(1,0:𝔹); }while k<3 { a+=lq(y); }
+	return (a,measure(y).length);
+}
+def main(){
+	r:=(opAssign(0),opAssign(2),nested(true,0),nested(false,2),reset(1));
+	assert(r==((3,3),(9,5),(0,3,3),(2,6,2),(5,4)));
+	return r;
+}

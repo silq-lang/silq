@@ -1,0 +1,32 @@
+// args: --run
+
+def whileLoop(n:!ℕ){
+	c:=dup(n);
+	q:=vector(n,0:𝔹);
+	while c<n+2 { forget(q); q:=vector(c,0:𝔹); c+=1; }
+	return measure(q);
+}
+def repeatLoop(n:!ℕ){
+	c:=dup(n);
+	q:=vector(n,0:𝔹);
+	repeat 2 { measure(q); q:=vector(c,0:𝔹); c+=1; }
+	return measure(q);
+}
+def forLoop(n:!ℕ){
+	c:=dup(n);
+	q:=vector(n,0:𝔹);
+	for i in 0..2 { forget(q); q:=vector(c,0:𝔹); c=c+1; }
+	return measure(q);
+}
+def doWhileLoop(n:!ℕ){
+	c:=dup(n);
+	q:=vector(n,0:𝔹);
+	k:=0:!ℕ;
+	do { forget(q); q:=vector(c,0:𝔹); c+=1; k+=1; } while k<2;
+	return measure(q);
+}
+def main(){
+	r:=(whileLoop(1),repeatLoop(2),forLoop(0),doWhileLoop(1));
+	assert(r==([0,0],[0,0,0],[0],[0,0]));
+	return r;
+}

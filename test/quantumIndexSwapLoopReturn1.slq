@@ -1,0 +1,31 @@
+// args: --run
+
+def earlyReturn(n:!ℕ,k:!ℕ){
+	x:=(0:𝔹,1:𝔹);
+	i:=H(0:𝔹),j:=H(0:𝔹);
+	(x[i],x[j]):=(x[j],x[i]);
+	repeat n { if n==k { return (x,i,j); } }
+	return (x,i,j);
+}
+
+def alwaysReturn(n:!ℕ){
+	x:=(0:𝔹,1:𝔹);
+	i:=H(0:𝔹),j:=H(0:𝔹);
+	(x[i],x[j]):=(x[j],x[i]);
+	repeat n { return (x,i,j); }
+	return (x,i,j);
+}
+
+def undo(x:𝔹×𝔹,i:𝔹,j:𝔹){
+	(x[i],x[j]):=(x[j],x[i]);
+	forget(x=(0:𝔹,1:𝔹));
+	(a,b):=measure(H(i),H(j));
+	return a||b;
+}
+
+def main(){
+	n:=2;
+	a:=undo(earlyReturn(n,2)); b:=undo(earlyReturn(n,3)); c:=undo(alwaysReturn(n)); d:=undo(alwaysReturn(0));
+	assert(!a&&!b&&!c&&!d);
+	return (a,b,c,d);
+}

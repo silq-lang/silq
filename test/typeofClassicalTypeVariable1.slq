@@ -1,0 +1,46 @@
+// args: --run
+
+def nested[a:qtype](const x:!a,const y:a){
+	def f():typeof((x,y)){ return (x,dup(y)); }
+	return f();
+}
+
+def coerced[a:qtype](const x:!a,const y:a)⇒(x,dup(y)) coerce typeof((x,y));
+
+def arrays[a:qtype](h:a){
+	def f(l:!a[][],x:a[]):typeof((l,x)){ return (l,x); }
+	l:=() coerce !a[][];
+	x:=(h,) coerce a[];
+	return f(l,x);
+}
+
+def forLoop[a:qtype](x:a[],n:!ℕ){
+	m:=measure(dup(x));
+	for i in 0..n {
+		m=measure(dup(x));
+		y:=x; x:=y;
+	}
+	return (m,x);
+}
+
+def whileLoop[a:qtype](x:a[],n:!ℕ){
+	m:=measure(dup(x));
+	k:=0;
+	while k<n {
+		k+=1;
+		m=measure(dup(x));
+		y:=x; x:=y;
+	}
+	return (m,x);
+}
+
+def main(){
+	u:=nested(1:!𝔹,0:𝔹);
+	v:=coerced(0:!𝔹,1:𝔹);
+	(l,c):=arrays(1:𝔹);
+	(m1,x1):=forLoop((1:𝔹,0:𝔹) coerce 𝔹[],2);
+	(m2,x2):=whileLoop((0:𝔹,1:𝔹,1:𝔹) coerce 𝔹[],1);
+	r:=(measure(u),measure(v),l.length,measure(c),m1,measure(x1),m2,measure(x2));
+	assert(r==((1,0),(0,1),0,[1],[1,0],[1,0],[0,1,1],[0,1,1]));
+	return r;
+}

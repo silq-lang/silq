@@ -1,0 +1,16 @@
+def local(n:!ℕ,c:!ℕ){
+	t:=(n,c);
+	def q()⇒move(t[0])+1; /// error
+	return q();
+}
+def closure(n:!ℕ,c:!ℕ){
+	t:=(n,c);
+	f:=λ()⇒2*move(t[1]); /// error
+	return f();
+}
+def inType(n:!ℕ,c:!ℕ)⇒vector(let { t:=(n,c); def q()⇒move(t[0])+1; /// error
+} in q(),0:!ℕ);
+def quantumComponent(x:𝔹^2){
+	f:=λ()⇒(move(x[0]),1:𝔹)[1]; /// error
+	return f;
+}

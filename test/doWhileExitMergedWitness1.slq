@@ -1,0 +1,46 @@
+// args: --run
+
+def closure(m:!ℕ){
+	j:=0;
+	do{
+		x:=vector(j+m,1:𝔹);
+		g:=λ()⇒dup(x);
+		if true { j+=1; } else { j+=1; }
+		w:=measure(g());
+	}while j<4;
+	return measure(g()).length;
+}
+def copied(m:!ℕ,d:!𝔹){
+	j:=0;
+	do{
+		x:=vector(j+m,1:𝔹);
+		y:=dup(x);
+		if d { j+=1; } else { assert(false); }
+		w:=measure(dup(y));
+	}while j<4;
+	return (measure(y).length,measure(x).length);
+}
+def nested(m:!ℕ){
+	s:=0; c:=false; k:=0;
+	do{
+		j:=0;
+		do{
+			x:=vector(c+j+k+m,1:𝔹);
+			g:=λ()⇒dup(x);
+			if true { j+=1; } else { j+=1; }
+			w:=measure(g());
+			s+=w.length;
+			c=w[0];
+			j+=1;
+		}while j<4;
+		k+=1;
+	}while k<2;
+	u:=measure(g());
+	s+=u.length;
+	return s;
+}
+def main(){
+	r:=(closure(1),copied(2,true),nested(1));
+	assert(r==(4,(5,5),18));
+	return r;
+}

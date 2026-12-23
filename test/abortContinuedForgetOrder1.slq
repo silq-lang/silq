@@ -1,0 +1,19 @@
+// args: --run
+
+def implicit(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v:=dup(x); if n==3 { forget(v); } else { if c { x:=X(x); assert(false); } forget(v); }
+	return (x,y);
+}
+def swapped(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v:=dup(x); if n==3 { forget(v); } else { if c { (x,y):=(y,x); assert(false); } forget(v); }
+	return (x,y);
+}
+def elseChanges(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v:=dup(x); if n==3 { forget(v); } else { if c { x:=X(x); assert(false); } else { y:=X(y); } forget(v); }
+	return (x,y);
+}
+def main(){
+	r:=(measure(implicit(false,2,1:𝔹,0:𝔹)),measure(swapped(false,3,0:𝔹,1:𝔹)),measure(elseChanges(false,2,1:𝔹,0:𝔹)));
+	assert(r==((1,0),(0,1),(1,1)));
+	return r;
+}

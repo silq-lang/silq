@@ -1,0 +1,16 @@
+// args: --run
+def shortcut(n:!ℕ){
+	x:=vector(3,1:𝔹);
+	y:=x coerce 𝔹^(let { m:=n; } in if 4==m && (λ()⇒move(m)==0)() then 2 else 3);
+	return measure(y);
+}
+def shortcutOr(n:!ℕ){
+	x:=vector(2,1:𝔹);
+	y:=x coerce 𝔹^(let { m:=n; } in if 4==m || (λ()⇒move(m)==n)() then 2 else 3);
+	return measure(y);
+}
+def main(){
+	r:=(shortcut(2),shortcutOr(2));
+	assert(r==((1,1,1),(1,1)));
+	return r;
+}

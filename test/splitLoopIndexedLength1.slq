@@ -1,0 +1,27 @@
+// args: --run
+
+def conditional(t:!ℕ^2,x:𝔹,const e:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	for j in 0..2 { if e { t[0]+=1; } else { t=[3,1]; forget(q); q:=vector(t[0],dup(x)); } }
+	c:=0:!ℕ;
+	do {
+		c+=1;
+		for j in 0..2 { g:=λ(){ t[0]+=1; return (t,q); }; (t,q):=g(); forget(z); z:=vector(t[0],0:𝔹); }
+	} while c<2;
+	return (t,measure(q):!𝔹[],measure(x),measure(z):!𝔹[]);
+}
+def counted(t:!ℕ^2,x:𝔹,k:!ℕ){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	for i in 0..k { t[0]+=1; }
+	repeat 2 {
+		for j in 0..2 { g:=λ(){ t[0]+=1; return (t,q); }; (t,q):=g(); forget(z); z:=vector(t[0],0:𝔹); }
+	}
+	return (t,measure(q):!𝔹[],measure(x),measure(z):!𝔹[]);
+}
+def main(){
+	r:=(conditional([2,3],1:𝔹,true),conditional([2,3],1:𝔹,false),counted([1,2],1:𝔹,2));
+	assert(r==(([8,3],[1,1],1,[0,0,0,0,0,0,0,0]),([7,1],[1,1,1],1,[0,0,0,0,0,0,0]),([7,2],[1],1,[0,0,0,0,0,0,0])));
+	return r;
+}

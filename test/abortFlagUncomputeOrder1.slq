@@ -1,0 +1,65 @@
+// args: --run
+
+def swapped(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v0:=dup(x);
+	if c { assert(false); } else {
+		y:=X(y);
+		if n>1 { (x,y):=(y,x); assert(false); }
+		u1:=dup(y);
+	}
+	forget(u1);
+	return (x,y);
+}
+
+def flipped(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v0:=dup(x);
+	if c { assert(false); } else {
+		y:=X(y);
+		if n>1 { x:=X(x); assert(false); }
+		u1:=dup(y);
+	}
+	forget(u1);
+	return (x,y);
+}
+
+def defined(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v0:=dup(x);
+	if c { u1:=dup(y); } else {
+		y:=X(y);
+		if n>1 { (x,y):=(y,x); assert(false); }
+		u1:=dup(y);
+	}
+	forget(u1);
+	return (x,y);
+}
+
+def after(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v0:=dup(x);
+	if c { assert(false); } else {
+		if n>1 { (x,y):=(y,x); assert(false); }
+		y:=X(y);
+		u1:=dup(y);
+	}
+	forget(u1);
+	return (x,y);
+}
+
+def main(){
+	x1:=H(0:𝔹); y1:=0:𝔹;
+	(x1,y1):=swapped(false,1,x1,y1);
+	(x1,y1):=reverse(swapped)(false,1,(x1,y1));
+	x2:=H(0:𝔹); y2:=1:𝔹;
+	(x2,y2):=flipped(false,0,x2,y2);
+	(x2,y2):=reverse(flipped)(false,0,(x2,y2));
+	x3:=H(0:𝔹); y3:=0:𝔹;
+	(x3,y3):=defined(true,2,x3,y3);
+	(x3,y3):=reverse(defined)(true,2,(x3,y3));
+	x4:=H(0:𝔹); y4:=1:𝔹;
+	(x4,y4):=after(false,1,x4,y4);
+	(x4,y4):=reverse(after)(false,1,(x4,y4));
+	(a,b):=swapped(false,0,0:𝔹,1:𝔹);
+	(d,e):=defined(false,1,1:𝔹,1:𝔹);
+	r:=(measure(H(x1),y1),measure(H(x2),y2),measure(H(x3),y3),measure(H(x4),y4),measure(a,b),measure(d,e));
+	assert(r==((0,0),(0,1),(0,0),(0,1),(0,0),(1,0)));
+	return r;
+}

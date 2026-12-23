@@ -1,0 +1,36 @@
+// args: --run
+
+def logged(n:!ℕ){ // (the lowering of the `do`-`while` loop forgets `q` in its nested loop with the measurements that it logs, in copies that it analyzes again)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		q[0]:=X(q[0]);
+		repeat 2 {
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		}
+	} while c<2;
+	return measure(q):!𝔹[];
+}
+def written(n:!ℕ){ // (a forget with a value that the program states, in loops that the lowering copies)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		repeat 2 {
+			v:=vector(t[0],0:!𝔹) as !𝔹[];
+			forget(q=v);
+			w:=dup(t);
+			q:=vector(w[0],0:𝔹);
+		}
+	} while c<2;
+	return measure(q):!𝔹[];
+}
+def main(){
+	assert(logged(2)==[0,0]);
+	assert(written(3)==[0,0,0]);
+}

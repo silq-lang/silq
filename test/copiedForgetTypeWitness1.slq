@@ -1,0 +1,58 @@
+// args: --run
+
+def repeated(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	repeat 2 {
+		c:=0;
+		do {
+			if c==1 {
+				q[0]:=X(q[0]);
+			} else {
+				t[1]+=1;
+				q[0]:=H(q[0]);
+			}
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		} while c>2;
+		q[0]:=H(q[0]);
+		y+=1;
+		x+=1;
+	}
+	m:=measure(q); forget(m);
+	return (t,x as !ℕ,measure(y) as !ℕ);
+}
+
+def counted(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	for i in 0..3 {
+		c:=0;
+		do {
+			if c==1 {
+				q[0]:=X(q[0]);
+			} else {
+				t[1]+=1;
+				q[0]:=H(q[0]);
+			}
+			w:=dup(t);
+			m:=measure(q); forget(m);
+			q:=vector(w[0],0:𝔹);
+		} while c>2;
+		q[0]:=H(q[0]);
+		y+=1;
+		x+=i;
+	}
+	m:=measure(q); forget(m);
+	return (t,x as !ℕ,measure(y) as !ℕ);
+}
+
+def main(){
+	assert(repeated(2)==([2,4,2],3,2));
+	assert(counted(3)==([3,6,3],4,3));
+}

@@ -1,0 +1,36 @@
+// args: --run
+
+def direct(m:!ℕ):!ℕ{
+	if m==0 { return 0; }
+	v:=vector(direct(m-1)+1,0:𝔹);
+	z:=measure(H(H(0:𝔹)));
+	w:=measure(v);
+	return w.length+z;
+}
+def viaHelper(m:!ℕ):!ℕ{
+	r:=0:!ℕ;
+	for i in 0..m{
+		v:=vector(helper(i),0:𝔹);
+		w:=measure(v);
+		r+=w.length+1;
+	}
+	return r;
+}
+def helper(n:!ℕ){
+	return viaHelper(n);
+}
+def local(n:!ℕ){
+	def f(m:!ℕ):!ℕ{
+		if m==0 { return 0; }
+		v:=vector(f(m-1)+1,0:𝔹);
+		z:=measure(H(H(0:𝔹)));
+		w:=measure(v);
+		return w.length+z;
+	}
+	return f(n);
+}
+def main(){
+	r:=(direct(3),viaHelper(3),helper(2),local(2));
+	assert(r==(3,7,3,2));
+	return r;
+}

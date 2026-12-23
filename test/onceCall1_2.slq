@@ -1,7 +1,8 @@
+// args: --run
 
 def main(){
 	x:=H(0);
 	y:=H(0);
-	f:=()⇒CNOT(x,y); /// error
+	f:=()⇒CNOT(x,y);
 	return (f(),measure(x));
 }

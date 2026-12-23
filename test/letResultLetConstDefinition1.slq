@@ -1,0 +1,15 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def nested(m:!ℕ)⇒vector(let { a:=bits(m); b:=bits(m+2); } in (let { d:=dup(a.length+b.length); } in d),1:!𝔹); // (the result type has a `let` expression whose result is a `let` expression)
+def branching(m:!ℕ)⇒vector(let { a:=bits(m); if m>100 { b:=bits(3); assert(false); } else { b:=bits(2); } } in (let { d:=dup(a.length+b.length); } in d),1:!𝔹);
+def lengths(m:!ℕ){
+	const x:=nested(m); // (the `dup` of the definition analyzes the type of the value again)
+	(const y,w):=(branching(m),m);
+	return (x.length,y.length,w);
+}
+def main(){
+	r:=(lengths(0),lengths(1));
+	assert(r==((2,2,0),(4,3,1)));
+	return r;
+}

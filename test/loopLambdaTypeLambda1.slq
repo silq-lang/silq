@@ -1,0 +1,49 @@
+// args: --run
+
+def paramType(n:!ℕ,x:𝔹){
+	q:=vector(n,dup(x)); z:=vector(n,0:𝔹);
+	repeat 2 {
+		n+=1; forget(z);
+		z:=(λ(a:typeof((λ(y:𝔹^n)qfree⇒y)(vector(n,1:𝔹))))qfree⇒a)(vector(n,1:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+
+def nestedTypeof(n:!ℕ,x:𝔹){
+	q:=vector(n,dup(x)); z:=vector(n,0:𝔹);
+	k:=0;
+	while k<2 {
+		k+=1; n+=1; forget(z);
+		z:=(λ(a:typeof((λ(y:typeof(vector(n,1:𝔹)))qfree⇒y)(vector(n,1:𝔹))))qfree⇒a)(vector(n,1:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+
+def returnType(n:!ℕ,x:𝔹){
+	q:=vector(n,dup(x)); z:=vector(n,0:𝔹);
+	for i in 0..2 {
+		n+=i; forget(z);
+		z:=(λ(a:𝔹^n)qfree:typeof((λ(y:𝔹^n)qfree⇒y)(vector(n,1:𝔹)))⇒a)(vector(n,1:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+
+def innerLambda(n:!ℕ,x:𝔹){
+	q:=vector(n,dup(x)); z:=vector(n,0:𝔹);
+	k:=0;
+	do{
+		k+=1; n+=1; forget(z);
+		z:=(λ(a:𝔹^n)qfree⇒(λ(b:typeof((λ(y:𝔹^n)qfree⇒y)(a)))qfree⇒b)(a))(vector(n,1:𝔹));
+		forget(q); q:=vector(n,dup(x));
+	}while k<2;
+	return (n,measure(q) as !𝔹[],measure(z) as !𝔹[],measure(x));
+}
+
+def main(){
+	r:=(paramType(1,1:𝔹),nestedTypeof(2,0:𝔹),returnType(1,1:𝔹),innerLambda(0,1:𝔹));
+	assert(r==((3,[1,1,1],[1,1,1],1),(4,[0,0,0,0],[1,1,1,1],0),(2,[1,1],[1,1],1),(2,[1,1],[1,1],1)));
+	return r;
+}

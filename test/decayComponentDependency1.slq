@@ -1,0 +1,64 @@
+// args: --run
+
+def decayed(n:!ℕ,k:!ℕ){ // (the update of `t` decays the types of `q` and `y` together, which keeps the dependencies of `y`: it can be recomputed)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=k as uint[t[1]];
+	q[0]:=H(q[0]);
+	t[2]+=1;
+	y+=y;
+	q[0]:=H(q[0]);
+	return (t,measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def annotated(n:!ℕ,k:!ℕ){ // (an annotation converts the components on their own)
+	q:=vector(n,0:𝔹);
+	y:=k as uint[n];
+	q[0]:=H(q[0]);
+	(q,y):=(q,y):𝔹^n×uint[n];
+	y+=y;
+	q[0]:=H(q[0]);
+	return (measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def converted(n:!ℕ,k:!ℕ){ // (as does a conversion)
+	q:=vector(n,0:𝔹);
+	y:=k as uint[n];
+	q[0]:=H(q[0]);
+	(q,y):=(q,y) as 𝔹[]×uint[n];
+	y+=y;
+	q[0]:=H(q[0]);
+	return (measure(q),measure(y) as !ℕ);
+}
+def nested(k:!ℕ){ // (also of nested tuples)
+	a:=0:𝔹; b:=H(0:𝔹);
+	y:=k as uint[3];
+	((a,b),y):=((a,b),y):(𝔹×𝔹)×uint[3];
+	y+=y;
+	b:=H(b);
+	return (measure(a),measure(b),measure(y) as !ℕ);
+}
+def promoted(k:!ℕ){ // (where the conversion makes a component quantum)
+	q:=H(0:𝔹);
+	(a,b):=(k,q) as uint[3]×𝔹;
+	a+=a;
+	b:=H(b);
+	return (measure(a) as !ℕ,measure(b));
+}
+def loop(n:!ℕ,k:!ℕ){ // (the decay in the body)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=k as uint[t[1]];
+	for j in 0..2 {
+		q[0]:=H(q[0]);
+		t[2]+=1;
+	}
+	y+=y;
+	return (t,measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def main(){
+	assert(decayed(3,3)==([3,3,4],[0,0,0]:!𝔹[],6));
+	assert(annotated(2,1)==([0,0]:!𝔹[],2));
+	assert(converted(3,3)==([0,0,0]:!𝔹[],6));
+	assert(nested(3)==(false,false,6));
+	assert(promoted(3)==(6,false));
+	assert(loop(3,5)==([3,3,5],[0,0,0]:!𝔹[],2));
+}

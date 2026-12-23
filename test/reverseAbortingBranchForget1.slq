@@ -1,0 +1,36 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+def f(const c:!𝔹,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if c { assert(false); } else { u:=dup(x); }
+	forget(u);
+	return (x,y);
+}
+def g(const c:!𝔹,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if c { y:=X(y); assert(false); } else { u:=dup(x); }
+	if u { y:=X(y); }
+	return (x,y);
+}
+def h(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	v:=dup(x);
+	if n>1 { if c { (x,y):=(y,x); assert(false); } else { t:=dup(y); } forget(t); }
+	forget(v);
+	return (x,y);
+}
+def k(const c:!𝔹,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if !c { u:=dup(y); } else { w:=move(x); fail(); }
+	if u { x:=X(x); }
+	forget(u);
+	return (x,y);
+}
+def main(){
+	c:=false; n:=2;
+	(x,y):=(H(0:𝔹),1:𝔹);
+	(x,y):=f(c,x,y); (x,y):=reverse(f)(c,(x,y));
+	(x,y):=g(c,x,y); (x,y):=reverse(g)(c,(x,y));
+	(x,y):=h(c,n,x,y); (x,y):=reverse(h)(c,n,(x,y));
+	(x,y):=k(c,x,y); (x,y):=reverse(k)(c,(x,y));
+	r:=measure(H(x),y);
+	assert(r==(0,1));
+	return r;
+}

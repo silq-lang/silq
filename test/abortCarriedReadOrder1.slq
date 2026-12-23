@@ -1,0 +1,68 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+
+def nested(a:𝔹,l:!𝔹,m:!𝔹,p:!𝔹,q:!𝔹){
+	v0:=dup(a); v1:=dup(v0);
+	if !l {
+		if !m { y:=measure(a); if p { t:=g(v1); } assert(false); }
+	} else { return (a,false); }
+	if p { t:=g(v1); }
+	if q { t:=g(v0); }
+	t:=measure(v1);
+	return (a,t);
+}
+
+def measuredCondition(a:𝔹,l:!𝔹,m:!𝔹,p:!𝔹,q:!𝔹){
+	v0:=dup(a); v1:=dup(v0);
+	if !l {
+		if !m { y:=measure(a); if y { t:=g(v1); } assert(false); }
+	} else { return (a,false); }
+	if p { t:=g(v1); }
+	if q { t:=g(v0); }
+	t:=measure(v1);
+	return (a,t);
+}
+
+def unconditional(a:𝔹,l:!𝔹,m:!𝔹,p:!𝔹){
+	v0:=dup(a); v1:=dup(v0);
+	if !l {
+		if !m { y:=measure(a); if p { t:=g(v1); } assert(false); }
+	} else { return (a,false); }
+	s:=g(v1);
+	t:=g(v0);
+	u:=measure(v1);
+	return (a,s&&t&&u);
+}
+
+def firstValue(a:𝔹,l:!𝔹,m:!𝔹,p:!𝔹,q:!𝔹){
+	v0:=dup(a); v1:=dup(v0);
+	if !l {
+		if !m { y:=measure(a); if p { t:=g(v0); } assert(false); }
+	} else { return (a,false); }
+	if p { t:=g(v0); }
+	if q { t:=g(v1); }
+	t:=measure(v0);
+	return (a,t);
+}
+
+def check(r:𝔹×!𝔹,x:!𝔹,t:!𝔹){
+	(b,s):=r;
+	assert(measure(b)==x && s==t);
+}
+
+def main(){
+	for i in 0..2 {
+		x:=i==1;
+		check(nested(x:𝔹,false,true,true,true),x,x);
+		check(nested(x:𝔹,false,true,false,false),x,x);
+		check(nested(x:𝔹,true,false,true,true),x,false);
+		check(measuredCondition(x:𝔹,false,true,true,false),x,x);
+		check(measuredCondition(x:𝔹,true,true,false,true),x,false);
+		check(unconditional(x:𝔹,false,true,true),x,x);
+		check(unconditional(x:𝔹,true,false,false),x,false);
+		check(firstValue(x:𝔹,false,true,false,true),x,x);
+		check(firstValue(x:𝔹,true,true,true,true),x,false);
+	}
+	return ();
+}

@@ -1,0 +1,26 @@
+// args: --run
+
+def forgotten(k:!ℕ){ // (forgetting a `const` local forgets a copy of it, which leaves the variable defined, also in the lowered loop, as in the body without the loop)
+	s:=0;
+	for i in 0..k { const n:=i+1; forget(n=i+1); s+=n; }
+	return s;
+}
+def forgottenInBranch(k:!ℕ){
+	s:=0;
+	repeat k { const n:=s+1; if n==2 { forget(n=s+1); } s+=n; }
+	return s;
+}
+def forgottenBeforeReturn(k:!ℕ){ // (in a branch that returns, which the rewriting of the returns of loops moves into a conditional)
+	for i in 0..k { const n:=i+1; if i==1 { forget(n=i+1); return vector(n,1:!𝔹); } }
+	return vector(k,0:!𝔹);
+}
+def forgottenInWhile(k:!ℕ){
+	i:=0; r:=0;
+	while i<k { const n:=i+2; forget(n=i+2); r+=n; i+=1; }
+	return r;
+}
+def main(){
+	r:=(forgotten(3),forgottenInBranch(3),forgottenBeforeReturn(3),forgottenBeforeReturn(1),forgottenInWhile(2));
+	assert(r==(6,7,(1,1),(0,),5));
+	return r;
+}

@@ -1,0 +1,32 @@
+// args: --run
+
+def exitLambda[n:!ℕ](x:𝔹^n,m:!ℕ){
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { g:=λ()qfree⇒dup(x); y:=g(); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def copiedLambda[n:!ℕ](x:𝔹^n,m:!ℕ){
+	g:=λ()qfree⇒dup(x);
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	while c<2 { h:=dup(g); y:=h(); forget(h); k+=measure(y).length; c+=1; }
+	forget(g);
+	return (measure(x),k+n);
+}
+def copiedDoWhile[n:!ℕ](x:𝔹^n,m:!ℕ){
+	g:=λ()qfree⇒dup(x);
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { h:=dup(g); y:=h(); forget(h); k+=measure(y).length; c+=1; } while c<2;
+	forget(g);
+	return (measure(x),k+n);
+}
+def main(){
+	r:=(exitLambda(vector(3,0:𝔹),2),copiedLambda(vector(2,1:𝔹),1),copiedDoWhile(vector(1,1:𝔹),3));
+	assert(r==(([0,0,0],8),([1,1],5),([1],5)));
+	return r;
+}

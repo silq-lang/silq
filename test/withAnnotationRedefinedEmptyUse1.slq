@@ -1,0 +1,16 @@
+
+def emptyIndexLet(){
+	with { w:=(0:𝔹,)[1]; } do { x:=vector(2,0:!𝔹):w; w:=X(w); } /// error
+	return (let { t:=x; } in t); /// error
+}
+
+def emptyParameterLet(w:⊥){
+	with { v:=w; } do { x:=vector(2,0:!𝔹):v; v:=X(v); } /// error
+	return (let { t:=x; } in t); /// error
+}
+
+def emptyIndexVector(const c:!𝔹){
+	with { w:=(0:𝔹,)[1]; } do { x:=vector(2,0:!𝔹):w; w:=X(w); } /// error
+	if c { return [x][0]; }
+	return [x,x][1];
+}

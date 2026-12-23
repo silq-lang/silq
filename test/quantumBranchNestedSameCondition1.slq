@@ -1,0 +1,27 @@
+// args: --run
+
+def f(const a:𝔹,const c:𝔹)lifted:𝔹{
+	p:=dup(a);
+	b:=dup(c);
+	if b{
+		return p;
+	}else{
+		if b{ for k in 0..4{ p=!p; } }
+	}
+	return p;
+}
+def g(const a:𝔹,const c:𝔹,const d:𝔹)qfree:𝔹{
+	p:=dup(a);
+	b:=dup(c);
+	if !b{
+		return p;
+	}else{
+		if d{ if b{ repeat 3{ p:=X(p); } } }
+	}
+	return p;
+}
+def main(){
+	r:=(measure(f(true,false)),measure(f(false,true)),measure(g(true,true,true)),measure(g(false,true,false)),measure(g(true,false,true)));
+	assert(r==(1,0,0,0,1));
+	return r;
+}

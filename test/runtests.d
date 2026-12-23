@@ -402,9 +402,12 @@ __gshared Duration testTimeout=300.seconds;
 Info[] getActual(string source, bool expectOK){
 	auto fin=File(source,"r");
 	args=fin.readln();
-	if(args.startsWith("// args: "))
-		args=args["// args: ".length..$].strip()~" ";
-	else args="";
+	if(args.startsWith("// args: ")){
+		args=args["// args: ".length..$];
+		auto marker=args.indexOf("///"); // (a diagnostic that the line expects, e.g., an error of the expression of `--run=`, which is reported at the first line)
+		if(marker>=0) args=args[0..marker];
+		args=args.strip()~" ";
+	}else args="";
 	if(!dashDashNoCheck) args~="--check ";
 	if(dashDashNoRun) args~="--repeat=0 ";
 	if(dashDashRemoveLoops) args~="--remove-loops ";
@@ -474,6 +477,8 @@ Info[] getActual(string source, bool expectOK){
 		result ~= [Info(-1, "crash", format("timeout after %s", testTimeout))];
 	}else if(exitCode > 1 || (expectOK && exitCode != 0 && !result.length) || exitCode > 128 || output.empty) {
 		result ~= [Info(-1, "crash", format("exit code %s; output: ", exitCode) ~ cast(string)err)];
+	}else if(exitCode == 0 && result.any!(i => !i.isRelated && (i.kind == "error" || i.kind == "run_error"))) {
+		result ~= [Info(-1, "crash", "exit code 0 after errors")];
 	}
 	result=result.sort.array;
 	return result;

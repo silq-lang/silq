@@ -1,0 +1,33 @@
+// args: --run
+
+def lq[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def elseUpdate(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); } else { a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def elseUpdateLocal(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=y~vector(2,0:𝔹); if (1:𝔹) { assert(false); b:=lq(y); a+=b; } else { a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def thenUpdate(s:!ℕ,k:!ℕ,const c:𝔹){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=vector(1,0:𝔹)~y; if c { a+=lq(y); } else { assert(false); } a+=1; }
+	return (a,measure(y).length);
+}
+
+def main(){
+	r:=(elseUpdate(1,0),elseUpdateLocal(2,0),thenUpdate(3,0,1:𝔹));
+	assert(r==((0,1),(0,2),(0,3)));
+	return r;
+}

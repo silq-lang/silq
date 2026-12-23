@@ -1,0 +1,37 @@
+// args: --run
+
+def lq[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def afterAssertion(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..k { y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def afterAssertionContinued(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..k { y:=y~vector(1,1:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; if (1:𝔹) { assert(false); a+=lq(y); } a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def afterAssertionElse(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..k { y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); a+=lq(y); } else { a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def afterAssertionParameter(s:!ℕ,k:!ℕ,const c:𝔹){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..k { y:=y~vector(1,1:𝔹); if c { assert(false); a+=lq(y); } }
+	return (a,measure(y).length);
+}
+
+def main(){
+	r:=(afterAssertion(2,0),afterAssertionContinued(1,0),afterAssertionElse(3,0),afterAssertionParameter(1,0,1:𝔹));
+	assert(r==((0,2),(0,1),(0,3),(0,1)));
+	return r;
+}

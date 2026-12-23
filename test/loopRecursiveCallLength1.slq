@@ -1,0 +1,43 @@
+// args: --run
+
+def count(m:!ℕ):!ℕ{
+	r:=0:!ℕ;
+	for i in 0..m{
+		v:=vector(count(i),0:𝔹);
+		w:=measure(v);
+		r+=w.length+1;
+	}
+	return r;
+}
+def viaLambda(m:!ℕ){
+	r:=0:!ℕ;
+	k:=0:!ℕ;
+	while k<m{
+		j:=k;
+		v:=vector(j+(λ(){ a:=viaLambda(j); return move(j); })(),0:𝔹);
+		r+=v.length;
+		w:=measure(v);
+		k+=1;
+	}
+	return r;
+}
+def nested(m:!ℕ):!ℕ{
+	r:=0:!ℕ;
+	if m>0{
+		i:=0:!ℕ;
+		do{
+			for t in 0..1{
+				v:=vector(i+nested(i)+1,0:𝔹);
+				w:=measure(v);
+				r+=w.length;
+			}
+			i+=1;
+		}while i<m;
+	}
+	return r;
+}
+def main(){
+	r:=(count(3),viaLambda(3),nested(3));
+	assert(r==(7,6,11));
+	return r;
+}

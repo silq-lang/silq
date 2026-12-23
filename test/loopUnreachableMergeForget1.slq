@@ -1,0 +1,43 @@
+// args: --run
+
+def forLoop(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	for i in [0..n){
+		bit:=(H(0:𝔹) coerce ⊥);
+		if last { φ~=[(last,bit)]; }
+		last:=bit;
+	}
+	return (φ,last);
+}
+
+def repeatLoop(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	repeat n {
+		bit:=(H(0:𝔹) coerce ⊥);
+		if last { φ~=[(last,bit)]; }
+		last:=bit;
+	}
+	return (φ,last);
+}
+
+def whileLoop(n:!ℕ){
+	φ:=[]:(𝔹^2)[];
+	last:=0:𝔹;
+	i:=0;
+	while i<n {
+		i+=1;
+		bit:=(H(0:𝔹) coerce ⊥);
+		if last { φ~=[(last,bit)]; }
+		last:=bit;
+	}
+	return (φ,last);
+}
+
+def main(){
+	(a,b):=forLoop(0);
+	(c,d):=repeatLoop(0);
+	(e,f):=whileLoop(0);
+	return (measure(a,b),measure(c,d),measure(e,f));
+}

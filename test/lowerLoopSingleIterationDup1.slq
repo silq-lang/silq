@@ -1,0 +1,72 @@
+// args: --run
+
+def oneIteration(a:𝔹):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=dup(v0);
+	repeat 2 {
+		t:=measure(v1);
+		return (a,t:𝔹);
+	}
+}
+
+def maybeNoIteration(a:𝔹,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=dup(v0);
+	repeat n {
+		t:=measure(v1);
+		return (a,t:𝔹);
+	}
+	t:=measure(v1);
+	return (a,!t:𝔹);
+}
+
+def whileTrue(a:𝔹):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=!v0;
+	while true {
+		t:=measure(v1);
+		return (a,t:𝔹);
+	}
+}
+
+def abortsOtherwise(a:𝔹,l:!𝔹):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=dup(v0);
+	for i in 0..2 {
+		if !l {
+			t:=measure(v1);
+			return (a,t:𝔹);
+		}
+		assert(false);
+	}
+	t:=measure(v1);
+	return (a,t:𝔹);
+}
+
+def nestedLoop(a:𝔹,c:!𝔹,n:!ℕ):𝔹×𝔹{
+	v0:=dup(a);
+	v1:=dup(v0);
+	repeat 2 {
+		t:=measure(v1);
+		for i in 0..n {
+			if c&&i==1 {
+				return (X(a),t:𝔹);
+			}
+		}
+		return (a,!t:𝔹);
+	}
+}
+
+def main(){
+	r1:=measure(oneIteration(1:𝔹),oneIteration(0:𝔹));
+	r2:=measure(maybeNoIteration(1:𝔹,0),maybeNoIteration(1:𝔹,3));
+	r3:=measure(whileTrue(1:𝔹),whileTrue(0:𝔹));
+	r4:=measure(abortsOtherwise(1:𝔹,false));
+	r5:=measure(nestedLoop(1:𝔹,true,3),nestedLoop(1:𝔹,true,1),nestedLoop(0:𝔹,false,3));
+	assert(r1==((1,1),(0,0)));
+	assert(r2==((1,0),(1,1)));
+	assert(r3==((1,0),(0,1)));
+	assert(r4==(1,1));
+	assert(r5==((0,1),(1,0),(0,1)));
+	return (r1,r2,r3,r4,r5);
+}

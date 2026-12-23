@@ -1,0 +1,43 @@
+// args: --run
+
+def operator(const x:int[8],const y:int[8])lifted:int[8]^2{ return (x+y,x-y):int[8]^2; }
+def plain(const n:int[8])lifted:int[8]^4{
+	sums:=vector(4,0:int[8]);
+	for k in 0..4{ sound:=0:int[8]; sound=n+1; sums[k]+=sound; }
+	return sums;
+}
+def twice(const n:int[8])lifted:int[8]^3{
+	sums:=vector(3,0:int[8]);
+	j:=0;
+	while j<3{ sound:=dup(n); sound=n+1; sums[j]+=sound; sound=n+2; sums[j]+=sound; j+=1; }
+	return sums;
+}
+def played(const n:int[8],const samples:!ℕ)lifted:(int[8]^4)×int[8]{
+	sums:=vector(4,0:int[8]);
+	phase:=dup(n);
+	for voice in 0..2{
+		for k in 0..4{
+			if k<samples{
+				sound:=0:int[8];
+				(phase,sound)=operator(phase,n);
+				sums[k]+=sound;
+			}
+		}
+	}
+	return (sums,phase);
+}
+def closure(const n:int[8])lifted:int[8]^2{
+	sums:=vector(2,0:int[8]);
+	for k in 0..2{ h:=λ(const y:int[8])lifted⇒y+n; h=λ(const y:int[8])lifted⇒y+n+1; sums[k]+=h(n); }
+	return sums;
+}
+def vectors(const n:int[8])lifted:int[8]^2{
+	sums:=vector(2,0:int[8]);
+	for k in 0..2{ s:=vector(2,0:int[8]); s=vector(2,dup(n)); sums[k]+=s[1]; }
+	return sums;
+}
+def main(){
+	r:=(measure(plain(3:int[8])),measure(twice(3:int[8])),measure(played(1:int[8],3)),measure(closure(3:int[8])),measure(vectors(3:int[8])));
+	assert(r==((4,4,4,4),(9,9,9),((3,5,7,0),7),(7,7),(3,3)));
+	return r;
+}

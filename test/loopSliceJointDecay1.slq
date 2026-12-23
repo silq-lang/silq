@@ -1,0 +1,69 @@
+// args: --run
+
+def nested(a:𝔹,n:!ℕ){
+	t:=[n,n+1];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		j:=0;
+		do {
+			j+=1;
+			t[0]+=1;
+			forget(z); z:=vector(t[0],0:𝔹);
+		} while j<2;
+		forget(q); q:=vector(t[0],dup(x));
+		t[0]+=1;
+	} while c<2;
+	return (t,measure(H(x)));
+}
+
+def measured(a:𝔹,n:!ℕ){
+	t:=[n,n+1];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		j:=0;
+		do {
+			j+=1;
+			t[0]+=1;
+			forget(z); z:=vector(t[0],0:𝔹);
+		} while j<2;
+		forget(q); q:=vector(t[0],dup(x));
+		m:=measure(H(0:𝔹));
+		t[0]+=1;
+	} while c<2;
+	return (t,measure(H(x)));
+}
+
+def whiled(a:𝔹,n:!ℕ){
+	t:=[n,n+1];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	c:=0;
+	while c<2 {
+		c+=1;
+		j:=0;
+		do {
+			j+=1;
+			t[0]+=1;
+			forget(z); z:=vector(t[0],0:𝔹);
+		} while j<2;
+		forget(q); q:=vector(t[0],dup(x));
+		m:=measure(H(0:𝔹));
+		t[0]+=1;
+	}
+	return (t,measure(H(x)));
+}
+
+def main(){
+	r:=(nested(0:𝔹,2),measured(0:𝔹,2),whiled(0:𝔹,2));
+	assert(r==(([8,3],0),([8,3],0),([8,3],0)));
+	return r;
+}

@@ -1,0 +1,101 @@
+// args: --run
+
+def classicalVector(x:!𝔹){ // (a loop that does not end; not run)
+	t:=[2,3];
+	q:=vector(t[0],x);
+	while true {
+		q=vector(t[0],x);
+		t[1]=5;
+	}
+	return (t,q:!𝔹[]);
+}
+
+def nestedLoops(x:!𝔹){ // (not run)
+	t:=[2,3];
+	q:=vector(t[0],x);
+	k:=0;
+	while true {
+		k+=1;
+		q=vector(t[0],x);
+		for j in 0..2 { t[1]=5; }
+		repeat 2 { q=vector(t[0],x); }
+	}
+	return (t,q:!𝔹[],k);
+}
+
+def doWhile(x:!𝔹){ // (not run)
+	t:=[2,3];
+	q:=vector(t[0],x);
+	do {
+		q=vector(t[0],x);
+		t[1]=5;
+	} while true;
+	return (t,q:!𝔹[]);
+}
+
+def returned(n:!ℕ){ // (the function of the loop returns the result of the function)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	c:=0;
+	do {
+		c+=1;
+		t[2]+=1;
+		q[0]:=H(q[0]);
+		q[0]:=H(q[0]);
+		y+=1;
+	} while c<2;
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+
+def earlyReturn(n:!ℕ,d:!𝔹){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=0:uint[t[1]];
+	c:=0;
+	while c<2 {
+		c+=1;
+		t[2]+=1;
+		q[0]:=H(q[0]);
+		q[0]:=H(q[0]);
+		y+=1;
+		if d { return (t,measure(q):!𝔹[],measure(y) as !ℕ); }
+	}
+	return (t,measure(q):!𝔹[],measure(y) as !ℕ);
+}
+
+def nestedConst(n:!ℕ){ // (`x` is a `const` argument of the function of the outer loop)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	c1:=0;
+	do {
+		c1+=1;
+		q[0]:=H(q[0]);
+		q[0]:=H(q[0]);
+		y+=1;
+		c2:=0;
+		do {
+			c2+=1;
+			t[0]+=c2;
+			m:=x; forget(m);
+		} while c2<2;
+	} while c1<2;
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+
+def chosenFunction(n:!ℕ){ // (the function of the loop takes the tuple of closures as a `const` argument)
+	fs:=(λ(x:!ℕ)⇒x, λ(x:!ℕ)⇒x+1);
+	for i in 0..n { f:=fs[i]; assert(f(i)>=i); }
+	return n;
+}
+
+def main(){
+	assert(returned(2)==([2,2,4],[0,0],1,2));
+	assert(earlyReturn(2,true)==([2,2,3],[0,0],1));
+	assert(earlyReturn(3,false)==([3,3,5],[0,0,0],2));
+	assert(nestedConst(2)==([8,2,2],[0,0],1,2));
+	assert(chosenFunction(2)==2);
+}

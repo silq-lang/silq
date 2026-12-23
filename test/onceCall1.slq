@@ -2,6 +2,6 @@
 def main(){
 	x:=H(0); /// error
 	y:=H(0);
-	f:=()⇒CNOT(x,y); /// error
+	f:=()⇒CNOT(x,y);
 	return f();
 }

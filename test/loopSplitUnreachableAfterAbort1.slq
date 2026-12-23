@@ -1,0 +1,40 @@
+// args: --run
+
+def lq[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def classicalUpdate(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); a+=1; } a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def localUpdate(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); b:=lq(y); a+=b; } a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def elseUpdate(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	j:=0;
+	while j<k { j+=1; y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); a+=1; } else { assert(false); a+=2; } a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def forLoop(s:!ℕ,k:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..k { y:=y~vector(1,1:𝔹); if (1:𝔹) { assert(false); a+=1; } a+=lq(y); }
+	return (a,measure(y).length);
+}
+
+def main(){
+	r:=(classicalUpdate(1,0),localUpdate(2,0),elseUpdate(0,0),forLoop(3,0));
+	assert(r==((0,1),(0,2),(0,0),(0,3)));
+	return r;
+}

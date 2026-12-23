@@ -1,0 +1,42 @@
+// args: --run
+
+def whiled(c:!ℕ,n:!ℕ){
+	v:=1:uint[c];
+	k:=0;
+	while k<n {
+		k+=1;
+		j:=0;
+		do{ j+=1; }while j<2 { c+=1; }
+		w:=dup(v);
+		forget(w);
+	}
+	return (measure(v) as !ℕ,c);
+}
+
+def repeated(c:!ℕ,n:!ℕ){
+	v:=1:uint[c];
+	repeat n {
+		j:=0;
+		do{ j+=1; }while j<2 { c+=1; }
+	}
+	return (measure(v) as !ℕ,c);
+}
+
+def looped(c:!ℕ,n:!ℕ){
+	v:=1:uint[c];
+	k:=0;
+	do{
+		k+=1;
+		j:=0;
+		do{ j+=1; }while j<2 { c+=1; }
+	}while k<n;
+	return (measure(v) as !ℕ,c);
+}
+
+def main(){
+	x:=whiled(2,2);
+	y:=repeated(2,3);
+	z:=looped(3,2);
+	assert(x==(1,4)&&y==(1,5)&&z==(1,5));
+	return (x,y,z);
+}

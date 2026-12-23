@@ -1,0 +1,46 @@
+// args: --run
+
+def withBody(m:!ℕ){
+	s:=0;
+	j:=0;
+	do{
+		x:=vector(m+j+1,(j==0):𝔹);
+		with { c:=dup(0:𝔹); } do { y:=dup(x); }
+		g:=dup(y);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	return (s,measure(g));
+}
+def branch(m:!ℕ){
+	s:=0;
+	j:=0;
+	do{
+		x:=vector(m+j+1,(j==0):𝔹);
+		if j<m { y:=dup(x); } else { y:=dup(x); }
+		g:=dup(y);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	return (s,measure(g));
+}
+def closure(m:!ℕ){
+	s:=0;
+	j:=0;
+	do{
+		x:=vector(m+j+1,(j==0):𝔹);
+		with { const c:=dup(0:𝔹); } do { y:=dup(x); }
+		g:=λ()qfree⇒dup(y);
+		w:=measure(x);
+		s+=w.length;
+		j+=1;
+	}while j<2;
+	return (s,measure(g()));
+}
+def main(){
+	r:=(withBody(0),withBody(2),branch(1),closure(1));
+	assert(r==((3,(0,0)),(7,(0,0,0,0)),(5,(0,0,0)),(5,(0,0,0))));
+	return r;
+}

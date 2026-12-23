@@ -1,0 +1,39 @@
+// args: --run
+
+def length[n:!ℕ](x:𝔹^n){ // (`x.length` is the generic parameter `n`, which the variable `n` hides: the code can define that variable again)
+	n:=2;
+	l:=x.length;
+	n=l+1;
+	return (measure(x),l,n);
+}
+def forgotten[n:!ℕ](x:𝔹^n){ // (also after a forget whose value has the type of `x`)
+	n:=2;
+	z:=dup(x);
+	forget(z=dup(x));
+	n+=1;
+	return (measure(x),n);
+}
+def afterLoop[n:!ℕ](x:𝔹^n){ // (and after a `do`-`while` loop that copies `x`, for which `--remove-loops` adds such a forget)
+	k:=0:!ℕ;
+	n:=2;
+	c:=0:!ℕ;
+	do {
+		n=(n+1)%3;
+		y:=dup(x);
+		k+=measure(y).length;
+		c+=1;
+	} while c<2;
+	n=k%4; k+=n;
+	return (measure(x),k);
+}
+def loopLength(n:!ℕ){ // (the analysis of the lowering of a loop analyzes the copies of `x.length` again, where they denote the variables of the function of the loop)
+	k:=n; x:=vector(k,0:!𝔹); s:=0;
+	repeat 2 { k+=1; x=vector(k,0:!𝔹); s+=x.length; }
+	return (s,x.length);
+}
+def main(){
+	assert(length(vector(3,1:𝔹))==([1,1,1]:!𝔹^3,3,4));
+	assert(forgotten(vector(2,0:𝔹))==([0,0]:!𝔹^2,3));
+	assert(afterLoop(vector(3,0:𝔹))==([0,0,0]:!𝔹^3,8));
+	assert(loopLength(2)==(7,4));
+}

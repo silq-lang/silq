@@ -1,0 +1,28 @@
+// args: --run
+
+def lastIteration[n:!ℕ](x:𝔹^n,m:!ℕ){
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { def g()qfree⇒dup(x); k+=measure(g()).length; c+=1; } while c<2;
+	return (measure(x),k+n);
+}
+def lastValue[n:!ℕ](x:𝔹^n,m:!ℕ){
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { def g()qfree⇒dup(x); y:=g(); k+=measure(y).length; z:=g(); forget(g); c+=1; } while c<2;
+	return (measure(x),measure(z),k+n);
+}
+def withArgument[n:!ℕ](x:𝔹^n,m:!ℕ){
+	n:=m;
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { def g(j:!ℕ)qfree⇒(dup(x),j); (y,j):=g(c); k+=measure(y).length+j; c+=1; } while c<3;
+	return (measure(x),k+n);
+}
+def main(){
+	r:=(lastIteration(vector(2,1:𝔹),3),lastValue(vector(1,0:𝔹),2),withArgument(vector(3,1:𝔹),1));
+	assert(r==(([1,1],7),([0],[0],4),([1,1,1],13)));
+	return r;
+}

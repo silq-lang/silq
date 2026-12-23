@@ -1,0 +1,6 @@
+
+def f(const c:𝔹){
+	with { w:=(uint[2],)[3]; } do { x:=0:w; w:=X(w); w:=X(w); } /// error
+	if c { x+=1; }
+	return x; /// error
+}

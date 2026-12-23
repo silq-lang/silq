@@ -1,0 +1,37 @@
+// args: --run
+
+def whileLoop(n:!ℕ){ // (the iterations give `q` a union type, whose components they update)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	while c<2 {
+		c+=1;
+		q[0]:=H(q[0]);
+		t[2]+=1;
+	}
+	return (t,measure(q):!𝔹[]);
+}
+def forLoop(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[1],0:𝔹);
+	for i in 0..2 {
+		q[0]:=H(q[0]);
+		t[0]+=i;
+	}
+	return (t,measure(q):!𝔹[]);
+}
+def repeatLoop(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[2],0:𝔹);
+	repeat 2 {
+		q[1]:=X(q[1]);
+		q[0]:=H(q[0]);
+		t[1]+=1;
+	}
+	return (t,measure(q):!𝔹[]);
+}
+def main(){
+	assert(whileLoop(3)==([3,3,5],[0,0,0]));
+	assert(forLoop(2)==([3,2,2],[0,0]));
+	assert(repeatLoop(2)==([2,4,2],[0,0]));
+}

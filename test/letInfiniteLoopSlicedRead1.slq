@@ -1,0 +1,27 @@
+// args: --run
+
+def sliced(n:!ℕ){
+	r:=(let { a:=n; y:=vector(n+1,0:𝔹); while true { a+=1; y[0]:=X(y[0]); } b:=a+1; } in (b,measure(y)));
+	return r;
+}
+def identity[τ](x:τ)⇒x;
+def slicedArgument(n:!ℕ){
+	return identity(let { a:=n; y:=vector(n+1,0:𝔹); while true { a+=1; y[0]:=X(y[0]); } b:=a+1; } in (b,measure(y)));
+}
+def slicedTwoReads(n:!ℕ){
+	r:=(let { a:=n; y:=vector(n+2,0:𝔹); while true { a+=2; y[1]:=X(y[1]); } b:=a+1; c:=b*a; } in (c,measure(y)));
+	return r;
+}
+def slicedInBranch(n:!ℕ){
+	r:=(let { a:=n; y:=vector(n+1,0:𝔹); if n>2 { while true { a+=1; y[0]:=X(y[0]); } } b:=a+1; } in (b,measure(y)));
+	return r;
+}
+def slicedDoWhile(n:!ℕ){
+	r:=(let { a:=n; y:=vector(n+1,0:𝔹); do { a+=1; y[0]:=X(y[0]); } while true; b:=a+1; } in (b,measure(y)));
+	return r;
+}
+def main(){
+	(b,y):=slicedInBranch(1);
+	assert(b==2);
+	return (b,y);
+}

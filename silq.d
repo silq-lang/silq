@@ -461,7 +461,8 @@ int main_(string[] args){
 			}
 			import ast.semantic_:semantic;
 			auto exprs = semantic([cast(Expression)toRun], sc);
-			run(backend, exprs, sc, toRun);
+			r = run(backend, exprs, sc, toRun);
+			if(r) return r; // (errors in the expression, e.g., of its type, or of its run)
 		} else {
 			if(args.length+useStdin == 0) {
 				stderr.writeln("error: no input files");

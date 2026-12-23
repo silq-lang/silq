@@ -1,0 +1,36 @@
+// args: --run
+
+def whileLoop(n:!ℕ){ // (the iterations give `x` a union type, which the update opens)
+	t:=[n,n,n];
+	x:=1:!uint[t[2]];
+	c:=0;
+	while c<2 {
+		c+=1;
+		x+=1;
+		t[1]+=c;
+	}
+	return (t,x as !ℕ);
+}
+def forLoop(n:!ℕ){
+	t:=[n,n,n];
+	x:=7:!int[t[0]];
+	for i in 0..3 {
+		x-=i;
+		t[2]+=i;
+	}
+	return (t,x as !ℤ);
+}
+def qubit(n:!ℕ){
+	t:=[n,n,n];
+	q:=0:uint[t[0]];
+	repeat 2 {
+		q+=1;
+		t[2]+=1;
+	}
+	return (t,measure(q) as !ℕ);
+}
+def main(){
+	assert(whileLoop(3)==([3,6,3],3));
+	assert(forLoop(4)==([4,4,7],4));
+	assert(qubit(3)==([3,3,5],2));
+}

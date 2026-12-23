@@ -1,0 +1,16 @@
+def classicalArray(){
+	x:=vector(5,0:!𝔹);
+	y:=x~vector(999999999999,0:!𝔹);
+	return y:!𝔹[];
+}
+def quantumArray(){
+	x:=vector(5,0:𝔹);
+	y:=x~vector(999999999999,0:𝔹);
+	return y:𝔹[];
+}
+def wildcardArray(){
+	x:=vector(5,0:𝔹);
+	y:=x~vector(999999999999,0:𝔹);
+	return y:_[];
+}
+def main(){ }

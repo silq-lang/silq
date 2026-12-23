@@ -1,0 +1,34 @@
+// args: --run
+
+def condLambda(x:𝔹,const n:!ℕ)qfree{
+	t:=dup(n);
+	if t==2 { t+=1; z:=X(x); } else { z:=x; }
+	w:=if (λ(){ return move(t); })()==3 { X(z) } else { z };
+	return w;
+}
+def namedLambda(x:𝔹,const n:!ℕ)qfree{
+	t:=dup(n);
+	if t==2 { t+=1; z:=X(x); } else { z:=x; }
+	f:=λ(){ return move(t); };
+	w:=if f()==3 { X(z) } else { z };
+	return w;
+}
+def localFunction(x:𝔹,const n:!ℕ)qfree{
+	t:=dup(n);
+	if t==2 { t+=1; z:=X(x); } else { z:=x; }
+	def g(){ return move(t); }
+	w:=if g()==3 { X(z) } else { z };
+	return w;
+}
+def inLet(x:𝔹,const n:!ℕ)qfree{
+	y:=let { t:=dup(n); if t==2 { t+=1; z:=X(x); } else { z:=x; } w:=if (λ(){ return move(t); })()==3 { X(z) } else { z }; } in w;
+	return y;
+}
+def main(){
+	a:=(measure(reverse(condLambda)(1:𝔹,2)),measure(reverse(condLambda)(1:𝔹,3)),measure(reverse(condLambda)(1:𝔹,4)));
+	b:=(measure(reverse(namedLambda)(1:𝔹,2)),measure(reverse(namedLambda)(1:𝔹,3)),measure(reverse(namedLambda)(1:𝔹,4)));
+	c:=(measure(reverse(localFunction)(1:𝔹,2)),measure(reverse(localFunction)(1:𝔹,3)),measure(reverse(localFunction)(1:𝔹,4)));
+	d:=(measure(reverse(inLet)(1:𝔹,2)),measure(reverse(inLet)(1:𝔹,3)),measure(reverse(inLet)(1:𝔹,4)));
+	assert((a,b,c,d)==((1,0,1),(1,0,1),(1,0,1),(1,0,1)));
+	return (a,b,c,d);
+}

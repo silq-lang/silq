@@ -1,0 +1,40 @@
+// args: --run
+
+def afterRepeat(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	c:=0;
+	do {
+		c+=1;
+		y:=y:⋃[u:!ℕ^3]. uint[u[1]];
+		q[0]:=H(q[0]);
+	} while c<2;
+	repeat 2 {
+		t[2]+=2;
+		w:=dup(t);
+		m:=measure(q); forget(m);
+		q:=vector(w[0],0:𝔹);
+	}
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+def afterUpdate(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	y:=0:uint[t[1]];
+	c:=0;
+	do {
+		c+=1;
+		y:=y:⋃[u:!ℕ^3]. uint[u[1]];
+		q[0]:=H(q[0]);
+	} while c<2;
+	t[2]+=2;
+	return (t,measure(q):!𝔹[],x as !ℕ,measure(y) as !ℕ);
+}
+def main(){
+	r:=(afterRepeat(2),afterUpdate(3));
+	assert(r==(([2,2,6],[0,0],1,0),([3,3,5],[0,0,0],1,0)));
+	return r;
+}

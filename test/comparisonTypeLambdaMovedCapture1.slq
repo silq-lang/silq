@@ -1,0 +1,30 @@
+// args: --run
+
+def g(n:!ℕ,c:!ℕ){
+	x:=vector(n+c,0:!ℕ);
+	y:=x coerce !ℕ^((λ(m:!ℕ)⇒m+c)(n));
+	return y;
+}
+def less(n:!ℕ,c:!ℕ){
+	a:=g(n,move(c));
+	return a<a;
+}
+def equal(n:!ℕ,c:!ℕ){
+	a:=g(n,(λ()⇒move(c))());
+	return (a,1)==(a,1);
+}
+def lessEqual(n:!ℕ,c:!ℕ){
+	a:=g(n,move(c));
+	b:=dup(a);
+	b[0]=1;
+	return (a<=b,b<=a);
+}
+def inBranch(n:!ℕ,c:!ℕ){
+	if n>0 { a:=g(n,move(c)); return a!=a; }
+	return true;
+}
+def main(){
+	r:=(less(1,2),equal(1,2),lessEqual(1,2),inBranch(1,2));
+	assert(r==(false,true,(true,false),false));
+	return r;
+}

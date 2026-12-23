@@ -1,0 +1,39 @@
+
+def flip(x:𝔹^3)mfree:𝔹^3{ x[0]:=X(x[0]); return x; }
+def afterBranch(c:!𝔹){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { if c { a[2]:=Z(a[2]); } a[0]:=X(a[0]); } /// error
+	return a;
+}
+def afterQuantumBranch(){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { if a[1] { a[2]:=Z(a[2]); } a[0]:=X(a[0]); } /// error
+	return a;
+}
+def afterWith(){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { with { a[2]:=Z(a[2]); } do {} a[0]:=X(a[0]); } /// error
+	return a;
+}
+def afterLoop(n:!ℕ){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { repeat n { a[2]:=Z(a[2]); } a[0]:=X(a[0]); } /// error
+	return a;
+}
+def consumedAfterBranch(c:!𝔹){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { if c { a[2]:=Z(a[2]); } a:=flip(a); } /// error
+	return a;
+}
+def otherComponent(c:!𝔹,n:!ℕ){
+	a:=vector(3,1:𝔹);
+	a[0]:=H(a[0]);
+	if a[0] { if c { a[2]:=Z(a[2]); } repeat n { a[1]:=X(a[1]); } a[2]:=X(a[2]); }
+	a[0]:=X(a[0]);
+	return a;
+}

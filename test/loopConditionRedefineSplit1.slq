@@ -1,0 +1,28 @@
+// args: --run
+
+def repeatLoop[n:!ℕ](x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	repeat n { if !c { c:=X(c); } else { c:=X(c); } c:=X(c); if b { c:=X(c); } if b { } }
+	return (a,b,c);
+}
+def forLoop[n:!ℕ](x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	for i in 0..n { if !c { c:=X(c); } else { c:=X(c); } c:=X(c); if b { c:=X(c); } if b { } }
+	return (a,b,c);
+}
+def whileLoop[n:!ℕ](x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	j:=0;
+	while j<n { j+=1; if c { c:=X(c); } else { c:=X(c); } c:=X(c); if b { c:=X(c); } if !b { } }
+	return (a,b,c);
+}
+def main(){
+	x:=H(0:𝔹);
+	(a1,b1,c1):=measure(repeatLoop[2](x,1:𝔹));
+	(a2,b2,c2):=measure(forLoop[3](x,1:𝔹));
+	(a3,b3,c3):=measure(whileLoop[2](x,0:𝔹));
+	m:=measure(x);
+	r:=(measure(repeatLoop[1](0:𝔹,1:𝔹)),measure(forLoop[2](1:𝔹,0:𝔹)),measure(whileLoop[3](0:𝔹,1:𝔹)));
+	assert(a1==m&&b1==1&&c1==m&&a2==m&&b2==1&&c2!=m&&a3==m&&b3==0&&c3==m);
+	return r;
+}

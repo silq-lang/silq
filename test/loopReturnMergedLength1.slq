@@ -1,0 +1,47 @@
+// args: --run
+
+def returned(const c:!ℕ,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:!𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		if k>1 { if c==k { s+=1; return (7,s,a); } n:=y.length; y:=y coerce !𝔹^n; }
+		if c==k+3 { s+=1; return (2,s,a); }
+		a+=y.length;
+		forget(y);
+		y:=vector(s,0:!𝔹);
+	}
+	return (s,a,y.length);
+}
+def concatenated(const c:!ℕ,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:!𝔹);
+	for k in 1..4 {
+		if k>1 { if c==k { s+=1; return (7,s,a); } n:=y.length; y:=y coerce !𝔹^n; }
+		if c==k+3 { s+=1; return (2,s,a); }
+		a+=(y~y).length;
+		forget(y);
+		y:=vector(s,0:!𝔹);
+	}
+	return (s,a,y.length);
+}
+def doWhile(const c:!ℕ,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:!𝔹);
+	k:=0;
+	do{
+		k+=1;
+		if k>1 { if c==k { s+=1; return (7,s,a); } n:=y.length; y:=y coerce !𝔹^n; }
+		if c==k+3 { s+=1; return (2,s,a); }
+		a+=y.length;
+		forget(y);
+		y:=vector(s,0:!𝔹);
+	}while k<3;
+	return (s,a,y.length);
+}
+def main(){
+	r:=(returned(0,2),returned(2,2),returned(5,2),concatenated(0,1),concatenated(3,1),concatenated(4,1),doWhile(0,2),doWhile(3,2),doWhile(6,2));
+	assert(r==((2,6,2),(7,3,2),(2,3,2),(1,6,1),(7,2,4),(2,2,0),(2,6,2),(7,3,4),(2,3,4)));
+	return r;
+}

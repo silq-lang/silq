@@ -1,0 +1,30 @@
+// args: --run
+
+def component(const d:!𝔹,s:!ℕ){ // (the early return in the loop body: `--remove-loops` lowers the write of the component of `y`, whose type is a union after the conditional, to a `with` statement that borrows it)
+	a:=0; y:=vector(s+1,1:!𝔹); z:=vector(s+1,0:𝔹);
+	repeat 2 {
+		if d {
+			if d { return (s+1,a,7,measure(z)); }
+			y=y~[d]; y=y~[d];
+			forget(z); z:=vector(s+1,0:𝔹);
+		}
+		y[0]=d;
+	}
+	return (s,a,y.length,measure(z));
+}
+def slice(const d:!𝔹,s:!ℕ){ // (also for a slice)
+	y:=vector(s+1,1:!𝔹); z:=vector(s+1,0:𝔹);
+	repeat 2 {
+		if d {
+			if d { return (s+1,7,measure(z)); }
+			y=y~[d]; y=y~[d];
+			forget(z); z:=vector(s+1,0:𝔹);
+		}
+		y[0..1]=[d];
+	}
+	return (s,y.length,measure(z));
+}
+def main(){
+	assert((component(true,0),component(true,2),component(false,0),component(false,2))==((1,0,7,[0]),(3,0,7,[0,0,0]),(0,0,1,[0]),(2,0,3,[0,0,0])));
+	assert((slice(true,1),slice(false,1))==((2,7,[0,0]),(1,2,[0,0])));
+}

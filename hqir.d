@@ -1815,6 +1815,7 @@ class CCGen {
 	}
 
 	bool holds(CondC c) { // (also where the guard fixes it, e.g., for `if c { … }` after `if c { assert(false); }`: the statements of the other paths are not written, see `CodeWriter.writeOp`)
+		if(ctx.condNeverHolds(c)) return false; // (a constant keeps its value also on a path whose guard assumes otherwise, which does not run, e.g., `true` for the literal `1` of `t[0..1]` in the `else` branch of `if true&&true`)
 		return ctx.condAlwaysHolds(c) || condC.canFind!(d => d.reg is c.reg && d.value == c.value);
 	}
 
@@ -2978,11 +2979,66 @@ class ScopeWriter {
 	static void splitCarried(ref Variable var) { // (the splits that `carry` defers: the parts of the paths that abort are deallocated there)
 		foreach(c; var.carried) {
 			Value vContinues, vAborts;
+			if(c.at.funcSplitCarried(c, vContinues, var.value)) {
+				var.value = vContinues;
+				continue;
+			}
 			c.at.valSplit(c.cond, vContinues, vAborts, var.value);
 			c.aborts.valDeallocError(vAborts);
 			var.value = vContinues;
 		}
 		var.carried = null;
+	}
+	bool funcSplit(CondAny cond, ref Value v0, ref Value v1, Value v, ScopeWriter w0, ScopeWriter w1) { // (a function value with `const` and moved quantum captures, split into the branches of a conditional: as for `funcSplitCarried`, its parts are split one by one, and each branch keeps them as the captures of its value, e.g., for calls of `foo:=λ()qfree{ x⊕=y; return x; }` in both branches)
+		auto f = v.func;
+		if(!f.qcg || f.spent || !hasConstCapture(f.captureAnnotation) || !hasMovedCapture(f.captureAnnotation)) return false;
+		void splitParts(QReg[] rs, ref QReg[] r0, ref QReg[] r1) {
+			r0 = new QReg[](rs.length);
+			r1 = new QReg[](rs.length);
+			foreach(i, x; rs) if(x) {
+				auto parts = qcg.split(cond, x);
+				r0[i] = parts[0];
+				r1[i] = parts[1];
+			}
+		}
+		auto f0 = f, f1 = f;
+		splitParts(f.qCapConstR, f0.qCapConstR, f1.qCapConstR);
+		splitParts(f.qCapMovedR, f0.qCapMovedR, f1.qCapMovedR);
+		f0.ccg = w0.ccg;
+		f0.qcg = w0.qcg;
+		f1.ccg = w1.ccg;
+		f1.qcg = w1.qcg;
+		v0 = new Value();
+		v0._creg = v._creg;
+		v0.func = f0;
+		v1 = new Value();
+		v1._creg = v._creg;
+		v1.func = f1;
+		v.func = FunctionValue.init;
+		return true;
+	}
+	bool funcSplitCarried(Carried c, ref Value vContinues, Value v) { // (a function value with `const` and moved quantum captures: its parts are split one by one, not as one register of both, so that a call keeps them apart, and the uncomputation of a `const` part after the call does not need the moved ones, e.g., of `y` and `x` for `def foo(){ x⊕=y; return x; }` before `if c { assert(false); }`)
+		auto f = v.func;
+		if(!f.qcg || f.spent || !hasConstCapture(f.captureAnnotation) || !hasMovedCapture(f.captureAnnotation)) return false;
+		QReg[] splitParts(QReg[] rs) {
+			auto r = new QReg[](rs.length);
+			foreach(i, x; rs) if(x) {
+				auto parts = qcg.split(c.cond, x);
+				r[i] = parts[0];
+				c.aborts.qcg.deallocError(parts[1]);
+			}
+			return r;
+		}
+		auto nf = f;
+		nf.ccg = ccg;
+		nf.qcg = qcg;
+		nf.qCapConstR = splitParts(f.qCapConstR);
+		nf.qCapMovedR = splitParts(f.qCapMovedR);
+		vContinues = new Value();
+		vContinues._creg = v._creg;
+		vContinues.func = nf;
+		v.func = FunctionValue.init;
+		return true;
 	}
 
 	void splitAllCarried() { // (before the values are transformed or merged)
@@ -3514,7 +3570,7 @@ class ScopeWriter {
 			}
 			auto v = getVar(t.outer, false);
 			Value v0, v1;
-			valSplit(cond, v0, v1, v);
+			if(!funcSplit(cond, v0, v1, v, if0, if1)) valSplit(cond, v0, v1, v);
 			if(d1) if1.defineVar(d1, v1);
 			else if1.defineOuter(t.outer, v1);
 			if(d0) if0.defineVar(d0, v0);
@@ -3902,9 +3958,10 @@ class ScopeWriter {
 		assert(e.e.constLookup || !typeHasQuantum(e.e.type), "Indexed value must be const"); // (a classical value can be consumed by each use, e.g., an argument that is substituted into a return type, see `Identifier.substituteImpl`)
 		assert(e.a.constLookup || !typeHasQuantum(e.a.type), "Index must be const");
 
-		if(ast_ty.isEmpty(e.type)) {
-			// Index out of bounds?
-			return valAbort(e.type);
+		if(ast_ty.isEmpty(e.type)) { // (an index out of bounds, which aborts before it evaluates the indexed value: so does the statement, which does not consume the variables that the indexed value would, e.g., `x` in `return (move(x),)[2]==3;`, see `pendingAbort`)
+			auto r = valAbort(e.type);
+			if(!pendingAbort) pendingAbort = r.creg;
+			return r;
 		}
 		if(e.isClassical_ && ast_ty.isType(e)) {
 			return implType(e);
@@ -5219,15 +5276,20 @@ class ScopeWriter {
 		foreach(i, sube; e.e) {
 			assert(sube.constLookup == e.constLookup || !typeHasQuantum(sube.type), format("tuple constLookup mismatch at %s; inner %s outer %s: %s item %s", sube.loc, sube.constLookup, e.constLookup, e, i));
 		}
+		Expression[] types;
+		auto sub = genComponents(e, types);
+		return valPack(types, sub);
+	}
+
+	Value[] genComponents(ast_exp.TupleExp e, out Expression[] types) { // (the values of the components of `e`, with the types of the components of its type)
 		auto tt = e.type.isTupleTy();
 		assert(tt && tt.length == e.e.length);
-		auto types = iota(tt.length).map!(i => tt[i]).array;
+		types = iota(tt.length).map!(i => tt[i]).array;
 		foreach(t; types) {
 			if(mentionsTypeVariable(t)) pinType(t); // (before the components consume the type variables, e.g., `(x,a)` with `x:a`)
 			else if(mentionsConsumed(t, e.e)) pinTypeDeep(t); // (also the other variables, e.g., `(x,move(n))` with `x:𝔹^n`)
 		}
-		auto sub = iota(e.e.length).map!(i => genExprAs(e.e[i], types[i])).array;
-		return valPack(types, sub);
+		return iota(e.e.length).map!(i => genExprAs(e.e[i], types[i])).array;
 	}
 
 	static bool mentionsConsumed(Expression ty, Expression[] es) { // (whether `es` consume a variable that `ty` mentions)
@@ -5504,7 +5566,7 @@ class ScopeWriter {
 		auto aTy = ast_ty.arrayTy(ty.next);
 		auto r = implCatArray(aTy, lhsV, lhsTy, rhsV, rhsTy);
 		CReg len;
-		return valArrayToVector(ty.next, len, r);
+		return genNoopConvert(valArrayToVector(ty.next, len, r), null, ty); // (the length of the result can be `0` by its type where those of the operands are not, e.g., `𝔹^2 ~ 𝔹^(0 sub 2)`, whose subtraction aborts before)
 	}
 
 	Value implCatArray(ast_ty.ArrayTy ty, Value lhsV, Expression lhsTy, Value rhsV, Expression rhsTy) {
@@ -5542,10 +5604,33 @@ class ScopeWriter {
 		return valNewC(null);
 	}
 
+	Value openedForLhs(Value v, ref Expression rhsType, Expression lhsType) { // (opens the unions whose members the left-hand side has, also in components, e.g., the version after a lowered `do`-`while` loop, which the analysis relates to the witness that the call of the function of the loop declares, see `ast.semantic_.bindExitWitnesses`)
+		if(!rhsType || !lhsType || rhsType == lhsType || ast_conv.typeExplicitConversion!true(rhsType, lhsType, ast_exp.TypeAnnotationType.coercion)) return v;
+		if(auto ut = cast(ast_ty.UnionTy) rhsType) {
+			if(cast(ast_ty.UnionTy) lhsType) return v;
+			ast_ty.UnionTy u;
+			auto w = ast_ty.unionWitness(lhsType, ut, u);
+			if(!w) return v;
+			auto member = u.name ? u.cod.substitute(u.name, w) : u.cod;
+			v = valNewQ(typeHasClassical(member) ? ccg.boxIndex(ctypeSilqUnion, 2, v.creg, 1) : null, v.qreg);
+			rhsType = member;
+			return openedForLhs(v, rhsType, lhsType);
+		}
+		auto rt = rhsType.isTupleTy(), lt = lhsType.isTupleTy();
+		if(!rt || !lt || rt.length != lt.length) return v;
+		auto types = iota(rt.length).map!(i => rt[i]).array;
+		if(!iota(rt.length).any!(i => cast(ast_ty.UnionTy) types[i] && !cast(ast_ty.UnionTy) lt[i])) return v;
+		auto parts = valUnpack(types, v);
+		foreach(i; 0 .. rt.length) parts[i] = openedForLhs(parts[i], types[i], lt[i]);
+		rhsType = ast_ty.tupleTy(types);
+		return valPack(types, parts);
+	}
+
 	void genLhs(Expression lhs, Value rhs, Expression rhsType) {
 		while(auto lhsE = cast(ast_exp.TypeAnnotationExp) lhs) lhs = lhsE.e;
 		if(auto ce = cast(ast_exp.CallExp) lhs)
 			return implLhs(ce, rhs, rhsType); // TODO: ok?
+		rhs = openedForLhs(rhs, rhsType, lhs.type);
 		// TODO: Is coerce the right thing here?
 		rhs = genCoerce(rhs, rhsType, lhs.type);
 		return ast_exp.dispatchExp!((auto ref lhs) => this.implLhs(lhs, rhs))(lhs);
@@ -5553,7 +5638,7 @@ class ScopeWriter {
 
 	static bool requiresClassicalization(Expression from, Expression to) {
 		if(!from || !to) return false;
-		if(!typeHasQuantum(to)) return typeHasQuantum(from);
+		if(!typeHasQuantum(to)) return typeHasQuantum(from) && typeHasClassical(to); // (not for a type without components, e.g., `𝔹^0` from a type variable `a` with the value `𝔹^n` where `n=0`: the conversion releases the quantum part, which has length `0`)
 		auto ft = from.isTupleTy(), tt = to.isTupleTy();
 		if(ft && tt && ft.length == tt.length) {
 			foreach(i; 0 .. ft.length)
@@ -6507,8 +6592,8 @@ class ScopeWriter {
 		if(eager.length) interleaveBranches(cw, i0, i1, i2, i3, cw.code[].length);
 		else if(e.then.blscope_.interleave && !continues && !continuesPartially && !continuesBoth) interleaveBranches(cw, i0, i1, i2, i3);
 		static bool abortsBeforeContinuation(ast_exp.CompoundExp b) { return b.blscope_.returningBeforeContinuation && !ast_sem.containsReturn(b); } // (on every path, and the code after the conditional continues the other branch: the analysis splits only the variables that it consumes into it, see `ast.scope_.Scope.closeUnreachable`; its result is a return of the error values where it aborts in a nested conditional, see `combineResults`)
-		ItePartialReturn continuedBy(ItePartialReturn rv, int branch) {
-			if(e.then.blscope_.interleave) {
+		ItePartialReturn continuedBy(ItePartialReturn rv, int branch, bool partially = false) { // (`partially`: the code after the conditional continues the paths of the branch that pass, from the parts of its variables that `removeCond` splits off by the condition of the paths that return or abort, after which the uncomputations of the code after the conditional cannot recompute values from the versions that those splits consume, e.g., `y` after `X` for `forget(t)` after `if c { assert(false); } else { y:=X(y); if n>1 { assert(false); } t:=dup(y); }`: the interleaving orders them before those splits)
+			if(e.then.blscope_.interleave || partially) {
 				rv.interleave = [i0, i1, i2, i3];
 				rv.continued = branch;
 			}
@@ -6588,7 +6673,7 @@ class ScopeWriter {
 			if(!rFalse.mayPass && abortsOnly(rFalse, e.othw)) ifFalseOrig.checkEmpty(true);
 
 			if(cond.isQuantum) qcg.forget(cond.qreg);
-			if(continuesPartially) return continuedBy(new ItePartialReturn(retCond, ret, reachable), rTrue.mayPass ? 1 : 2);
+			if(continuesPartially) return continuedBy(new ItePartialReturn(retCond, ret, reachable), rTrue.mayPass ? 1 : 2, true);
 			auto rv = new ItePartialReturn(retCond, ret, reachable);
 			if(continuesBoth) {
 				rv.interleave = [i0, i1, i2, i3];
@@ -6897,9 +6982,16 @@ class ScopeWriter {
 				ccg.writeCOp(opAbort, [r], []);
 				return Result.aborts(r);
 			}
-			genLhs(lhs, openUnions(e.witnesses, e.opened, genExpr(rhs)), e.opened[$ - 1]);
+			if(genComponentwise(e)) return Result.passes();
+			auto v = genExpr(rhs);
+			if(pendingAbort) { // (the right-hand side aborts within, as below)
+				valDeallocError(v);
+				return Result.aborts(pendingAbort);
+			}
+			genLhs(lhs, openUnions(e.witnesses, e.opened, v), e.opened[$ - 1]);
 			return Result.passes();
 		}
+		if(genComponentwise(e)) return Result.passes();
 		auto pairs = appender!(Expression[2][]);
 		flattenDefine(lhs, rhs, pairs);
 		auto values = pairs[].map!(p => genExpr(p[1])).array;
@@ -6912,11 +7004,39 @@ class ScopeWriter {
 				return Result.aborts(values[i].creg);
 			}
 		}
+		if(pendingAbort) { // (a right-hand side aborts within, e.g., at an index out of bounds in the condition of `q:=if (n,)[2]<1 { q } else { X(q) }`, before it consumes `q`: so does the definition, which does not define the left-hand side, see `genStmt`)
+			foreach(v; values) valDeallocError(v);
+			return Result.aborts(pendingAbort);
+		}
 
 		foreach(i, p; pairs[]) {
 			genLhs(p[0], values[i], p[1].type);
 		}
 		return Result.passes();
+	}
+
+	bool genComponentwise(ast_exp.DefineExp e) { // (a definition of a tuple of variables from a tuple whose annotation converts the components on their own, e.g., the decay `(x,y):=(x,y):⋃[n:!ℕ]. …`, see `ast.semantic_.decayTypeMentions`: defines each variable from its own value, on which the analysis lets it depend, see `ast.semantic_.componentwiseDefinition`)
+		ast_conv.UnionPackConversion pack;
+		auto elements = ast_sem.componentwiseDefinition(e, pack);
+		if(!elements) return false;
+		auto ltpl = cast(ast_exp.TupleExp) e.e1, tae = cast(ast_exp.TypeAnnotationExp) e.e2, rtpl = cast(ast_exp.TupleExp) tae.e;
+		auto lt = (pack ? e.opened[1] : tae.type).isTupleTy(); // (the member that the definition opens)
+		auto late = ast_sem.readsOpenedWitnesses(tae.t, rtpl); // (as for the annotation of the tuple, see `implExpr`)
+		if(!qcg.inType && !late) genExpr(tae.t);
+		Expression[] types;
+		auto values = genComponents(rtpl, types);
+		if(!qcg.inType && late) genExpr(tae.t);
+		if(pendingAbort) { // (the definition aborts within, as others, see `implStmt(DefineExp)`)
+			foreach(v; values) valDeallocError(v);
+			return true;
+		}
+		if(pack) { // (as `openUnions` of the value of the tuple in the union, see `implConvert`)
+			auto dom = (cast(ast_ty.UnionTy) pack.to).dom, w = genExpr(pack.witness);
+			if(pack.witness.type != dom) w = genSubtype(w, pack.witness.type, dom);
+			defineVar(e.witnesses[0], valNewC(w.creg));
+		}
+		foreach(i, x; ltpl.e) genLhs(x, genConvert(elements[i], values[i]), lt[i]);
+		return true;
 	}
 
 	void flattenDefine(Expression lhs, Expression rhs, ref Appender!(Expression[2][]) ap) {
@@ -9458,13 +9578,20 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			return true;
 		}
 		auto p = cprod.get(r, none); // (in this conditional and the code after it)
+		if(p == none) { auto k = cw.cProducedAt.get(r, uint.max); if(k != uint.max) p = k; } // (or before it, e.g., the condition `l&&true`, `cond(l, false, true)`, of the conditional itself)
 		if(p == none || code[p].op != opCond || code[p].cArgs.length != 3) return false;
 		foreach(c; code[p].condC) { // (it is defined on those paths)
 			bool v;
 			if(!determined(c.reg, known, v, depth + 1) || v != c.value) return false;
 		}
 		bool c;
-		return determined(code[p].cArgs[0], known, c, depth + 1) && determined(code[p].cArgs[c ? 2 : 1], known, value, depth + 1);
+		if(determined(code[p].cArgs[0], known, c, depth + 1)) return determined(code[p].cArgs[c ? 2 : 1], known, value, depth + 1);
+		if(depth > 10) return false;
+		auto sel = code[p].cArgs[0];
+		bool a, b; // (the same value for both values of the selector, e.g., the flag of the paths that abort, which is set on the paths of a branch that aborts, whatever the condition of the enclosing conditional, see `infeasible`)
+		if(!determined(code[p].cArgs[1], known ~ CondC(sel, false), a, depth + 1) || !determined(code[p].cArgs[2], known ~ CondC(sel, true), b, depth + 1) || a != b) return false;
+		value = a;
+		return true;
 	}
 	QReg carriedPart(size_t k, QReg r, bool more = false) { // (`more`: see `moreCarried`)
 		if(branchOf(k) == 0 || !items[k].region) return null;
@@ -9520,10 +9647,17 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		auto b = branchOf(c), g = branchOf(f);
 		return b == g || continued == 3 && b != 0 && g != 0 && (b == 3 || g == 3);
 	}
-	bool samePath(size_t j, size_t k) { // (`k` can run after `j` on the same path: not in another branch of a conditional, and not after a branch that diverges that contains `j`, e.g., the code after `if l { … assert(false); }`)
+	bool infeasible(CondC[] cs) { // (no path satisfies the conditions `cs`, as the others determine the opposite value of one of them, see `determined`, e.g., `l` and the condition of the paths that do not abort of `if l { …; assert(false); }`)
+		foreach(c; cs) {
+			bool v;
+			if(determined(c.reg, cs.filter!(d => d.reg !is c.reg).array, v) && v != c.value) return true;
+		}
+		return false;
+	}
+	bool samePath(size_t j, size_t k) { // (`k` can run after `j` on the same path: not in another branch of a conditional, and not after a branch that diverges that contains `j`, e.g., the code after `if l { … assert(false); }`, nor where the conditions of `j` and `k` together hold on no path, e.g., in a branch of a later `if l { … }`)
 		if(items[j].region && !within(items[j].region, items[k].region)) return false;
 		foreach(c; items[j].condC) foreach(d; items[k].condC) if(c.reg is d.reg && c.value != d.value) return false;
-		return true;
+		return !infeasible(items[j].condC ~ items[k].condC);
 	}
 	foreach(b; 1 .. 3) { // (each branch in program order, except for the computations of quantum values and the pure classical ones, which only depend on their arguments, the uncomputations, which the backend places after the last uses, and the splits and merges of nested conditionals, which only route the values that their branches use; only the statements that can run on the same path)
 		size_t[] last; // (the statements so far without a later one that runs on all of their paths)
@@ -9623,66 +9757,90 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 					foreach(x; items[p].qcArgs) if(x) todo ~= x;
 					foreach(cq; items[p].condQ) if(cq.reg) todo ~= cq.reg;
 				}
+				bool nestedSplit(size_t c, size_t via) { // (a split of a nested conditional that runs on all paths of the uncomputation where the backend recomputes the value from what the split splits, as the statement of the recomputation that reads it, `via`, runs there, e.g., in a branch of a conditional on a constant, which does not split itself: an uncomputation after it in the same branch or in the code after the conditional can come before it, as before the splits of this conditional)
+					auto cs = items[f].condC ~ (via != none ? items[via].condC : []);
+					return c != none && branchOf(c) != 0 && [opCSplit, opQSplit].canFind(base(items[c].op)) && items[c].condC.all!(cc => cs.canFind!(d => d.reg is cc.reg && d.value == cc.value) || infeasible(cs ~ cc.invert())); // (also a condition that they imply, e.g., that of the branch for the flag of the paths that abort that the code after it has, see `infeasible`)
+				}
 				size_t steps = 0;
 				enum Need { no, yes, deferred } // (`deferred`: if the split of an enclosing conditional comes after the uncomputation, which only orders it so if it interleaves its branches, see `splitOfPart`)
 				static Need both(Need a, Need b) { return a == Need.no || b == Need.no ? Need.no : a == Need.deferred || b == Need.deferred ? Need.deferred : Need.yes; }
-				Need need(QReg x, size_t via, int depth, ref Q!(size_t[], size_t)[] ns, ref Q!(size_t, size_t, size_t[])[] ts, ref Q!(size_t, size_t, size_t[])[] cs) { // (as the backend recomputes `r`, from `x` if it is still available there or else from what its computation read; `via`: the statement that reads `x`)
+				static struct NeedMemo { Need result; Q!(size_t[], size_t)[] ns; Q!(size_t, size_t, size_t[])[] ts, cs; }
+				MapX!(Q!(QReg, size_t), NeedMemo) needMemo; // (the results of `need` for this uncomputation, with all the orders that they need: the paths through the splits and merges of consecutive conditionals double with each of them, e.g., for `if x { x=y; }` again and again after a conditional on a constant)
+				static void addNew(T)(ref T[] to, T[] from) { foreach(x; from) if(!to.canFind(x)) to ~= x; } // (what the recomputations through the parts of a register add again)
+				Need need(QReg x, size_t via, int depth, ref Q!(size_t[], size_t)[] toNs, ref Q!(size_t, size_t, size_t[])[] toTs, ref Q!(size_t, size_t, size_t[])[] toCs) { // (as the backend recomputes `r`, from `x` if it is still available there or else from what its computation read; `via`: the statement that reads `x`; adds the orders that this needs to `toNs`, `toTs` and `toCs`)
 					if(!x) return Need.yes;
-					if(depth > 300 || ++steps > 100_000) return Need.no;
-					auto pk = prodAt(x), ck = consAt(x);
-					auto p = item(pk), c = item(ck);
-					bool unavailable, split = false, deferred = false; // (`split`: available if the split of the conditional comes after the uncomputation; `deferred`: if the split of an enclosing conditional does, which orders it so)
-					if(ck != none && ck < i0) {
-						unavailable = true;
-						auto s = splitOfPart(ck);
-						if(s == outer || s == outerMerged && pending(ck)) deferred = true;
-						else if(s != none && s != outerMerged) {
-							c = s;
+					if(q(x, via) in needMemo) {
+						auto m = needMemo[q(x, via)];
+						addNew(toNs, m.ns);
+						addNew(toTs, m.ts);
+						addNew(toCs, m.cs);
+						return m.result;
+					}
+					Q!(size_t[], size_t)[] ns; // (all the orders that the recomputation through `x` needs, also those that `toNs` already has, e.g., from another register that the same statement reads: a later statement that reads `x` reuses them, see `needMemo`)
+					Q!(size_t, size_t, size_t[])[] ts, cs;
+					auto result = () {
+						if(depth > 300 || ++steps > 100_000) return Need.no;
+						auto pk = prodAt(x), ck = consAt(x);
+						auto p = item(pk), c = item(ck);
+						bool unavailable, split = false, deferred = false; // (`split`: available if the split of the conditional comes after the uncomputation; `deferred`: if the split of an enclosing conditional does, which orders it so)
+						if(ck != none && ck < i0) {
+							unavailable = true;
+							auto s = splitOfPart(ck);
+							if(s == outer || s == outerMerged && pending(ck)) deferred = true;
+							else if(s != none && s != outerMerged) {
+								c = s;
+								split = !reaches(c, k => P.canFind(k));
+							}
+						}
+						else if(c == none || c == f) unavailable = c == f;
+						else if(isSplit(c) || maxP != none && c <= maxP && samePaths(c, f) && nestedSplit(c, via)) {
+							unavailable = true;
 							split = !reaches(c, k => P.canFind(k));
+						} else if(c < i1 - i0) unavailable = true; // (consumed before the branches by a statement of the splits, e.g., the packing of the values that a closure captures, which the split splits: recomputed from what it consumes)
+						else if(via != none && carriedReads.canFind!(cr => cr[0] == via && cr[1] == c)) {
+							cs ~= q(via, c, P);
+							return Need.yes;
+						} else if(items[c].op == opForget) unavailable = samePaths(c, f) && x !in uncomputedAfter; // (otherwise, the backend may uncompute `x` before `r`, after its own last use)
+						else if(samePaths(c, f) && maxP != none || c >= i3 - i0 && branchOf(c) == 0) { // (in the branch, or by an eager merge, see `genEagerMerges`)
+							if(branchOf(c) != 0 && c <= maxP || reaches(c, k => uses.canFind(k))) unavailable = true;
+							else ns ~= q(uses, c); // (consumed after the uncomputation)
 						}
-					}
-					else if(c == none || c == f) unavailable = c == f;
-					else if(isSplit(c)) {
-						unavailable = true;
-						split = !reaches(c, k => P.canFind(k));
-					} else if(via != none && carriedReads.canFind!(cr => cr[0] == via && cr[1] == c)) {
-						cs ~= q(via, c, P);
-						return Need.yes;
-					} else if(items[c].op == opForget) unavailable = samePaths(c, f) && x !in uncomputedAfter; // (otherwise, the backend may uncompute `x` before `r`, after its own last use)
-					else if(samePaths(c, f) && maxP != none || c >= i3 - i0 && branchOf(c) == 0) { // (in the branch, or by an eager merge, see `genEagerMerges`)
-						if(branchOf(c) != 0 && c <= maxP || reaches(c, k => uses.canFind(k))) unavailable = true;
-						else ns ~= q(uses, c); // (consumed after the uncomputation)
-					}
-					if(!unavailable) {
-						if(isSplit(p) && via != none) ts ~= q(via, p, P);
-						else if(auto rx = routed.get(x, null)) if(via != none) { // (as for a part, if `via` reads the register instead, see `partReads`)
-							auto rc = item(consAt(rx));
-							if(isSplit(rc) && items[rc].qiArgs[0] is rx) ts ~= q(via, rc, P);
+						if(!unavailable) {
+							if(isSplit(p) && via != none) ts ~= q(via, p, P);
+							else if(auto rx = routed.get(x, null)) if(via != none) { // (as for a part, if `via` reads the register instead, see `partReads`)
+								auto rc = item(consAt(rx));
+								if(isSplit(rc) && items[rc].qiArgs[0] is rx) ts ~= q(via, rc, P);
+							}
+							return Need.yes;
 						}
-						return Need.yes;
-					}
-					Q!(size_t[], size_t)[] subNs;
-					Q!(size_t, size_t, size_t[])[] subTs, subCs;
-					auto rec = pk != none && qfree(code[pk].op) ? Need.yes : Need.no;
-					if(rec != Need.no) foreach(y; code[pk].qiArgs) if(rec != Need.no) rec = both(rec, need(y, none, depth + 1, subNs, subTs, subCs));
-					if(rec != Need.no) foreach(y; code[pk].qcArgs) if(rec != Need.no) rec = both(rec, need(y, item(pk), depth + 1, subNs, subTs, subCs));
-					if(rec != Need.no) foreach(cq; code[pk].condQ) if(rec != Need.no) rec = both(rec, need(cq.reg, item(pk), depth + 1, subNs, subTs, subCs));
-					if(rec == Need.yes) { // (recomputed, as the dependency in the frontend)
-						ns ~= subNs;
-						ts ~= subTs;
-						cs ~= subCs;
-						return Need.yes;
-					}
-					if(split) { // (kept until the uncomputation, rather than recomputed from what an enclosing conditional has to keep)
-						ns ~= q(P, c);
-						return Need.yes;
-					}
-					if(rec == Need.deferred) {
-						ns ~= subNs;
-						ts ~= subTs;
-						cs ~= subCs;
-					}
-					return deferred || rec == Need.deferred ? Need.deferred : Need.no;
+						Q!(size_t[], size_t)[] subNs;
+						Q!(size_t, size_t, size_t[])[] subTs, subCs;
+						auto rec = pk != none && qfree(code[pk].op) ? Need.yes : Need.no;
+						if(rec != Need.no) foreach(y; code[pk].qiArgs) if(rec != Need.no) rec = both(rec, need(y, none, depth + 1, subNs, subTs, subCs));
+						if(rec != Need.no) foreach(y; code[pk].qcArgs) if(rec != Need.no) rec = both(rec, need(y, item(pk), depth + 1, subNs, subTs, subCs));
+						if(rec != Need.no) foreach(cq; code[pk].condQ) if(rec != Need.no) rec = both(rec, need(cq.reg, item(pk), depth + 1, subNs, subTs, subCs));
+						if(rec == Need.yes) { // (recomputed, as the dependency in the frontend)
+							addNew(ns, subNs);
+							addNew(ts, subTs);
+							addNew(cs, subCs);
+							return Need.yes;
+						}
+						if(split) { // (kept until the uncomputation, rather than recomputed from what an enclosing conditional has to keep)
+							ns ~= q(P, c);
+							return Need.yes;
+						}
+						if(rec == Need.deferred) {
+							addNew(ns, subNs);
+							addNew(ts, subTs);
+							addNew(cs, subCs);
+						}
+						return deferred || rec == Need.deferred ? Need.deferred : Need.no;
+					}();
+					needMemo[q(x, via)] = NeedMemo(result, ns, ts, cs);
+					addNew(toNs, ns);
+					addNew(toTs, ts);
+					addNew(toCs, cs);
+					return result;
 				}
 				auto numNeeds = needs.length;
 				if(need(r, none, 0, needs, through, carriedNeeds) == Need.no) return false;
@@ -9723,30 +9881,6 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		return true;
 	}
 	auto unordered = new bool[](carriedReads.length); // (neither rewritten nor ordered before the split with its uncomputations yet)
-	foreach(i, cr; carriedReads) { // (the split comes after the read and the uncomputations that recompute values from it, unless it comes before one of them anyway, after which the read reads the part of the branch)
-		auto ps = carriedPlaces(i);
-		if(!reaches(cr[1], k => ps.canFind(k))) {
-			foreach(k; ps) edge(k, cr[1]);
-			continue;
-		}
-		unordered[i] = !rewriteCarried(i, ps);
-	}
-	for(bool changed = true; changed; ) { // (also if the split comes before the read anyway, see `viaParts`, and an unordered read once later reads read their parts, e.g., `t1:=g(v0)`, which reaches the split through the read of `if measure(H(0:𝔹)) { t2:=g(v0); }` after `y:=measure(a)` in a branch that aborts: it reads the part as well, or the split no longer has to come before its uncomputations)
-		changed = false;
-		foreach(i, cr; carriedReads) {
-			if(carriedRewrite[i]) continue;
-			auto ps = carriedPlaces(i);
-			if(unordered[i] && !reaches(cr[1], k => ps.canFind(k))) {
-				foreach(k; ps) edge(k, cr[1]);
-				unordered[i] = false;
-				changed = true;
-			} else if((unordered[i] || reaches(cr[1], k => k == cr[0])) && rewriteCarried(i, ps)) {
-				unordered[i] = false;
-				changed = true;
-			}
-		}
-	}
-	assert(!unordered.any, "no order of the branches of the conditional for an uncomputation"); // (the read can neither come before the split nor read the part)
 	auto rewrite = new bool[](partReads.length), decided = new bool[](partReads.length);
 	auto wholes = new QReg[](partReads.length); // (the registers that the rewritten reads read)
 	void decide(size_t i, bool rw) {
@@ -9767,24 +9901,63 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		}
 		wholes[i] = w;
 	}
-	for(bool changed = true; changed;) { // (statements that come before the split anyway read the register that it splits)
-		changed = false;
-		foreach(i, pr; partReads) {
-			if(decided[i] || !reaches(pr[0], k => k == pr[1])) continue;
-			decide(i, true);
-			changed = true;
-		}
-	}
-	foreach(i, pr; partReads) if(!decided[i]) decide(i, reaches(pr[0], k => k == pr[1]));
-	auto indegree = new size_t[](n);
-	foreach(k; 0 .. n) foreach(l; edges[k]) indegree[l]++;
-	auto ready = redBlackTree!size_t(iota(n).filter!(k => !indegree[k]).array);
+	auto edgesBefore = edges.map!(e => e.dup).array;
 	size_t[] order;
-	while(!ready.empty) { // (in the original order where the constraints allow it)
-		auto k = ready.front;
-		ready.removeFront();
-		order ~= k;
-		foreach(l; edges[k]) if(!--indegree[l]) ready.insert(l);
+	foreach(attempt; 0 .. 2) { // (if the first attempt leaves no order, the second one makes the reads of `carriedReads` read the parts of their paths wherever it can instead of ordering them before their splits, e.g., `t:=g(v1)` in `v0:=dup(a); v1:=dup(v0); if !l { if !m { y:=measure(a); if p { t:=g(v1); } assert(false); } } else { return (a,false); } if p { t:=g(v1); } if q { t:=g(v0); }`: there, the split of `v1` by the paths that abort comes before the read of the merged `v1` and the uncomputation of `v0`, which come before the split of `a`)
+		if(attempt) {
+			foreach(k, ref e; edges) e = edgesBefore[k].dup;
+			carriedRewrite[] = false;
+			unordered[] = false;
+			rewrite[] = false;
+			decided[] = false;
+			wholes[] = null;
+		}
+		foreach(i, cr; carriedReads) { // (the split comes after the read and the uncomputations that recompute values from it, unless it comes before one of them anyway, after which the read reads the part of the branch)
+			auto ps = carriedPlaces(i);
+			if(attempt && rewriteCarried(i, ps)) continue;
+			if(!reaches(cr[1], k => ps.canFind(k))) {
+				foreach(k; ps) edge(k, cr[1]);
+				continue;
+			}
+			unordered[i] = !rewriteCarried(i, ps);
+		}
+		for(bool changed = true; changed; ) { // (also if the split comes before the read anyway, see `viaParts`, and an unordered read once later reads read their parts, e.g., `t1:=g(v0)`, which reaches the split through the read of `if measure(H(0:𝔹)) { t2:=g(v0); }` after `y:=measure(a)` in a branch that aborts: it reads the part as well, or the split no longer has to come before its uncomputations)
+			changed = false;
+			foreach(i, cr; carriedReads) {
+				if(carriedRewrite[i]) continue;
+				auto ps = carriedPlaces(i);
+				if(unordered[i] && !reaches(cr[1], k => ps.canFind(k))) {
+					foreach(k; ps) edge(k, cr[1]);
+					unordered[i] = false;
+					changed = true;
+				} else if((unordered[i] || reaches(cr[1], k => k == cr[0])) && rewriteCarried(i, ps)) {
+					unordered[i] = false;
+					changed = true;
+				}
+			}
+		}
+		if(unordered.any && !attempt) continue;
+		assert(!unordered.any, "no order of the branches of the conditional for an uncomputation"); // (the read can neither come before the split nor read the part)
+		for(bool changed = true; changed;) { // (statements that come before the split anyway read the register that it splits)
+			changed = false;
+			foreach(i, pr; partReads) {
+				if(decided[i] || !reaches(pr[0], k => k == pr[1])) continue;
+				decide(i, true);
+				changed = true;
+			}
+		}
+		foreach(i, pr; partReads) if(!decided[i]) decide(i, reaches(pr[0], k => k == pr[1]));
+		auto indegree = new size_t[](n);
+		foreach(k; 0 .. n) foreach(l; edges[k]) indegree[l]++;
+		auto ready = redBlackTree!size_t(iota(n).filter!(k => !indegree[k]).array);
+		order = null;
+		while(!ready.empty) { // (in the original order where the constraints allow it)
+			auto k = ready.front;
+			ready.removeFront();
+			order ~= k;
+			foreach(l; edges[k]) if(!--indegree[l]) ready.insert(l);
+		}
+		if(order.length == n) break;
 	}
 	assert(order.length == n, "no order of the branches of the conditional");
 	foreach(i, cr; carriedReads) {
@@ -9856,6 +10029,7 @@ class CodeWriter {
 	Appender!(IrStatement[]) code;
 	Appender!(IrVariable[]) vars;
 	MapX!(QReg, uint) producedAt, consumedAt; // (the statements of `code` up to `numIndexed` that produce and consume the quantum registers, see `interleaveBranches`)
+	MapX!(CReg, uint) cProducedAt; // (the statements of `code` up to `numIndexed` that produce the classical registers, e.g., the conditions of the paths, see `interleaveBranches`)
 	size_t numIndexed;
 	size_t[2][] pendingSplits; // (the splits of the conditionals whose interleaving with the code after them is pending, see `ItePartialReturn` and `interleaveBranches`)
 	uint[] regionParent = [0]; // (of the branches of `markDiverging`: the innermost one that contains them)
@@ -9878,6 +10052,7 @@ class CodeWriter {
 		foreach(k; from .. to) {
 			foreach(r; code[][k].qRet) if(r) producedAt[r] = cast(uint) k;
 			foreach(r; code[][k].qiArgs) if(r) consumedAt[r] = cast(uint) k;
+			foreach(r; code[][k].cRet) if(r) cProducedAt[r] = cast(uint) k;
 		}
 	}
 

@@ -1,0 +1,8 @@
+def component(a:𝔹^2){ // (the branch cannot change `a[0]`, which the quantum condition reads in the body of a `with` statement within a `let` expression)
+	if (let { with { const w:=a[0]; } do { t:=dup(a[0]); } } in t) { a[0]:=X(a[0]); } /// error
+	return a;
+}
+def borrowed(a:𝔹^2){ // (nor the borrowed component that the condition copies)
+	if (let { with { const w:=a[0]; } do { t:=dup(w); } } in t) { a[0]:=X(a[0]); } /// error
+	return a;
+}

@@ -1,0 +1,40 @@
+// args: --run
+
+def replayBlocked(m:!ℕ){
+	s:=0; c:=false; j:=0; q:=0:𝔹;
+	do{
+		x:=vector(c+j+m,dup(q));
+		g:=λ()⇒dup(x);
+		j+=1;
+		w:=measure(g());
+		s+=w.length;
+		c=w[0];
+		q:=X(q);
+	}while j<4;
+	u:=measure(g());
+	s+=u.length;
+	measure(q);
+	return s;
+}
+
+def withBody(m:!ℕ){
+	s:=0; c:=false; j:=0;
+	do{
+		with { a:=1; } do { x:=vector(c+j+m,1:𝔹); }
+		g:=λ()⇒dup(x);
+		j+=1;
+		w:=measure(g());
+		s+=w.length;
+		c=w[0];
+	}while j<4;
+	u:=measure(g());
+	s+=u.length;
+	return s;
+}
+
+def main(){
+	m:=1;
+	(a,b,c):=(replayBlocked(m),withBody(m),withBody(m+1));
+	assert(a==15&&b==18&&c==23);
+	return (a,b,c);
+}

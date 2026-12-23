@@ -1,0 +1,23 @@
+// args: --run
+
+def innerRepeat(x:𝔹,k:!𝔹,n:!ℕ){
+	repeat n { repeat 2 { assert(false); if k { return x; } } if k { return (x,false)[0]; } }
+	return x;
+}
+
+def outerWhile(x:𝔹,k:!𝔹,n:!ℕ){
+	j:=0;
+	while j<n { j+=1; repeat 3 { assert(false); if k { return x; } } if k { return (x,false)[0]; } }
+	return x;
+}
+
+def twoLevels(x:𝔹,k:!𝔹,n:!ℕ){
+	repeat n { repeat 1 { repeat 2 { assert(false); if k { return x; } } if k { return x; } } if k { return (x,false)[0]; } }
+	return x;
+}
+
+def main(){
+	r:=(measure(innerRepeat(1:𝔹,true,0)),measure(outerWhile(0:𝔹,false,0)),measure(twoLevels(1:𝔹,true,0)));
+	assert(r==(1,0,1));
+	return r;
+}

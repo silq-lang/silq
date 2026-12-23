@@ -1,0 +1,59 @@
+// args: --run
+
+def repeated(const d:!𝔹,n:!ℕ){
+	t:=[n,n+1];
+	z:=vector(t[0],0:𝔹);
+	repeat 2 {
+		if d {
+			g:=λ(){ t[0]+=1; return (t coerce ⊥); };
+			t:=g();
+		}
+	}
+	return (t,measure(z):!𝔹[]);
+}
+
+def counted(const d:!𝔹,n:!ℕ){
+	t:=[n,n+1];
+	z:=vector(t[0],0:𝔹);
+	for i in 0..2 {
+		if d {
+			g:=λ(){ t[1]*=2; return (t coerce ⊥); };
+			t:=g();
+		}
+	}
+	return (t,measure(z):!𝔹[]);
+}
+
+def conditioned(const d:!𝔹,n:!ℕ){
+	t:=[n,n+1];
+	z:=vector(t[0],0:𝔹);
+	k:=0;
+	while k<2 {
+		k+=1;
+		if d {
+			g:=λ(){ t[0]+=k; return (t coerce ⊥); };
+			t:=g();
+		}
+	}
+	return (t,measure(z):!𝔹[]);
+}
+
+def iterated(const d:!𝔹,n:!ℕ){
+	t:=[n,n+1];
+	z:=vector(t[0],0:𝔹);
+	k:=0;
+	do {
+		k+=1;
+		if d {
+			g:=λ(){ t[0]+=1; return (t coerce ⊥); };
+			t:=g();
+		}
+	} while k<2;
+	return (t,measure(z):!𝔹[]);
+}
+
+def main(){
+	r:=(repeated(false,2),counted(false,2),conditioned(false,2),iterated(false,2));
+	assert(r==(([2,3],[0,0]),([2,3],[0,0]),([2,3],[0,0]),([2,3],[0,0])));
+	return r;
+}

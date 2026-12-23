@@ -1,0 +1,49 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def keep[τ:*](x:τ)⇒x;
+
+def localFunction(n:!ℕ){ // (a local function whose return type mentions the witness of the length of an opened array)
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { w:=bits(n+1); a:=w:⋃[l:!ℕ]. !𝔹^l; def f()⇒dup(a); } in f().length);
+}
+
+def annotated(n:!ℕ){
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { w:=bits(n+1); a:=w:⋃[l:!ℕ]. !𝔹^l; def f():!𝔹^(a.length)⇒dup(a); } in f().length);
+}
+
+def localLength(n:!ℕ){ // (a local function whose return type mentions a local)
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { k:=n+1; def h()⇒vector(k,0:!𝔹); } in h().length);
+}
+
+def forLoop(n:!ℕ){ // (with `--remove-loops`, the function of the loop updates the opened array)
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { v:=array(n+1,0:!ℕ); for i in [0..n+1) { v[i]=i; } } in v[0]+n+1);
+}
+
+def whileLoop(n:!ℕ){
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { v:=array(n+1,0:!ℕ); i:=0; while i<n+1 { v[i]=i; i+=1; } } in v[0]+n+1);
+}
+
+def doWhileLoop(n:!ℕ){
+	x:=vector(n+1,0:𝔹);
+	return x coerce 𝔹^(let { v:=array(n+1,0:!ℕ); i:=0; do { v[i]=i; i+=1; } while i<n+1; } in v[0]+n+1);
+}
+
+def measured(m:!ℕ)⇒(measure(localFunction(m)),measure(annotated(m)),measure(localLength(m)),measure(forLoop(m)),measure(whileLoop(m)),measure(doWhileLoop(m))); // (the generic `measure` analyzes copies of the types of its arguments)
+
+def defined(m:!ℕ){
+	(a,b,c,d,e,g):=(keep(localFunction(m)),keep(annotated(m)),keep(localLength(m)),keep(forLoop(m)),keep(whileLoop(m)),keep(doWhileLoop(m)));
+	return (measure(a),measure(b),measure(c),measure(d),measure(e),measure(g));
+}
+
+def main(){
+	r:=measured(2);
+	assert(r[0].length==3&&r[1].length==3&&r[2].length==3&&r[3].length==3&&r[4].length==3&&r[5].length==3);
+	s:=defined(1);
+	assert(s[0].length==2&&s[1].length==2&&s[2].length==2&&s[3].length==2&&s[4].length==2&&s[5].length==2);
+	return (r,s);
+}

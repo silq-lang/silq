@@ -1,0 +1,47 @@
+// args: --run
+
+def scaled(const g:int[4]^7,const s:int[4])qfree:int[4]^7{
+	r:=dup(g);
+	r[2]=g[2]+s;
+	return r;
+}
+def ticked(const th:int[4]^2,const g:int[4]^7)qfree:int[4]^7{
+	n:=dup(g);
+	if g[0]!=0{
+		if n[1]!=0{
+			if n[5]!=th[0]||n[6]!=th[1]{
+				n[5]=th[0];
+				n[6]=th[1];
+			}
+		}
+		if n[3]!=7{
+			s:=n[2]*n[4];
+			if s<0{
+				s':=-1:int[4];
+			}else if s>0{
+				s':=1:int[4];
+			}else{
+				s':=dup(s);
+			}
+			n=scaled(n,s');
+		}
+	}
+	return n;
+}
+def run(g:!int[4]^7):!int[4]^7{
+	th:=(5,6):int[4]^2;
+	return measure(ticked(th,g:int[4]^7));
+}
+def main(){
+	r1:=run((1,1,2,0,3,1,1):!int[4]^7);
+	r2:=run((1,0,2,7,3,1,1):!int[4]^7);
+	r3:=run((0,1,2,0,3,1,1):!int[4]^7);
+	r4:=run((1,1,-2,0,3,5,6):!int[4]^7);
+	r5:=run((1,1,0,0,3,0,0):!int[4]^7);
+	assert(r1==((1,1,3,0,3,5,6):!int[4]^7));
+	assert(r2==((1,0,2,7,3,1,1):!int[4]^7));
+	assert(r3==((0,1,2,0,3,1,1):!int[4]^7));
+	assert(r4==((1,1,-3,0,3,5,6):!int[4]^7));
+	assert(r5==((1,1,0,0,3,5,6):!int[4]^7));
+	return (r1,r2,r3,r4,r5);
+}

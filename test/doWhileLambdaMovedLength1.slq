@@ -1,0 +1,27 @@
+// args: --run
+
+def g(n:!ℕ){ x:=measure(H(H(0:𝔹))); return n+x; }
+def h(n:!ℕ){ x:=measure(H(H(0:𝔹))); return n+x; }
+def lambdaMove(m:!ℕ){
+	r:=0:!ℕ;
+	i:=0:!ℕ;
+	do { j:=i; v:=vector(j+(λ(){ a:=h(j); return move(j); })(),0:𝔹); r+=v.length; w:=measure(v); i+=1; } while i<m;
+	return r;
+}
+def classicalVector(m:!ℕ){
+	r:=0:!ℕ;
+	i:=0:!ℕ;
+	do { j:=i+1; v:=vector(j+(λ(){ a:=h(j); return move(j)+a; })(),false); r+=v.length; i+=1; } while i<m;
+	return r;
+}
+def directMove(m:!ℕ){
+	r:=0:!ℕ;
+	i:=0:!ℕ;
+	do { j:=i; v:=vector(j+g(move(j)),0:𝔹); w:=measure(v); r+=w.length; i+=1; } while i<m;
+	return r;
+}
+def main(){
+	r:=(lambdaMove(3),classicalVector(2),directMove(3));
+	assert(r==(6,9,6));
+	return r;
+}

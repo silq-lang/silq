@@ -1,0 +1,17 @@
+
+def g(const x:𝔹×𝔹,i:𝔹,j:𝔹)qfree:(𝔹×𝔹)×𝔹×𝔹{ return (dup(x),i,j); }
+
+def consumedIndices(){
+	x:=(0:𝔹,1:𝔹);
+	i:=H(0:𝔹),j:=H(0:𝔹);
+	(x[i],x[j]):=(x[j],x[i]); /// error
+	r:=g(x,i,j);
+	return r;
+}
+
+def measuredIndices(){
+	x:=(0:𝔹,1:𝔹);
+	i:=H(0:𝔹),j:=H(0:𝔹);
+	(x[i],x[j]):=(x[j],x[i]);
+	return measure(i,j);
+}

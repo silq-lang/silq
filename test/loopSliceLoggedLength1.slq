@@ -1,0 +1,40 @@
+// args: --run
+
+def gq[n:!ℕ](x:𝔹^n)qfree:𝔹^n{ return x; }
+def doWhile(s:!ℕ){
+	y:=vector(s,0:𝔹);
+	k:=0;
+	c:=0;
+	do{
+		k+=1;
+		z:=dup(y);
+		c+=measure(z)[0] as !ℕ;
+		n:=y.length;
+		y:=y coerce 𝔹^n;
+		y[0]:=X(y[0]);
+	}while k<3;
+	return (c,measure(y));
+}
+def generic(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	k:=0;
+	do{ k+=1; z:=dup(y); measure(z); n:=y.length; y:=y coerce 𝔹^n; y:=gq(y); }while k<2;
+	return measure(y);
+}
+def counted(s:!ℕ){
+	y:=vector(s,0:𝔹);
+	c:=0;
+	for k in 0..3 {
+		z:=dup(y);
+		c+=measure(z)[0] as !ℕ;
+		n:=y.length;
+		y:=y coerce 𝔹^n;
+		y[0]:=X(y[0]);
+	}
+	return (c,measure(y));
+}
+def main(){
+	r:=(doWhile(1),doWhile(2),generic(1),generic(3),counted(2));
+	assert(r==((1,(1,)),(1,(1,0)),(1,),(1,1,1),(1,(1,0))));
+	return r;
+}

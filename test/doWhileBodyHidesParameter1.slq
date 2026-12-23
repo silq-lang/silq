@@ -1,0 +1,31 @@
+// args: --run
+
+def measured[n:!ℕ](x:𝔹^n,m:!ℕ){ // (a `do`-`while` loop whose body defines a variable `n`, which hides the parameter `n` that the type argument `𝔹^n` of `dup(x)` mentions: `--remove-loops` slices the loop, as the code after it can use `y`, and computes `y` of the last iteration again, for which the type argument is not a use of the `n` of the body)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m; y:=dup(x); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),k);
+}
+def nested[n:!ℕ](x:𝔹^n,m:!ℕ){ // (in a nested function, whose copy in the recomputation has the type argument `𝔹^n` that the analysis inferred)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m; k+=n; def g()qfree⇒dup(x); y:=g(); k+=measure(y).length; forget(g); c+=1; } while c<2;
+	return (measure(x),k);
+}
+def logged[n:!ℕ](x:𝔹^n,m:!ℕ){ // (with a value that the recomputation computes from the `n` of the body, whose values it logs, before the one whose type argument mentions the parameter)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m+c; z:=vector(n,0:𝔹); y:=dup(x); k+=measure(y).length; c+=1; } while c<2;
+	return (measure(x),measure(z),k);
+}
+def paired[n:!ℕ](x:𝔹^n,m:!ℕ){ // (a value of the last iteration whose components have the lengths of both: the recomputation reads the logged values of the `n` of the body, but not for the copy of `x`)
+	c:=0:!ℕ;
+	k:=0:!ℕ;
+	do { n:=m+c; y:=(dup(x),vector(n,0:𝔹)); k+=measure(dup(y[1])).length; c+=1; } while c<2;
+	return (measure(x),measure(y),k);
+}
+def main(){
+	r:=(measured(vector(2,1:𝔹),3),nested(vector(1,0:𝔹),2),logged(vector(3,1:𝔹),1),paired(vector(2,1:𝔹),1));
+	assert(r==(([1,1],4),([0],6),([1,1,1],[0,0],6),([1,1],([1,1],[0,0]),3)));
+	return r;
+}

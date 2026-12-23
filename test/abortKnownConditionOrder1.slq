@@ -1,0 +1,47 @@
+// args: --run
+
+def g(const x:𝔹){ return measure(dup(x)); }
+
+def sameCondition(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	t1:=g(v0);
+	if l { if l { y2:=measure(a); assert(false); } }
+	if k { if l { y3:=measure(a); t4:=g(v0); assert(false); } }
+	t5:=g(v0);
+	return (a,t1&&t5);
+}
+
+def nestedRead(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	t1:=g(v0);
+	if l { if l { y2:=measure(a); assert(false); } }
+	if k { if l { y3:=measure(a); if k { t4:=g(v0); } assert(false); } }
+	t5:=g(v0);
+	return (a,t1&&t5);
+}
+
+def consumedInTuple(a:𝔹,k:!𝔹,l:!𝔹,m:!𝔹){
+	v0:=dup(a);
+	t1:=measure(dup(v0));
+	if l { if l { x2:=(a,true); assert(false); } }
+	if k { if m { if l { x3:=(a,true); y4:=measure(x3); if l { t5:=g(v0); } assert(false); } } }
+	t6:=g(v0);
+	return (a,t1&&t6);
+}
+
+def check(r:𝔹×!𝔹,x:!𝔹){
+	(b,s):=r;
+	assert(measure(b)==x && s==x);
+}
+
+def main(){
+	for i in 0..2 {
+		x:=i==1;
+		check(sameCondition(x:𝔹,true,false),x);
+		check(sameCondition(x:𝔹,false,false),x);
+		check(nestedRead(x:𝔹,true,false),x);
+		check(consumedInTuple(x:𝔹,true,false,true),x);
+		check(consumedInTuple(x:𝔹,false,false,false),x);
+	}
+	return ();
+}

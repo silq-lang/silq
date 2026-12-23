@@ -1,0 +1,18 @@
+// args: --run
+
+def zeros(n:!ℕ)qfree:𝔹^n⇒vector(n,0:𝔹);
+def filled(n:!ℕ,b:!𝔹)qfree:𝔹^n⇒vector(n,b:𝔹);
+def inWith(k:!ℕ){
+	with { w:=zeros(k); } do { x:=dup(w); }
+	return measure(x);
+}
+def explicit(k:!ℕ,b:!𝔹){
+	w:=filled(k,b);
+	filled(dup(k),dup(b)):=w;
+	return k;
+}
+def main(){
+	r:=(inWith(2),explicit(3,true));
+	assert(r==((0,0),3));
+	return r;
+}

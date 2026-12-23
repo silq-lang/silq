@@ -1,0 +1,29 @@
+// args: --run
+
+def aborting(x:𝔹^4)qfree{
+	with { t:=x[0..1]; } do { repeat 1 { with { s:=(x[1..3] coerce ⊥); } do { x[3]:=X(x[3]); } } }
+	return x;
+}
+def twice(x:𝔹^4)qfree{
+	with { t:=x[0..1]; } do { repeat 2 { with { s:=(x[1..3] coerce ⊥); } do { x[3]:=X(x[3]); } } }
+	return x;
+}
+def doWhile(x:𝔹^4)qfree{
+	with { t:=x[0..1]; } do { do { with { s:=(x[1..3] coerce ⊥); } do { x[3]:=X(x[3]); } } while false; }
+	return x;
+}
+def index(x:𝔹^4)qfree{
+	with { t:=x[0..1]; } do { repeat 1 { x[2]:=X(x[2]); with { s:=(x[3] coerce ⊥); } do { } } }
+	return x;
+}
+def inBranch(x:𝔹^4,c:!𝔹)qfree{
+	with { t:=x[0..1]; } do { repeat 1 { if c { with { s:=(x[1..3] coerce ⊥); } do { x[3]:=X(x[3]); } } else { x[3]:=X(x[3]); } } }
+	for i in 0..2 { if c { with { s:=(x[1..3] coerce ⊥); } do { x[3]:=X(x[3]); } } else { x[2]:=X(x[2]); } }
+	return x;
+}
+def bit(b:!𝔹)qfree:𝔹⇒b;
+def main(){
+	r:=(measure(inBranch((bit(0),bit(1),bit(0),bit(0)),false)),measure(inBranch((bit(1),bit(0),bit(1),bit(0)),false)));
+	assert(r==((0,1,0,1),(1,0,1,1)));
+	return r;
+}

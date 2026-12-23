@@ -1,0 +1,39 @@
+// args: --run
+
+def parameter(n:!ℕ){ // (a local function that forgets itself in its body while its return type is inferred)
+	def foo(k:!ℕ){
+		forget(foo);
+		return k+1;
+	}
+	return foo(n);
+}
+def noValue(n:!ℕ){ // (also where it returns no value)
+	def foo(){
+		forget(foo);
+		return ();
+	}
+	foo();
+	return n;
+}
+def redefined(n:!ℕ){ // (with a local variable of the name of a captured one)
+	x:=n;
+	def foo(){
+		x:=3;
+		forget(foo);
+		return x;
+	}
+	return (foo(),x);
+}
+def recursive(n:!ℕ){ // (and in a function that calls itself)
+	def foo(k:!ℕ){
+		if k==0 { forget(foo); return 1; }
+		return 2*foo(k sub 1);
+	}
+	return foo(n);
+}
+def main(){
+	assert(parameter(2)==3);
+	assert(noValue(2)==2);
+	assert(redefined(2)==(3,2));
+	assert(recursive(3)==8);
+}

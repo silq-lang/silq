@@ -1,0 +1,39 @@
+// args: --run
+
+def closureAfter(x:𝔹,c:!ℕ,d:!𝔹){
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return (measure(x),a); } }
+		b:=(λ()⇒measure(o))();
+		x:=X(x);
+	}
+	return (measure(x),false);
+}
+
+def localFunctionAfter(x:𝔹,c:!ℕ,d:!𝔹){
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return (measure(x),a); } }
+		def g()⇒measure(o);
+		b:=g();
+		x:=X(x);
+	}
+	return (measure(x),false);
+}
+
+def updateAfterInner(x:𝔹,c:!ℕ,d:!𝔹){
+	k:=0;
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return (measure(x),a,k); } k+=1; }
+		b:=(λ()⇒measure(o))();
+		x:=X(x);
+	}
+	return (measure(x),false,k);
+}
+
+def main(){
+	r:=(closureAfter(0:𝔹,1,true),closureAfter(1:𝔹,1,false),localFunctionAfter(0:𝔹,2,true),localFunctionAfter(1:𝔹,4,true),updateAfterInner(0:𝔹,1,true),updateAfterInner(1:𝔹,1,false));
+	assert(r==((1,1),(0,0),(0,0),(0,0),(1,1,0),(0,0,1)));
+	return r;
+}

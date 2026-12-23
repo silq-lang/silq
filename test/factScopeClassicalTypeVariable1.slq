@@ -1,0 +1,41 @@
+// args: --run
+
+def returned[a:qtype](k:!ℕ,y:!a,x:a){
+	if k==0 { return (y,x):!a × a; }
+	assert(false);
+}
+
+def merged[a:qtype](k:!ℕ,y:!a,x:a){
+	if k==0 { z:=(y,x):!a × a; } else { assert(false); }
+	return z;
+}
+
+def asserted[a:qtype](k:!ℕ,y:!a,x:a){
+	if k!=0 { assert(false); }
+	return (y,x):!a × a;
+}
+
+def looped[a:qtype](x:a[],y:a[],n:!ℕ){
+	m:=measure(dup(x));
+	k:=0;
+	do{
+		k+=1;
+		j:=0;
+		do{
+			j+=1;
+			m=measure(dup(x));
+			if k%2==0 { m=measure(dup(y)); }
+		}while j<1;
+	}while k<n { z:=x; x:=z; }
+	return (m,x,y);
+}
+
+def main(){
+	(a,b):=returned(0,1:!𝔹,H(0:𝔹));
+	(c,d):=merged(0,0:!𝔹,H(1:𝔹));
+	(e,f):=asserted(0,1:!𝔹,H(1:𝔹));
+	(m,x,y):=looped((0:𝔹,1:𝔹) coerce 𝔹[],(1:𝔹,0:𝔹,1:𝔹) coerce 𝔹[],2);
+	r:=(a,measure(H(b)),c,measure(H(d)),e,measure(H(f)),m,measure(x),measure(y));
+	assert(r==(1,0,0,1,1,1,[1,0,1],[0,1],[1,0,1]));
+	return r;
+}

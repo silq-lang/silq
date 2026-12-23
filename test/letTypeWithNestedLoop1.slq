@@ -1,0 +1,11 @@
+// args: --run
+
+def nested(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=0; with { with { for i in 0..n { r+=i; } } do { s:=dup(r); } } do { t:=s+r; } return r+t; } } in go(b),false);
+def branch(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=0; with { if n>1 { for i in 0..n { r+=i; } } else { repeat 2 { r+=1; } } } do { t:=dup(r); } return r+t; } } in go(b),false);
+def sequence(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=0; with { with { for j in [0..n) { r+=1; } } do { } for i in 0..n { r+=i; } } do { t:=dup(r); } return r+t; } } in go(b),false);
+def main(){
+	v1:=nested(4); v2:=branch(4); v3:=branch(1); v4:=sequence(4);
+	r:=(v1.length,v2.length,v3.length,v4.length);
+	assert(r==(6,6,2,6));
+	return r;
+}

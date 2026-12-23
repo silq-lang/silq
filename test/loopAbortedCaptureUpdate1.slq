@@ -1,0 +1,67 @@
+// args: --run
+
+def coerced(a:𝔹,n:!ℕ,m:!ℕ){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	for i in 0..n {
+		k:=0;
+		while k<m {
+			k+=1;
+			c:=(0 coerce ⊥);
+			t[1]+=1;
+		}
+	}
+	return (t[1],measure(H(x)));
+}
+
+def asserted(a:𝔹,n:!ℕ,m:!ℕ){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	for i in 0..n {
+		k:=0;
+		while k<m {
+			k+=1;
+			assert(false);
+			t[1]+=1;
+		}
+	}
+	return (t[1],measure(H(x)));
+}
+
+def reset(a:𝔹,n:!ℕ,m:!ℕ){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	for i in 0..n {
+		k:=0;
+		while k<m {
+			k+=1;
+			c:=(0 coerce ⊥);
+			do{ c+=1; }while c<2 { t[1]+=1; }
+		}
+	}
+	return (t[1],measure(H(x)));
+}
+
+def branch(a:𝔹,n:!ℕ,m:!ℕ){
+	t:=[2,3];
+	x:=H(a);
+	q:=vector(t[0],dup(x));
+	for i in 0..n {
+		k:=0;
+		while k<m {
+			k+=1;
+			assert(false);
+			if k>1 { t[0]+=1; } else { t[1]+=1; }
+		}
+	}
+	return (t,measure(H(x)));
+}
+
+def main(){
+	r:=(coerced(0:𝔹,2,0),asserted(0:𝔹,2,0),reset(0:𝔹,2,0),branch(0:𝔹,2,0));
+	assert(r==((3,0),(3,0),(3,0),([2,3],0)));
+	return r;
+}

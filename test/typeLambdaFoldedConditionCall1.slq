@@ -1,0 +1,17 @@
+// args: --run
+
+def folded(k:!ℕ)⇒vector((λ(){ q:=(if true then X(X(0:𝔹)) else 0:𝔹); forget(q); return k+1; })(),false);
+
+def substituted(k:!ℕ,c:!𝔹)⇒vector((λ(){ q:=(if c then H(H(0:𝔹)) else X(X(0:𝔹))); forget(q=0:𝔹); return k+2; })(),0:!ℕ);
+
+def inLet(k:!ℕ)⇒vector(let { y:=(λ(){ q:=(if 1==1 then X(X(X(0:𝔹))) else X(0:𝔹)); forget(q=1:𝔹); return k+1; })(); } in y,false);
+
+def local(k:!ℕ){
+	x:=vector((λ(){ q:=(if false then 0:𝔹 else X(X(0:𝔹))); forget(q); return k+1; })(),false);
+	return x;
+}
+
+def main(){
+	k:=1;
+	return (folded(k).length,substituted(k,true).length,substituted(k,false).length,inLet(k).length,local(k).length);
+}

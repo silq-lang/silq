@@ -1,0 +1,24 @@
+// args: --run
+
+def conjunction(t:!ℕ×!ℕ×!ℕ){
+	if true&&true { s:=t[0..1]; } else { s:=t[0..1]; }
+	return s;
+}
+def disjunction(t:!ℕ×!ℕ×!ℕ){
+	if true||false { s:=t[1..2]; } else { s:=t[1..2]; }
+	return s;
+}
+def thenBranch(t:!ℕ×!ℕ×!ℕ){
+	if false&&true { s:=t[0..1]; } else { s:=t[0..1]; }
+	return s;
+}
+def literal(){
+	t:=(1,2,3);
+	if true&&true { s:=t[0..1]; } else { s:=t[0..1]; }
+	return s;
+}
+def main(){
+	r:=(conjunction(1,2,3),disjunction(1,2,3),thenBranch(4,5,6),literal());
+	assert(r[0][0]==1&&r[1][0]==2&&r[2][0]==4&&r[3][0]==1);
+	return r;
+}

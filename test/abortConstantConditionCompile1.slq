@@ -1,0 +1,33 @@
+// args: --compile
+
+def g(const x:𝔹){ return measure(dup(x)); }
+def andTrue(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	if (l&&true) { if l { y2:=measure(a); assert(false); } }
+	if k { if l { y3:=measure(a); t4:=g(v0); assert(false); } }
+	t5:=g(v0);
+	return (a,t5);
+}
+def orFalse(a:𝔹,k:!𝔹,l:!𝔹){
+	v0:=dup(a);
+	if (l||false) { if l { y2:=measure(a); assert(false); } }
+	if k { if l { y3:=measure(a); t4:=g(v0); assert(false); } }
+	t5:=g(v0);
+	return (a,t5);
+}
+def nestedRead(a:𝔹,k:!𝔹,l:!𝔹,m:!𝔹){
+	v0:=dup(a);
+	t1:=g(v0);
+	if (l&&true) { if l { y2:=measure(a); assert(false); } }
+	if k { if l { y3:=measure(a); if k { t4:=g(v0); } assert(false); } }
+	t5:=g(v0);
+	return (a,t1&&t5);
+}
+def main(){
+	(a,r):=andTrue(1:𝔹,true,false);
+	(b,s):=orFalse(0:𝔹,true,false);
+	(c,t):=nestedRead(1:𝔹,false,false,true);
+	u:=measure(a,b,c);
+	assert(u==(1,0,1)&&r==1&&s==0&&t==1);
+	return (u,r,s,t);
+}

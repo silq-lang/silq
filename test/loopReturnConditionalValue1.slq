@@ -1,0 +1,49 @@
+// args: --run
+
+def nested(x:𝔹,c:!ℕ,d:!𝔹){
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return if false then (measure(x),a) else (measure(x),a); } }
+		b:=measure(o);
+		x:=X(x);
+	}
+	return (measure(x),false);
+}
+
+def component(x:𝔹,c:!ℕ,d:!𝔹){
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return (if d then measure(x) else measure(x),a); } }
+		b:=measure(o);
+		x:=X(x);
+	}
+	return (measure(x),false);
+}
+
+def threeLevels(x:𝔹,c:!ℕ,d:!𝔹,e:!𝔹){
+	for i in 0..3 {
+		o:=dup(x);
+		if i==c { if d { if e { a:=measure(o); return if e then (measure(x),a) else (measure(x),a); } } }
+		b:=measure(o);
+		x:=X(x);
+	}
+	return (measure(x),false);
+}
+
+def whileLoop(x:𝔹,c:!ℕ,d:!𝔹){
+	i:=0;
+	while i<3 {
+		o:=dup(x);
+		if i==c { if d { a:=measure(o); return if true then (measure(x),a) else (measure(x),a); } }
+		b:=measure(o);
+		x:=X(x);
+		i+=1;
+	}
+	return (measure(x),false);
+}
+
+def main(){
+	r:=(nested(0:𝔹,1,true),nested(0:𝔹,1,false),nested(1:𝔹,4,true),component(0:𝔹,2,true),component(1:𝔹,0,false),threeLevels(0:𝔹,1,true,true),threeLevels(0:𝔹,1,true,false),whileLoop(1:𝔹,2,true),whileLoop(0:𝔹,1,false));
+	assert(r==((1,1),(1,0),(0,0),(0,0),(0,0),(1,1),(1,0),(1,1),(1,0)));
+	return r;
+}

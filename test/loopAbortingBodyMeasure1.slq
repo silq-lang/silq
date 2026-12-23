@@ -1,0 +1,24 @@
+// args: --run
+def measured(x:𝔹,n:!ℕ){ // (the body measures `o`, which depends on `x`, before it consumes `x`, and aborts: the code after the loop continues the path that does not run the body, where `o` can be forgotten before `x` is consumed, as in `loopAbortingBodyForget1`)
+	o:=dup(x);
+	repeat n { measure(o); x:=X(x); assert(false); }
+	forget(o);
+	return measure(x);
+}
+def measuredLast(x:𝔹,n:!ℕ){ // (after a copy that the body forgets)
+	o:=dup(x);
+	for i in 0..n { y:=dup(o); x:=X(x); forget(y); measure(o); assert(false); }
+	forget(o); x:=X(x);
+	return measure(x);
+}
+def measuredBranches(x:𝔹,n:!ℕ){ // (a conditional whose branches abort)
+	o:=dup(x); w:=H(H(dup(x)));
+	while n>0 { measure(o); x:=X(x); if n>2 { assert(false); } else { x:=X(x); assert(false); } }
+	o:=X(o); forget(o);
+	return (measure(x),measure(w));
+}
+def main(){
+	r:=(measured(0:𝔹,0),measured(1:𝔹,0),measuredLast(0:𝔹,0),measuredLast(1:𝔹,0),measuredBranches(0:𝔹,0),measuredBranches(1:𝔹,0));
+	assert(r==(0,1,1,0,(0,0),(1,1)));
+	return r;
+}

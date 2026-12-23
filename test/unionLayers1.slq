@@ -1,0 +1,64 @@
+// args: --run
+
+def packed(k:!ℕ){ // (a union with a layer for each local length)
+	n0:=k+0;
+	n1:=k+1;
+	n2:=k+2;
+	n3:=k+3;
+	n4:=k+4;
+	n5:=k+5;
+	n6:=k+6;
+	n7:=k+7;
+	n8:=k+8;
+	n9:=k+9;
+	n10:=k+10;
+	n11:=k+11;
+	return (vector(n0,(n0%2==0):!𝔹), vector(n1,(n1%2==0):!𝔹), vector(n2,(n2%2==0):!𝔹), vector(n3,(n3%2==0):!𝔹), vector(n4,(n4%2==0):!𝔹), vector(n5,(n5%2==0):!𝔹), vector(n6,(n6%2==0):!𝔹), vector(n7,(n7%2==0):!𝔹), vector(n8,(n8%2==0):!𝔹), vector(n9,(n9%2==0):!𝔹), vector(n10,(n10%2==0):!𝔹), vector(n11,(n11%2==0):!𝔹));
+}
+def even(k:!ℕ){
+	n0:=k+0;
+	n1:=k+1;
+	n2:=k+2;
+	n3:=k+3;
+	n4:=k+4;
+	n5:=k+5;
+	n6:=k+6;
+	n7:=k+7;
+	n8:=k+8;
+	n9:=k+9;
+	n10:=k+10;
+	n11:=k+11;
+	return (vector(2*n0,0:!𝔹), vector(2*n1,0:!𝔹), vector(2*n2,0:!𝔹), vector(2*n3,0:!𝔹), vector(2*n4,0:!𝔹), vector(2*n5,0:!𝔹), vector(2*n6,0:!𝔹), vector(2*n7,0:!𝔹), vector(2*n8,0:!𝔹), vector(2*n9,0:!𝔹), vector(2*n10,0:!𝔹), vector(2*n11,0:!𝔹));
+}
+def odd(k:!ℕ){
+	n0:=k+0;
+	n1:=k+1;
+	n2:=k+2;
+	n3:=k+3;
+	n4:=k+4;
+	n5:=k+5;
+	n6:=k+6;
+	n7:=k+7;
+	n8:=k+8;
+	n9:=k+9;
+	n10:=k+10;
+	n11:=k+11;
+	return (vector(2*n0+1,1:!𝔹), vector(2*n1+1,1:!𝔹), vector(2*n2+1,1:!𝔹), vector(2*n3+1,1:!𝔹), vector(2*n4+1,1:!𝔹), vector(2*n5+1,1:!𝔹), vector(2*n6+1,1:!𝔹), vector(2*n7+1,1:!𝔹), vector(2*n8+1,1:!𝔹), vector(2*n9+1,1:!𝔹), vector(2*n10+1,1:!𝔹), vector(2*n11+1,1:!𝔹));
+}
+def evenOrOdd(c:!𝔹,k:!ℕ){ // (the join of nested unions of which neither is a subtype of the other)
+	if c { return even(k); } else { return odd(k); }
+}
+def withStop(k:!ℕ){
+	n:=k+1;
+	return (vector(n,1:!𝔹),λ(j:!ℕ){ assert(false); });
+}
+def widen(x:⋃[n:!ℕ]. !𝔹^n × (!ℕ !→ ⊥)):⋃[n:!ℕ]. !𝔹^n × (!ℕ !→ ⋃[m:!ℕ]. !𝔹^(m+1))⇒x; // (a function that diverges returns a value of each type, also of a union)
+def main(){
+	x:=packed(1);
+	y:=evenOrOdd(true,1);
+	z:=evenOrOdd(false,2);
+	w:=widen(withStop(2));
+	r:=(x[0],x[11],y[0].length,y[11].length,z[0].length,z[11].length,w[0]);
+	assert(r==([0],vector(12,1:!𝔹),2,24,5,27,[1,1,1]));
+	return r;
+}

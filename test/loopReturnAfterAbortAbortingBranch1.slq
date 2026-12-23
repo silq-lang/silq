@@ -1,0 +1,51 @@
+// args: --run
+
+def fail(){ assert(false); }
+def nestedDoWhile(const c:!𝔹,const d:!𝔹,x:𝔹^3){
+	k:=0;
+	do{ k+=1; }while k<2 {
+		if d {
+			j:=(0 coerce ⊥);
+			do{ j+=1; }while j<1 {
+				if c { return (0,x); } else { x:=x~vector(1,1:𝔹) coerce ⊥; z:=vector(1,0:𝔹); }
+				measure(z);
+			}
+		}
+	}
+	return (k,x);
+}
+def whileLoop(const c:!𝔹,const d:!𝔹,x:𝔹){
+	k:=0;
+	while k<3 {
+		k+=1;
+		if d { fail(); if c { return (0,x); } else { assert(false); z:=vector(1,0:𝔹); } measure(z); }
+	}
+	return (k,x);
+}
+def forLoop(const c:!𝔹,const d:!𝔹,n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		if d { t:=(i coerce ⊥); if c { fail(); w:=vector(2,1:𝔹); } else { return s; } s+=measure(w).length; }
+		s+=i;
+	}
+	return s;
+}
+def repeatLoop(const c:!𝔹,const d:!𝔹,x:𝔹){
+	repeat 2 {
+		if d { assert(false); if c { return x; } else { y:=dup(x) coerce ⊥; v:=vector(1,0:𝔹); } forget(v); }
+	}
+	return x;
+}
+def doWhileCondition(const c:!𝔹,const d:!𝔹){
+	k:=0;
+	do{
+		k+=1;
+		if d { fail(); if c { return 0; } else { fail(); m:=k+1; } k=m; }
+	}while k<3;
+	return k;
+}
+def main(){
+	r:=(measure(nestedDoWhile(true,false,vector(3,1:𝔹))),measure(whileLoop(false,false,1:𝔹)),forLoop(true,false,3),measure(repeatLoop(false,false,0:𝔹)),doWhileCondition(true,false));
+	assert(r==((2,[1,1,1]),(3,1),3,0,3));
+	return r;
+}

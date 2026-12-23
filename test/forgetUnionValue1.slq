@@ -1,0 +1,54 @@
+// args: --run
+
+def afterLoop(n:!ℕ){ // (the loop gives `q` a union type, as its body redefines it with a component of a copy of `t`)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	repeat 2 {
+		w:=dup(t);
+		m:=measure(q); forget(m);
+		q:=vector(w[0],0:𝔹);
+	}
+	v:=vector(n,0:!𝔹) as !𝔹[];
+	forget(q=v);
+	return v;
+}
+def sliced(n:!ℕ){ // (the recomputation of `q` of `--remove-loops` forgets it with the logged values)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	repeat 2 {
+		w:=dup(t);
+		m:=measure(q); forget(m);
+		q:=vector(w[0],0:𝔹);
+	}
+	return measure(q):!𝔹[];
+}
+def inLoop(n:!ℕ){ // (in the body)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	repeat 2 {
+		v:=vector(t[0],0:!𝔹) as !𝔹[];
+		forget(q=v);
+		w:=dup(t);
+		q:=vector(w[0],0:𝔹);
+	}
+	return measure(q):!𝔹[];
+}
+def slicedCopy(n:!ℕ){ // (the lowering forgets the copy of `y` with the value that it computes again, which has the union type as well: the forget does not open the copy)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	y:=0:uint[t[1]];
+	c:=0;
+	do {
+		c+=1;
+		for j in 0..2 { y+=1; }
+		t[1]+=1;
+		q[0]:=H(q[0]);
+	} while c<2;
+	return (measure(q):!𝔹[],measure(y) as !ℕ);
+}
+def main(){
+	assert(afterLoop(2)==[0,0]);
+	assert(sliced(3)==[0,0,0]);
+	assert(inLoop(2)==[0,0]);
+	assert(slicedCopy(3)==([0,0,0]:!𝔹[],4));
+}

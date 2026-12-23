@@ -1,0 +1,73 @@
+// args: --run
+
+def straight(c:!𝔹,n:!ℕ){ // (a conditional, without a loop: the merge gives `z:𝔹^t[1]` an array witness of its own, as `q` has a union type in the other branch)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	z:=vector(t[1],0:𝔹);
+	if c {
+		q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	} else {
+		t[0]+=1;
+	}
+	z:=z:⋃[u:!ℕ^3]. 𝔹^u[1];
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+
+def width(c:!𝔹,n:!ℕ){ // (with a fixed-size integer whose width is a component of the array)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	if c {
+		x:=x:⋃[u:!ℕ^3]. !uint[u[2]];
+	} else {
+		q[0]:=H(q[0]);
+		q[0]:=H(q[0]);
+		t[2]+=1;
+	}
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[],x as !ℕ);
+}
+
+def looped(c:!𝔹,n:!ℕ){ // (in a loop)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	x:=1:!uint[t[2]];
+	repeat 2 {
+		if t[0]==n&&c {
+			x:=x:⋃[u:!ℕ^3]. !uint[u[2]];
+		} else {
+			q[0]:=X(q[0]);
+			q[0]:=X(q[0]);
+			t[2]+=1;
+		}
+	}
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[],x as !ℕ);
+}
+
+def generated(const d:!𝔹,n:!ℕ){
+	t:=[n,n,n];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[1],0:𝔹);
+	v:=vector(t[2],1:!𝔹);
+	for j1 in 0..2 {
+		if !d {
+			q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+		} else {
+			t[0]+=1;
+		}
+		q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	}
+	z:=z:⋃[u:!ℕ^3]. 𝔹^u[1];
+	v:=v:⋃[u:!ℕ^3]. !𝔹^u[2];
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[],v:!𝔹[],measure(x));
+}
+
+def main(){
+	assert(straight(true,2)==([2,2,2],[0,0],[0,0])&&straight(false,2)==([3,2,2],[0,0],[0,0]));
+	assert(width(true,2)==([2,2,2],[0,0],1)&&width(false,2)==([2,2,3],[0,0],1));
+	assert(looped(true,2)==([2,2,2],[0,0],1)&&looped(false,2)==([2,2,4],[0,0],1));
+	assert(generated(true,3)==([5,3,3],[1,1,1],[0,0,0],[1,1,1],1)&&generated(false,3)==([3,3,3],[1,1,1],[0,0,0],[1,1,1],1));
+	return (straight(false,3),width(false,3),looped(false,3),generated(true,2));
+}

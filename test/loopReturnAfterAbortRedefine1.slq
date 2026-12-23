@@ -1,0 +1,30 @@
+// args: --run
+
+def forLoop(x:𝔹,const c:!𝔹,const n:!ℕ){
+	for i in 0..n {
+		if c { assert(false); y:=dup(x); if i==1 { return (x,y)[0]; y:=dup(x); forget(y); } forget(y); }
+	}
+	return x;
+}
+def whileLoop(x:𝔹,const c:!𝔹,const n:!ℕ){
+	i:=0;
+	while i<n {
+		if c { fail(); y:=dup(x); if i==1 { return (x,y)[0]; y:=dup(x); forget(y); } forget(y); }
+		i+=1;
+	}
+	return x;
+}
+def doWhileLoop(x:𝔹,const c:!𝔹){
+	j:=0;
+	do {
+		if c { t:=dup(x) coerce ⊥; forget(t); for i in 0..2 { y:=dup(x); return (x,y)[0]; x:=X(x); y:=dup(x); forget(y); } }
+		j+=1;
+	} while j<2;
+	return x;
+}
+def fail()⇒assert(false);
+def main(){
+	r:=(measure(forLoop(1:𝔹,false,2)),measure(whileLoop(0:𝔹,false,2)),measure(doWhileLoop(1:𝔹,false)));
+	assert(r==(1,0,1));
+	return r;
+}

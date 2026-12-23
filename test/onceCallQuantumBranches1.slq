@@ -1,0 +1,25 @@
+// args: --run
+
+def lambdaBoth(x:𝔹,z:𝔹){
+	z:=H(H(z));
+	foo:=λ()qfree{ return X(x); };
+	if z { r:=foo(); } else { r:=foo(); }
+	return (r,z);
+}
+def localBoth(x:𝔹,z:𝔹){
+	z:=H(H(z));
+	def foo(){ return X(x); }
+	if z { r:=foo(); } else { r:=foo(); }
+	return (r,z);
+}
+def differently(x:𝔹,z:𝔹){
+	z:=H(H(z));
+	foo:=λ()qfree{ return X(x); };
+	if z { r:=foo(); } else { r:=foo(); r:=X(r); }
+	return (r,z);
+}
+def main(){
+	r:=(measure(lambdaBoth(0:𝔹,1:𝔹)),measure(localBoth(1:𝔹,0:𝔹)),measure(differently(0:𝔹,0:𝔹)),measure(differently(0:𝔹,1:𝔹)));
+	assert(r==((1,1),(0,0),(0,0),(1,1)));
+	return r;
+}

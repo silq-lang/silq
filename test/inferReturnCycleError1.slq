@@ -1,0 +1,10 @@
+def g()⇒h; /// error
+def h()⇒g; /// error
+def p()⇒(q,1); /// error
+def q()⇒(p,2); /// error
+def a()⇒b; /// error
+def b()⇒c; /// error
+def c()⇒a; /// error
+def m()⇒w; /// error
+w:=n;
+def n(){ return m; } /// error

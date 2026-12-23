@@ -1,0 +1,25 @@
+// args: --run
+
+def repeated(c:𝔹,n:!ℕ){
+	t:=dup(c);
+	repeat n { def flip()⇒X(t); t:=flip(); if t { } else { t:=X(t); } }
+	return (c,t);
+}
+
+def counted(c:𝔹,n:!ℕ){
+	t:=dup(c);
+	for i in 0..n { def flip()⇒X(t); t:=flip(); if t { } else { t:=X(t); } }
+	return (c,t);
+}
+
+def liftedThree(x:𝔹,y:𝔹,n:!ℕ)lifted{
+	(a,b,c):=(x,y,x);
+	repeat n { def flip()⇒X(c); c:=flip(); if c { b:=X(b); } else { c:=X(c); c:=(λ()⇒X(c))(); } if !c { } if b { } }
+	return (a,b,c);
+}
+
+def main(){
+	r:=(measure(repeated(0:𝔹,1)),measure(repeated(1:𝔹,2)),measure(counted(0:𝔹,3)),measure(liftedThree(1:𝔹,1:𝔹,2)),measure(liftedThree(0:𝔹,1:𝔹,1)));
+	assert(r==((0,1),(1,1),(0,1),(1,0,1),(0,0,1)));
+	return r;
+}

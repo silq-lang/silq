@@ -1,0 +1,39 @@
+// args: --run
+
+def notReturn(a:𝔹,l:!𝔹){
+	ms:=0:!ℕ;
+	v0:=!a;
+	if true { if l { a:=X(a); return (a,ms); } else { t1:=measure(v0); ms+=t1; } } else { }
+	forget(v0);
+	return (a,ms);
+}
+
+def dupReturn(a:𝔹,l:!𝔹){
+	ms:=0:!ℕ;
+	v0:=dup(a);
+	if true { if l { a:=X(a); return (a,ms); } else { t1:=measure(v0); ms+=t1; } }
+	forget(v0);
+	return (a,ms);
+}
+
+def withoutElse(a:𝔹,l:!𝔹){
+	ms:=0:!ℕ;
+	v0:=!a;
+	if true { if l { a:=X(a); return (a,ms); } }
+	forget(v0);
+	return (a,ms);
+}
+
+def notAbort(a:𝔹,l:!𝔹){
+	ms:=0:!ℕ;
+	v0:=!a;
+	if true { if l { a:=X(a); assert(false); } else { t1:=measure(v0); ms+=t1; } }
+	forget(v0);
+	return (a,ms);
+}
+
+def main(){
+	r:=(measure(notReturn(1:𝔹,false)),measure(notReturn(0:𝔹,true)),measure(dupReturn(1:𝔹,false)),measure(dupReturn(1:𝔹,true)),measure(withoutElse(0:𝔹,false)),measure(withoutElse(0:𝔹,true)),measure(notAbort(0:𝔹,false)));
+	assert(r==((1,0),(1,0),(1,1),(0,0),(0,0),(1,0),(0,1)));
+	return r;
+}

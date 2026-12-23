@@ -1,0 +1,45 @@
+// args: --run
+
+def falseBranch(){
+	x:=0:𝔹;
+	y:=0:𝔹;
+	if false { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	return (x,y);
+}
+
+def elseBranch(){
+	x:=0:𝔹;
+	y:=0:𝔹;
+	if true { } else { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	if x { x=y; }
+	return (x,y);
+}
+
+def main(){
+	r:=(measure(falseBranch()),measure(elseBranch()));
+	assert(r==((0,0),(0,0)));
+	return r;
+}

@@ -1,0 +1,40 @@
+// args: --run
+
+def sameStatement(x:𝔹,const n:!ℕ)qfree{
+	k:=dup(n);
+	k:=(λ(){ return move(k)+1; })();
+	w:=if k==2 { X(x) } else { x };
+	return w;
+}
+def viaTemporary(x:𝔹,const n:!ℕ)qfree{
+	k:=dup(n);
+	t:=(λ(){ return move(k); })();
+	k:=t+1;
+	w:=if k==2 { X(x) } else { x };
+	return w;
+}
+def namedLambda(x:𝔹,const n:!ℕ)qfree{
+	k:=dup(n);
+	g:=λ(){ return move(k); };
+	k:=g()+1;
+	w:=if k==2 { X(x) } else { x };
+	return w;
+}
+def localFunction(x:𝔹,const n:!ℕ)qfree{
+	k:=dup(n);
+	def g(){ return move(k)+1; }
+	k:=g();
+	w:=if k==2 { X(x) } else { x };
+	return w;
+}
+def main(){
+	n:=1;
+	a:=measure(reverse(sameStatement)(0:𝔹,n));
+	b:=measure(reverse(viaTemporary)(0:𝔹,n));
+	c:=measure(reverse(namedLambda)(1:𝔹,n));
+	d:=measure(reverse(localFunction)(0:𝔹,n));
+	e:=measure(reverse(viaTemporary)(1:𝔹,n+1));
+	f:=measure(namedLambda(0:𝔹,n));
+	assert(a&&b&&!c&&d&&e&&f);
+	return (a,b,c,d,e,f);
+}

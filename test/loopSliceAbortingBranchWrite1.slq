@@ -1,0 +1,48 @@
+// args: --run
+
+def aborting(t:!ℕ^2,x:𝔹,const d:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	k:=0:!ℕ;
+	while k<2 {
+		k+=1;
+		c:=0:!ℕ;
+		do { c+=1; forget(q); if d { t[1]=4; assert(false); } else { q:=vector(t[0],dup(x)); } } while c<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def incomplete(t:!ℕ^2,x:𝔹,const d:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],0:𝔹);
+	k:=0:!ℕ;
+	while k<2 {
+		k+=1;
+		c:=0:!ℕ;
+		do { c+=1; forget(q); if d { t[1]=4; q:=(vector(t[0],dup(x)) coerce ⊥); } else { q:=vector(t[0],dup(x)); } } while c<2 {
+			forget(z); z:=vector(t[0],0:𝔹);
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def changedOtherwise(t:!ℕ^2,x:𝔹,const d:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],dup(x));
+	for j in 0..1 {
+		repeat 2 {
+			forget(q);
+			if d { t[0]+=1; t[1]=5; assert(false); } else { t[1]=7; q:=vector(t[0],dup(x)); }
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def main(){
+	r:=(aborting([2,3],1:𝔹,false),incomplete([1,5],0:𝔹,false),changedOtherwise([2,3],1:𝔹,false));
+	assert(r==(([4,3],1,[1,1,1,1],[0,0,0]),([3,5],0,[0,0,0],[0,0]),([4,7],1,[1,1,1],[1,1,1])));
+	return r;
+}

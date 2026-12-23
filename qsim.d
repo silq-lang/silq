@@ -3687,6 +3687,12 @@ struct Interpreter(QState){
 			fun=doIt(ce.e);
 			if(!argumentsFirst) arg=doIt(ce.arg);
 			static if(language==silq) arg=unionArgs(ce,arg);
+			static if(language==silq) if(fun.tag==QState.Value.Tag.closure&&fun.closure.context&&fun.closure.context.tag==QState.Value.Tag.record){ // (the call removes the moved captures from the context of the function, see `passContext`: from a copy, as the value can be shared, e.g., by both branches of a quantum conditional that call it)
+				auto context=new QState.Value;
+				*context=*fun.closure.context;
+				context.record=context.record.dup;
+				fun.closure=QState.Closure(fun.closure.fun,context);
+			}
 			auto r=qstate.call(fun,arg,ce.type,ce.loc);
 			if(ce.newFunctionVar) qstate.assignTo(ce.newFunctionVar.getName,fun);
 			else if(fun.tag==QState.Value.Tag.closure&&fun.closure.context&&(id?id.name !in qstate.vars:!ce.e.constLookup)) // (the call consumed the function value, e.g., a `once` lambda: its `const` captures are copies)
@@ -4469,7 +4475,7 @@ struct Interpreter(QState){
 				}
 			}else{
 				auto f=ce.e,oft=cast(ProductTy)f.type;
-				if(oft.annotation>=Annotation.qfree&&oft.nargs&&oft.isConst.all){
+				if(oft.annotation>=Annotation.qfree&&oft.nargs&&oft.isConstForReverse.all){ // (also classical parameters that are not `const`, which the reversal takes as inputs, e.g., `n` for `zeros(k):=w` with `def zeros(n:!ℕ)qfree:𝔹^n`, whose reversed function would take a value whose type depends on them)
 					auto oldConstLookup=ce.constLookup;
 					ce.constLookup=true;
 					scope(exit) ce.constLookup=oldConstLookup;
@@ -4771,12 +4777,12 @@ struct Interpreter(QState){
 			openUnions(ae.witnesses,ae.opened,rhs);
 			assignTo(lhs,rhs,ae.replacements);
 		}
-	void openUnions(VarDecl[] witnesses,Expression[] opened,ref QState.Value rhs,bool define=true){ // (the witnesses of the unions of the value, from its pairs, see `ast.semantic_.openUnions` and `convertUnion`; without `define`, they are defined already, see `OpenExp`)
+	void openUnions(VarDecl[] witnesses,Expression[] opened,ref QState.Value rhs,bool define=true,bool consume=true){ // (the witnesses of the unions of the value, from its pairs, see `ast.semantic_.openUnions` and `convertUnion`; without `define`, they are defined already, see `OpenExp`; without `consume`, the value is not consumed, e.g., that of a `const` parameter, which the caller still has, see `runFun`)
 			foreach(i,w;witnesses){
 				if(cast(ArrayTy)opened[i]){ // (its length is the witness, see `ast.semantic_.declareWitnesses`)
 					enforce(rhs.tag==QState.Value.Tag.array_,"bad value of an array type");
 					if(define) qstate.assignTo(w.getName,qstate.makeInteger(ℤ(rhs.array_.length)));
-					rhs=convertTo(rhs,evalType(closedType(opened[i+1])),true,false,opened[i]);
+					rhs=consume?convertTo(rhs,evalType(closedType(opened[i+1])),true,false,opened[i]):unionView(rhs,evalType(closedType(opened[i+1])),false,opened[i+1],opened[i]); // (a conversion that consumes the value marks its quantum variables as consumed when they are read, which would make them dangling references in the variables that still hold them)
 					continue;
 				}
 				auto type=evalType(closedType(opened[i]));
@@ -5017,7 +5023,7 @@ struct Interpreter(QState){
 			if(v&&(mentionsUnion(p.vtype)||mentionsUnion(v.type))) qstate.vars[p.getName]=unionView(*v,evalType(closedType(p.vtype)));
 			if(v&&p.witnesses.length){ // (of a `const` parameter, see `ast.semantic_.openParameters`)
 				auto pv=qstate.vars[p.getName];
-				openUnions(p.witnesses,p.opened,pv);
+				openUnions(p.witnesses,p.opened,pv,true,false);
 			}
 		}
 		if(functionDef.rret) runExp(functionDef.rret);

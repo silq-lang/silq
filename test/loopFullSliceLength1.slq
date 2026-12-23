@@ -1,0 +1,38 @@
+// args: --run
+
+def constVector(){ // (`t[0..2]` is all of `t:!ℕ^2`: the join of the types of `q` before and after the iterations, `𝔹^t[0]` and `⋃[t':!ℕ^2]. 𝔹^t'[0..2][0]`, gives the whole array a variable, as the decay does)
+	t:=[2,3];
+	q:=vector(t[0],0:𝔹);
+	k:=0;
+	do{ k+=1; forget(q); q:=vector(t[0..2][0],0:𝔹); for i in 0..2 { t[0..2]=[2,2]; } t[0..2]=[2,1]; }while k<2;
+	return (t,measure(q):!𝔹[]);
+}
+
+def quantumCopy(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	k:=0;
+	do{ k+=1; forget(q); q:=vector(t[0..2][0],dup(x)); for i in 0..2 { t[0..2]=[2,2]; } t[0..2]=[2,1]; }while k<2;
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def twoVectors(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0..1][0],0:𝔹);
+	k:=0;
+	do{ k+=1; forget(q); q:=vector(t[0..2][0],dup(x)); for i in 0..2 { t[0..2]=[2,2]; } t[0..2]=[2,1]; }while k<2;
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[],measure(x));
+}
+
+def main(){
+	r1:=constVector();
+	r2:=quantumCopy();
+	r3:=twoVectors();
+	assert(r1==([2,1],[0,0]:!𝔹[]));
+	assert(r2==([2,1],[1,1]:!𝔹[],1:!𝔹));
+	assert(r3==([2,1],[1,1]:!𝔹[],[0,0]:!𝔹[],1:!𝔹));
+	return (r1,r2,r3);
+}

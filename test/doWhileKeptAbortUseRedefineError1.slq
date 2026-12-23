@@ -1,0 +1,34 @@
+def usedAfter(m:!ℕ){ // (the version of `x` after the loop that the conditional merges from the branch that does not abort is used after the conditional: the definition after it is a redefinition, as without the conditional, unlike in `doWhileKeptAbortRedefine1`)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	t:=dup(x); forget(t);
+	x:=vector(m+1,0:𝔹); /// error
+	return s+measure(x).length;
+}
+def usedBetween(m:!ℕ){ // (between two such conditionals)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	t:=dup(x); forget(t);
+	if splitCond() { m:=move(m); assert(false); }
+	x:=vector(m+1,0:𝔹); /// error
+	return s+measure(x).length;
+}
+def definedInLoop(m:!ℕ){ // (defined again in a later loop)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	t:=dup(x); forget(t);
+	repeat 2 { x:=vector(m+1,0:𝔹); s+=measure(x).length; } /// error
+	return s;
+}
+def unused(m:!ℕ){ // (not used after two such conditionals)
+	s:=0; j:=0;
+	do { x:=vector(m,1:𝔹); w:=measure(x); s+=w.length; j+=1; } while j<2;
+	if splitCond() { m:=move(m); assert(false); }
+	if splitCond() { m:=move(m); assert(false); }
+	x:=vector(m+1,0:𝔹);
+	return s+measure(x).length;
+}
+def splitCond()⇒false;

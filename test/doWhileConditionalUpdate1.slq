@@ -1,0 +1,19 @@
+// args: --run
+
+def counted(m:!ℕ){
+	s:=0; j:=0;
+	do { s+=m; (if true then j else j)+=1; } while j<2;
+	return s;
+}
+
+def chosen(c:!𝔹,m:!ℕ){
+	s:=0; j:=0;
+	do { (if c then j else j)+=m; s+=1; } while j<2*m;
+	return (j,s);
+}
+
+def main(){
+	assert(counted(3)==6);
+	assert(chosen(true,2)==(4,2));
+	assert(chosen(false,1)==(2,2));
+}

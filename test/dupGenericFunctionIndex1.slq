@@ -1,0 +1,26 @@
+// args: --run
+
+def tag[τs:*[]][i:!ℕ](const x:τs[i]) ⇒ i;
+def inj[τs:*[]][j:!ℕ](x:τs[j]): ⋃[i:!ℕ]. τs[i] ⇒ x;
+def apply[τs:*[]][σ:*](x:⋃[i:!ℕ]. τs[i])(const fs:∏[τ→σ for τ in τs])⇒fs[(let { a:=dup(tag); } in a)[τs](x)](x);
+def applyTwice[τs:*[]][σ:*](x:⋃[i:!ℕ]. τs[i])(const fs:∏[τ→σ for τ in τs])⇒fs[(let { a:=dup(tag); b:=dup(a); forget(a); } in b)[τs](x)](x);
+
+def classicalPayloads(){
+	x:=inj[[!ℕ,!𝔹]][1](true);
+	y:=inj[[!ℕ,!𝔹]][0](4);
+	fs:=(λ(a:!ℕ)⇒a+1,λ(b:!𝔹)⇒if b then 10 else 20);
+	return (apply[[!ℕ,!𝔹]][!ℕ](x)(fs),apply[[!ℕ,!𝔹]][!ℕ](y)(fs),applyTwice[[!ℕ,!𝔹]][!ℕ](x)(fs));
+}
+
+def quantumPayloads(){
+	b:=inj[[𝔹,𝔹^2,!ℕ]][1](vector(2,0:𝔹));
+	c:=inj[[𝔹,𝔹^2,!ℕ]][2](3);
+	fs:=(λ(q:𝔹)⇒measure(q),λ(v:𝔹^2){ v[0]:=X(v[0]); w:=measure(v); return w[0]&&!w[1]; },λ(n:!ℕ)⇒n>2);
+	return (apply[[𝔹,𝔹^2,!ℕ]][!𝔹](b)(fs),applyTwice[[𝔹,𝔹^2,!ℕ]][!𝔹](c)(fs));
+}
+
+def main(){
+	r:=(classicalPayloads(),quantumPayloads());
+	assert(r==((10,5,10),(true,true)));
+	return r;
+}

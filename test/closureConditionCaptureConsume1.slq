@@ -1,0 +1,32 @@
+// args: --run
+
+def topLevel(x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	if b&&c { c:=(λ()⇒X(c))(); }
+	return (a,b,c);
+}
+def thenBranch(x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	if b&&c { if b==a { c:=(λ()⇒X(c))(); } else { c:=X(c); } c:=X(c); }
+	return (a,b,c);
+}
+def looped[n:!ℕ](x:𝔹,y:𝔹)lifted{
+	(a,b,c):=(x,y,x);
+	repeat n { if b&&c { if b==a { c:=X(c); } else { c:=(λ()⇒X(c))(); } c:=X(c); } if !c { } }
+	return (a,b,c);
+}
+def localFunction(x:𝔹,y:𝔹)lifted{
+	(b,c):=(y,x);
+	if c { def flip()⇒X(c); c:=flip(); }
+	return (b,c);
+}
+def main(){
+	x:=H(0:𝔹);
+	(a1,b1,c1):=measure(topLevel(x,1:𝔹));
+	(a2,b2,c2):=measure(thenBranch(x,1:𝔹));
+	(a3,b3,c3):=measure(looped[2](x,1:𝔹));
+	(b4,c4):=measure(localFunction(x,0:𝔹));
+	m:=measure(x);
+	assert(a1==m&&b1==1&&c1==0&&a2==m&&b2==1&&c2==m&&a3==m&&b3==1&&c3==m&&b4==0&&c4==0);
+	return (b1,c1,b4,c4);
+}

@@ -1,0 +1,70 @@
+// args: --run
+
+def changed(n:!ℕ){
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		t[2]+=1;
+	} while c<2;
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[]);
+}
+
+def branch(n:!ℕ,d:!𝔹){
+	t:=[n,n,n];
+	q:=vector(t[1],1:!𝔹);
+	c:=0;
+	do {
+		c+=1;
+		if d { t[0]+=c; }
+	} while c<3;
+	q:=q:⋃[u:!ℕ^3]. !𝔹^u[1];
+	return (t,q:!𝔹[]);
+}
+
+def integer(n:!ℕ){
+	t:=[n,n,n];
+	x:=1:!uint[t[2]];
+	c:=0;
+	do {
+		c+=1;
+		t[1]+=c;
+	} while c<2;
+	x:=x:⋃[u:!ℕ^3]. !uint[u[2]];
+	return (t,x);
+}
+
+def updated(n:!ℕ){ // (the body updates a component of `q`, which opens its union in the next iteration)
+	t:=[n,n,n];
+	q:=vector(t[0],0:𝔹);
+	c:=0;
+	do {
+		c+=1;
+		q[0]:=H(q[0]);
+		t[2]+=1;
+	} while c<2;
+	q:=q:⋃[u:!ℕ^3]. 𝔹^u[0];
+	return (t,measure(q):!𝔹[]);
+}
+
+def doubled(n:!ℕ){ // (the body updates the integer, which opens its union in the next iteration)
+	t:=[n,n,n];
+	x:=1:!uint[t[2]];
+	c:=0;
+	do {
+		c+=1;
+		x*=2;
+		t[0]+=c;
+	} while c<2;
+	return (t,x as !ℕ);
+}
+
+def main(){
+	assert(changed(2)==([2,2,4],[0,0]));
+	assert(branch(1,true)==([7,1,1],[1])&&branch(1,false)==([1,1,1],[1]));
+	assert(integer(3)==([3,6,3],1));
+	assert(updated(2)==([2,2,4],[0,0]));
+	assert(doubled(3)==([6,3,3],4));
+}

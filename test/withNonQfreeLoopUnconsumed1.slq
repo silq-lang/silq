@@ -1,0 +1,30 @@
+def whileLoop(){
+	b:=0:𝔹;
+	w:=0:𝔹;
+	i:=0;
+	while i<2 {
+		with { w:=H(w); } do { b:=X(b); } /// error
+		i+=1;
+	}
+}
+def repeatLoop(n:!ℕ){
+	b:=0:𝔹;
+	w:=0:𝔹;
+	repeat n { with { w:=H(w); } do { b:=X(b); } } /// error
+}
+def branchInLoop(c:!𝔹,n:!ℕ){
+	b:=0:𝔹;
+	w:=0:𝔹;
+	arr:=[1,2,3]:!ℕ[];
+	for i in 0..n {
+		if c { if i>=10 { arr[2]=6; } }
+		with { w:=H(w); } do { b:=X(b); } /// error
+	}
+	return arr;
+}
+def measured(n:!ℕ){ // (accepted: `w` is measured after the loop)
+	b:=0:𝔹;
+	w:=0:𝔹;
+	repeat n { with { w:=H(w); } do { b:=X(b); } }
+	return (measure(w),measure(b));
+}

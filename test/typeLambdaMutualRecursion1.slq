@@ -1,0 +1,33 @@
+// args: --run
+
+def f(m:!ℕ):!ℕ{
+	r:=0:!ℕ;
+	for i in 0..m{
+		v:=vector((λ(){ a:=g(i); return a; })(),0:𝔹);
+		l:=v.length;
+		forget(v=vector(l,0:𝔹));
+		r+=l+1;
+	}
+	z:=measure(H(H(0:𝔹)));
+	r+=z;
+	return r;
+}
+def g(n:!ℕ){
+	return f(n);
+}
+def h(m:!ℕ):!ℕ{
+	if m==0 { return 0; }
+	v:=vector((λ(){ a:=k(m-1); return a+1; })(),0:𝔹);
+	l:=v.length;
+	forget(v=vector(l,0:𝔹));
+	z:=measure(H(H(0:𝔹)));
+	return l+z;
+}
+def k(n:!ℕ){
+	return h(n);
+}
+def main(){
+	r:=(f(3),g(2),h(3));
+	assert(r==(7,3,3));
+	return r;
+}

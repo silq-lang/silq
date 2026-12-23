@@ -1,0 +1,26 @@
+// args: --compile
+
+def splitAround(y:𝔹^0){
+	with {
+		(a:𝔹^1)~(b,)~(c):=y;
+	} do {
+		b:=H(b);
+	}
+	return y;
+}
+def flipFirst(y:𝔹^0)qfree:𝔹^0{
+	(a:𝔹^1)~(c):=y;
+	a[0]:=X(a[0]);
+	return a~c;
+}
+def appendRest(y:𝔹^0)qfree:𝔹^0{
+	(a:𝔹^1)~(c):=y;
+	a[0]:=X(a[0]);
+	a~=c;
+	return a;
+}
+def incFirst(y:!ℕ^0)qfree:!ℕ^0{
+	(a:!ℕ^1)~(c):=y;
+	a[0]+=1;
+	return a~c;
+}

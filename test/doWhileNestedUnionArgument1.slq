@@ -1,0 +1,87 @@
+// args: --run
+
+def keep[τ:*](const y:τ)⇒dup(y);
+
+def duplicated(n:!ℕ,c:!𝔹){
+	t:=[n,n+1];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	i:=0;
+	do{
+		i+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		j:=0;
+		do{
+			j+=1;
+			t[0]+=1;
+		}while j<1;
+		b:=c:𝔹;
+		if measure(b) {
+			forget(q);
+			q:=vector(t[0],dup(x));
+		}
+		y:=dup(q);
+		forget(y);
+	}while i<2;
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def measured(n:!ℕ,c:!𝔹){
+	t:=[n,n+1];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	i:=0;
+	do{
+		i+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		j:=0;
+		do{
+			j+=1;
+			t[0]+=1;
+		}while j<1;
+		b:=c:𝔹;
+		if measure(b) {
+			forget(q);
+			q:=vector(t[0],dup(x));
+		}
+		z:=measure(dup(q));
+	}while i<2;
+	return (t,measure(q):!𝔹[],measure(x),z:!𝔹[]);
+}
+
+def generic(n:!ℕ,c:!𝔹){
+	t:=[n,n+1];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	i:=0;
+	do{
+		i+=1;
+		forget(q);
+		q:=vector(t[0],dup(x));
+		j:=0;
+		do{
+			j+=1;
+			t[0]+=1;
+		}while j<1;
+		b:=c:𝔹;
+		if measure(b) {
+			forget(q);
+			q:=vector(t[0],dup(x));
+		}
+		y:=keep(q);
+		forget(y);
+	}while i<2;
+	return (t,measure(q):!𝔹[],measure(x));
+}
+
+def main(){
+	a:=(duplicated(2,true),duplicated(2,false));
+	assert(a[0][1].length==4&&a[1][1].length==3);
+	b:=(measured(2,true),measured(2,false));
+	assert(b[0][3].length==4&&b[1][3].length==3);
+	c:=(generic(2,true),generic(2,false));
+	assert(c[0][1].length==4&&c[1][1].length==3);
+	return (a,b,c);
+}

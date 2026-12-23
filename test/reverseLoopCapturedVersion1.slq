@@ -1,0 +1,46 @@
+// args: --run
+
+def typeofMention(m:!ℕ){
+	t:=(1,5):!ℕ^2;
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	repeat m {
+		forget(q); q:=reverse(λ(y:typeof(vector(t[0],dup(x))))qfree⇒y)(vector(t[0],dup(x)));
+		t[0]+=1;
+		forget(q); q:=vector(t[0],dup(x));
+	}
+	w:=measure(q);
+	return (w.length,t[0],measure(x));
+}
+def directCapture(m:!ℕ){
+	n:=2:!ℕ;
+	x:=1:𝔹;
+	r:=0:!ℕ;
+	i:=0:!ℕ;
+	while i<m {
+		q:=reverse(λ(y:𝔹^n)mfree⇒y)(vector(n,dup(x)));
+		w:=measure(q);
+		r+=w.length;
+		n+=1;
+		i+=1;
+	}
+	return (r,n,measure(x));
+}
+def localFunction(m:!ℕ){
+	t:=(0,5):!ℕ^2;
+	x:=1:𝔹;
+	r:=0:!ℕ;
+	for i in 0..m {
+		def g(y:𝔹^(t[0]))qfree⇒y;
+		q:=reverse(g)(vector(t[0],dup(x)));
+		w:=measure(q);
+		r+=w.length;
+		if i%2==0 { t[0]+=2; }
+	}
+	return (r,t[0],measure(x));
+}
+def main(){
+	r:=(typeofMention(2),directCapture(3),localFunction(3));
+	assert(r==((3,3,1),(9,5,1),(4,4,1)));
+	return r;
+}

@@ -1,0 +1,9 @@
+
+def splitCond()⇒false;
+def returning(w:𝔹,j:!𝔹){
+	cp:=dup(w);
+	p:=dup(cp); /// error
+	if j { w:=X(w); t:=measure(p); } /// note
+	if false { t:=measure(p); } else { t:=measure(p); } /// error
+	if splitCond() { return (w,0:!𝔹); } else { return (w,t); }
+}

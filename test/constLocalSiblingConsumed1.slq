@@ -1,0 +1,27 @@
+// args: --run
+
+def aborting(y:𝔹,const c:!𝔹){
+	const a:=dup(y);
+	if c { y:=move(y); assert(false); }
+	s:=dup(a);
+	return (y,s);
+}
+def abortingElse(y:𝔹,const c:!𝔹){
+	const a:=dup(y);
+	if c { y:=X(y); assert(false); } else { s:=dup(a); return (y,s); }
+}
+def changed(y:𝔹,const c:!𝔹){
+	const a:=dup(y);
+	if c { y:=X(y); } else { s:=dup(a); forget(s=a); }
+	return y;
+}
+def unused(y:𝔹,const c:!𝔹){
+	const a:=dup(y);
+	if c { y:=move(y); y:=X(y); }
+	return y;
+}
+def main(){
+	r:=(measure(aborting(1:𝔹,false)),measure(abortingElse(0:𝔹,false)),measure(changed(1:𝔹,true)),measure(changed(1:𝔹,false)),measure(unused(0:𝔹,true)),measure(unused(1:𝔹,false)));
+	assert(r==((1,1),(0,0),0,1,1,1));
+	return r;
+}

@@ -1,0 +1,7 @@
+// args: --inference-limit=10
+
+def pairWithSelf(k:!ℕ){ /// error
+	n:=k+1;
+	v:=vector(n,0:!𝔹);
+	return (v,pairWithSelf); // (each repetition of the inference adds a layer to the union of the result, whose type contains the type of the function)
+}

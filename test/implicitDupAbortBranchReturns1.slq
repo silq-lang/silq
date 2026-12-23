@@ -1,0 +1,84 @@
+// args: --run
+
+def h(x:𝔹){ return measure(x); }
+def g(const x:𝔹){ return measure(dup(x)); }
+
+def moveThenAbort(a:𝔹,c:!𝔹){ // (the branch that aborts consumes `v0`, which `v1` depends on; the other branch, which returns, consumes `a`, which `v0` depends on, before it uses `v1`, which the implicit `dup` at `h(v1)` keeps)
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=h(v1);
+	if c { v0:=move(v0); assert(false); } else {
+		x:=X(a);
+		t:=measure(v1);
+		return (measure(x),measure(v0),t1,t);
+	}
+}
+
+def forgetThenAbort(a:𝔹,c:!𝔹){
+	v0:=dup(a);
+	v1:=dup(v0);
+	t1:=h(v1);
+	if c { forget(v0); assert(false); } else {
+		x:=X(a);
+		t:=g(v1);
+		return (measure(x),measure(v1),measure(v0),t1,t);
+	}
+}
+
+def continued(a:𝔹,c:!𝔹){ // (the code after the conditional continues the other branch)
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=h(v1);
+	if c { forget(v0); assert(false); } else {
+		x:=X(a);
+		t:=measure(v1);
+		y:=measure(x);
+	}
+	return (y,measure(v0),t1,t);
+}
+
+def abortsElse(a:𝔹,c:!𝔹){ // (the branches in the other order)
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=h(v1);
+	if !c {
+		x:=X(a);
+		t:=measure(v1);
+		return (measure(x),measure(v0),t1,t);
+	} else { m:=h(v0); assert(false); }
+}
+
+def nestedAborts(a:𝔹,k:!𝔹,m:!𝔹,p:!𝔹){ // (the other branch also aborts on some paths, in nested conditionals)
+	v0:=dup(a);
+	v1:=!v0;
+	t1:=h(v1);
+	if p { v0:=move(v0); assert(false); } else {
+		if k {
+			if m { t:=h(v1); assert(false); }
+		} else {
+			if m {
+				x:=(a,true);
+				y:=measure(x);
+				t:=g(v1);
+				assert(false);
+			}
+			assert(false);
+		}
+		t2:=measure(v1);
+		return (a,t1,t2);
+	}
+}
+
+def main(){
+	r1:=(moveThenAbort(0:𝔹,false),moveThenAbort(1:𝔹,false));
+	r2:=(forgetThenAbort(0:𝔹,false),forgetThenAbort(1:𝔹,false));
+	r3:=(abortsElse(0:𝔹,false),abortsElse(1:𝔹,false));
+	r4:=(measure(nestedAborts(0:𝔹,true,false,false)),measure(nestedAborts(1:𝔹,true,false,false)));
+	r5:=(continued(0:𝔹,false),continued(1:𝔹,false));
+	assert(r1==((1,0,1,1),(0,1,0,0)));
+	assert(r2==((1,0,0,0,0),(0,1,1,1,1)));
+	assert(r3==((1,0,1,1),(0,1,0,0)));
+	assert(r4==((0,1,1),(1,0,0)));
+	assert(r5==((1,0,1,1),(0,1,0,0)));
+	return (r1,r2,r3,r4,r5);
+}

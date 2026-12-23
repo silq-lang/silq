@@ -1,0 +1,18 @@
+// args: --check --run
+
+def five(k:!ℕ)⇒vector(let {
+	a:=k+1;
+	def go(n:!ℕ):!ℕ{
+		def lf(){ return go(0)+move(a); }
+		if n>0 { return lf(); }
+		return 0;
+	}
+} in go(1),true);
+def lambdaRead(k:!ℕ,b:!𝔹)⇒vector(let { a:=k+2; c:=k; def go(n:!ℕ):!ℕ{ g:=λ(m:!ℕ)⇒go(m)+move(a)+c; if n>0 { return g(n-1)+1; } return c; } } in go(2),b);
+def nestedTwice(k:!ℕ)⇒vector(let { a:=k; def go(n:!ℕ):!ℕ{ def lf(m:!ℕ){ def lf2(){ return go(m)+move(a); } return lf2(); } if n>0 { return lf(n-1); } return 1; } } in go(1),false);
+def main(){
+	x:=five(1); y:=lambdaRead(0,true); z:=nestedTwice(2);
+	r:=(measure(x),measure(y),measure(z));
+	assert(r==([1,1],[1,1,1,1,1,1],[0,0,0]));
+	return r;
+}

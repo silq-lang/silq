@@ -1,0 +1,71 @@
+// args: --run
+
+def twoVectors(t:!ℕ^2,x:𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],dup(x));
+	for j in 0..1 {
+		repeat 2 {
+			forget(q);
+			with { w:=vector(t[0],dup(x)); } do { q:=dup(w); }
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def abortingBranch(t:!ℕ^2,x:𝔹,const d:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],dup(x));
+	for j in 0..1 {
+		repeat 2 {
+			forget(q);
+			if d { t[0]+=1; t[1]=5; assert(false); } else { t[1]=7; with { w:=vector(t[0],dup(x)); } do { q:=dup(w); } }
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def branchInBody(t:!ℕ^2,x:𝔹,const c:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],dup(x));
+	for j in 0..1 {
+		repeat 2 {
+			forget(q);
+			with { w:=vector(t[0],dup(x)); } do { if c { q:=dup(w); } else { q:=vector(t[0],dup(x)); } }
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def twoComponents(t:!ℕ^2,x:𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[1],dup(x));
+	for j in 0..2 {
+		repeat 2 {
+			forget(q);
+			with { w:=vector(t[0],dup(x)); v:=vector(t[1],dup(x)); } do { q:=dup(w); forget(z); z:=dup(v); }
+			t[0]+=1; t[1]+=j;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def classicalCopy(t:!ℕ^2,x:𝔹,const b:!𝔹){
+	q:=vector(t[0],dup(x));
+	z:=vector(t[0],dup(x));
+	for j in 0..1 {
+		repeat 2 {
+			forget(q);
+			with { c:=dup(t[0]); w:=vector(c,dup(x)); } do { if b { q:=dup(w); } else { q:=vector(t[0],dup(x)); } }
+			forget(z); z:=vector(t[0],dup(x));
+			t[0]+=1;
+		}
+	}
+	return (t,measure(x),measure(q):!𝔹[],measure(z):!𝔹[]);
+}
+def main(){
+	r:=(twoVectors([2,3],1:𝔹),abortingBranch([2,3],1:𝔹,false),branchInBody([1,3],0:𝔹,false),twoComponents([2,1],1:𝔹),classicalCopy([1,2],1:𝔹,true));
+	assert(r==(([4,3],1,[1,1,1],[1,1,1]),([4,7],1,[1,1,1],[1,1,1]),([3,3],0,[0,0],[0,0]),([6,3],1,[1,1,1,1,1],[1,1]),([3,2],1,[1,1],[1,1])));
+	return r;
+}

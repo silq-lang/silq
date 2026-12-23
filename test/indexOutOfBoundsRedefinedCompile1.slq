@@ -1,0 +1,44 @@
+
+def redefined(n:!ℕ){
+	q:=0:𝔹;
+	q:=if (n,)[2]<1 { q } else { X(q) };
+	return measure(q);
+}
+def redefinedArgument(n:!ℕ){
+	q:=0:𝔹;
+	q:=H(if (n,)[2]<1 { q } else { X(q) });
+	return measure(q);
+}
+def redefinedTuple(n:!ℕ){
+	q:=0:𝔹;
+	(q,r):=(if (n,)[2]<1 { q } else { X(q) },1);
+	return (measure(q),r);
+}
+def redefinedComponent(n:!ℕ){
+	x:=vector(2,0:𝔹);
+	x[0]:=if (n,)[2]<1 { x[0] } else { X(x[0]) };
+	return measure(x);
+}
+def redefinedBeforeLoop(n:!ℕ){
+	q:=0:𝔹;
+	q:=if (n,)[2]<1 { q } else { X(q) };
+	k:=0;
+	while k<3 { k+=1; q:=X(q); }
+	return measure(q);
+}
+def redefinedInBranch(n:!ℕ){
+	q:=0:𝔹;
+	if n<1 { q:=if (n,)[2]<1 { q } else { X(q) }; }
+	return measure(q);
+}
+def redefinedInClosure(n:!ℕ){
+	q:=0:𝔹;
+	g:=λ(q:𝔹){ q:=if (n,)[2]<1 { q } else { X(q) }; return q; };
+	q:=g(q);
+	return measure(q);
+}
+def redefinedInLoop(n:!ℕ){
+	q:=0:𝔹;
+	for i in 0..2 { q:=if (n,)[2]<1 { q } else { X(q) }; }
+	return measure(q);
+}

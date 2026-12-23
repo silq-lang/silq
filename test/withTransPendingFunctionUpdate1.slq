@@ -1,0 +1,22 @@
+def updated(){
+	r:=0:𝔹;
+	with {
+		y:=0:𝔹;
+		a:=vector(4,0:𝔹); h⊕=a[0]; forget(a); /// error
+	} do { r⊕=y; }
+	return measure(r);
+}
+def h(){ return updated(); }
+
+def sliced(n:!ℕ){
+	r:=0:𝔹;
+	with {
+		y:=0:𝔹;
+		repeat n { a:=vector(4,0:𝔹); a[2]:=X(a[2]); (a[0..2],c):=(a[2..4],a[0..2]); main⊕=a[0]; } /// error
+	} do { r⊕=y; }
+	return measure(r);
+}
+
+def main(){
+	return sliced(1);
+}

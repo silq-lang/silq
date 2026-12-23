@@ -1,0 +1,17 @@
+// args: --run
+
+def withCoerced(){
+	n:=0;
+	a:=𝔹^n;
+	with { w:=vector(0,1:𝔹) coerce a; } do { x:=dup(w); }
+	return measure(x).length;
+}
+def withCoercedNested(){
+	n:=0;
+	a:=𝔹^n;
+	with { w:=vector(0,1:𝔹) coerce a; } do { with { v:=vector(0,0:𝔹) coerce a; } do { x:=dup(w); y:=dup(v); } }
+	return (measure(x).length,measure(y).length);
+}
+def main(){
+	return (withCoerced(),withCoercedNested());
+}

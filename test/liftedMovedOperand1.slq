@@ -1,0 +1,59 @@
+// args: --check --run
+
+def g(const a:𝔹,const b:𝔹)qfree:𝔹⇒a&b;
+
+def andOperand(const c:𝔹,x:𝔹,y:𝔹)qfree:𝔹×𝔹{
+	t:=x⊕c;
+	u:=dup(x);
+	y⊕=move(t)&u;
+	return (x,y);
+}
+
+def notOperand(const c:𝔹,x:𝔹,y:𝔹)qfree:𝔹×𝔹{
+	t:=x⊕c;
+	y⊕=¬move(t);
+	return (x,y);
+}
+
+def nestedOperands(const c:𝔹,x:𝔹,y:𝔹)qfree:𝔹×𝔹{
+	t:=x⊕c;
+	u:=dup(x);
+	y⊕=(move(t)⊕c)&u;
+	return (x,y);
+}
+
+def callArgument(const c:𝔹,x:𝔹,y:𝔹)qfree:𝔹×𝔹{
+	t:=x⊕c;
+	u:=dup(x);
+	y⊕=g(move(t)&u,u);
+	return (x,y);
+}
+
+def quantumCondition(const c:𝔹,x:𝔹,y:𝔹):𝔹×𝔹{
+	t:=x⊕c;
+	u:=dup(x);
+	if move(t)&u { y:=X(y); }
+	return (x,y);
+}
+
+def comparisonOperand(c:!𝔹,y:𝔹):𝔹×𝔹{
+	x:=dup(y);
+	r:=c&(dup(move(x))==1);
+	return (r,y);
+}
+
+def main(){
+	r1:=measure(andOperand(0:𝔹,1:𝔹,0:𝔹),andOperand(1:𝔹,1:𝔹,0:𝔹),andOperand(1:𝔹,0:𝔹,1:𝔹));
+	r2:=measure(notOperand(0:𝔹,1:𝔹,0:𝔹),notOperand(1:𝔹,1:𝔹,0:𝔹));
+	r3:=measure(nestedOperands(0:𝔹,1:𝔹,0:𝔹),nestedOperands(1:𝔹,1:𝔹,0:𝔹));
+	r4:=measure(callArgument(0:𝔹,1:𝔹,0:𝔹),callArgument(1:𝔹,1:𝔹,1:𝔹));
+	r5:=measure(quantumCondition(0:𝔹,1:𝔹,0:𝔹),quantumCondition(1:𝔹,1:𝔹,0:𝔹));
+	r6:=measure(comparisonOperand(true,1:𝔹),comparisonOperand(false,1:𝔹),comparisonOperand(true,0:𝔹));
+	assert(r1==((1,1),(1,0),(0,1)));
+	assert(r2==((1,0),(1,1)));
+	assert(r3==((1,1),(1,1)));
+	assert(r4==((1,1),(1,1)));
+	assert(r5==((1,1),(1,0)));
+	assert(r6==((1,1),(0,1),(0,0)));
+	return (r1,r2,r3,r4,r5,r6);
+}

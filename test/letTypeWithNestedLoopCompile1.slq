@@ -1,0 +1,6 @@
+
+def nested(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=0; with { with { for i in 0..n { r+=i; } } do { } } do { } return r; } } in go(b),false);
+def ownLoop(b:!ℕ)⇒vector(let{ def go(n:!ℕ):!ℕ{ r:=0; with { with { for j in 0..n { r+=j; } } do { } for i in 0..n { r+=i; } } do { } return r; } } in go(b),false);
+def main(){
+	return (nested(3).length,ownLoop(3).length);
+}

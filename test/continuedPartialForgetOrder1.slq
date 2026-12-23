@@ -1,0 +1,37 @@
+// args: --run
+
+def aborted(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹){
+	if c { assert(false); } else { y:=X(y); if n>1 { assert(false); } t:=dup(y); }
+	forget(t);
+	return (x,y);
+}
+
+def nested(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹){
+	if c { assert(false); } else { if n>1 { assert(false); } else { (x,y):=(y,x); } t:=dup(y); }
+	forget(t);
+	return (x,y);
+}
+
+def returned(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹){
+	if c { return (x,y); } else { if n>1 { return (y,x); } else { y:=X(y); } t:=dup(y); }
+	if n==0 { x:=X(x); }
+	forget(t);
+	return (x,y);
+}
+
+def reversed(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree{
+	if c { assert(false); } else { if n>1 { assert(false); } else { y:=H(y); } t:=dup(y); }
+	forget(t);
+	return (x,y);
+}
+
+def main(){
+	(a,b):=aborted(false,1,H(0:𝔹),1:𝔹);
+	(c,d):=nested(false,0,0:𝔹,H(1:𝔹));
+	(e,f):=returned(false,0,0:𝔹,H(0:𝔹));
+	(g,h):=reversed(false,1,1:𝔹,0:𝔹);
+	(g,h):=reverse(reversed)(false,1,(g,h));
+	r:=(measure(H(a)),measure(b),measure(H(c)),measure(d),measure(e),measure(H(f)),measure(g),measure(h));
+	assert(r==(0,0,1,0,1,0,1,0));
+	return r;
+}

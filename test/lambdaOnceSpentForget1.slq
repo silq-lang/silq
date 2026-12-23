@@ -1,0 +1,40 @@
+// args: --run
+
+def xored(x:𝔹,y:𝔹){
+	foo:=λ()qfree{ x⊕=y; return x; };
+	r:=foo();
+	return (r,y);
+}
+def pair(x:𝔹,y:𝔹){
+	foo:=λ()qfree{ return (dup(y),X(x)); };
+	r:=foo();
+	return (r,y);
+}
+def forgotten(x:𝔹,y:𝔹){
+	foo:=λ()qfree{ x⊕=y; return x; };
+	r:=foo();
+	forget(foo);
+	return (r,y);
+}
+def changedAfter(x:𝔹,y:𝔹){
+	foo:=λ()qfree{ x⊕=y; return x; };
+	r:=foo();
+	y:=X(y);
+	return (r,y);
+}
+def aborting(x:𝔹,y:𝔹,c:!𝔹){
+	y:=H(H(y));
+	foo:=λ()qfree{ x⊕=y; return x; };
+	if c { assert(false); }
+	return (foo(),y);
+}
+def branches(x:𝔹,y:𝔹,c:!𝔹){
+	foo:=λ()qfree{ x⊕=y; return x; };
+	if c { r:=foo(); } else { r:=foo(); r:=X(r); }
+	return (r,y);
+}
+def main(){
+	r:=(measure(xored(0:𝔹,1:𝔹)),measure(pair(0:𝔹,1:𝔹)),measure(forgotten(1:𝔹,1:𝔹)),measure(changedAfter(0:𝔹,1:𝔹)),measure(aborting(0:𝔹,1:𝔹,false)),measure(branches(0:𝔹,1:𝔹,true)),measure(branches(0:𝔹,1:𝔹,false)));
+	assert(r==((1,1),((1,1),1),(0,1),(1,0),(1,1),(1,1),(0,1)));
+	return r;
+}

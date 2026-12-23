@@ -1,0 +1,34 @@
+// args: --run
+
+def single(x:𝔹,y:𝔹,c:!𝔹){
+	y:=H(H(y));
+	def foo(){ x⊕=y; return x; }
+	if c { assert(false); }
+	return (foo(),y);
+}
+def twice(x:𝔹,y:𝔹,c:!𝔹){
+	y:=H(H(y));
+	def foo(){ x⊕=y; return x; }
+	if c { assert(false); }
+	if c { assert(false); }
+	return (foo(),y);
+}
+def twoMoved(x:𝔹,y:𝔹,z:𝔹,c:!𝔹){
+	y:=H(H(y));
+	def foo(){ x⊕=y; z⊕=y; return (x,z); }
+	if c { assert(false); }
+	return (foo(),y);
+}
+def between(x:𝔹,y:𝔹,c:!𝔹,d:!𝔹){
+	y:=H(H(y));
+	def foo(){ x⊕=y; return x; }
+	if c { assert(false); }
+	u:=foo();
+	if d { assert(false); }
+	return (u,y);
+}
+def main(){
+	r:=(measure(single(0:𝔹,1:𝔹,false)),measure(twice(1:𝔹,1:𝔹,false)),measure(twoMoved(0:𝔹,1:𝔹,1:𝔹,false)),measure(between(0:𝔹,0:𝔹,false,false)));
+	assert(r==((1,1),(0,1),((1,0),1),(0,0)));
+	return r;
+}

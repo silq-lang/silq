@@ -1,0 +1,28 @@
+// args: --run
+
+def twice(m:!ℕ){
+	x:=vector(m,1:𝔹);
+	k:=0;
+	do{ k+=1; c:=𝔹^m; with { t:=0:!𝔹; } do { d:=c; e:=d; c:=e; } with { t:=0:!𝔹; } do { d:=c; e:=d; c:=e; } }while k<2;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def kept(m:!ℕ){
+	x:=vector(m,0:𝔹);
+	k:=0;
+	do{ k+=1; c:=𝔹^m; with { } do { d:=c; c:=d; } with { } do { d:=c; c:=d; } }while k<3;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def between(m:!ℕ){
+	x:=vector(m,1:𝔹);
+	k:=0;
+	do{ k+=1; c:=𝔹^m; with { t:=0:!𝔹; } do { d:=c; c:=d; } e:=c; with { t:=0:!𝔹; } do { c:=e; } }while k<2;
+	y:=x coerce c;
+	return (k,measure(y));
+}
+def main(){
+	r:=(twice(2),kept(1),between(3));
+	assert(r==((2,[1,1]),(3,[0]),(2,[1,1,1])));
+	return r;
+}

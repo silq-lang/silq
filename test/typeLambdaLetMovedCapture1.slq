@@ -1,0 +1,10 @@
+// args: --run
+
+def g(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=move(m)+c; def q()⇒move(t)+1; } in q())(n),0:!ℕ);
+def h(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=move(m)+c; u:=t+1; def q()⇒move(t)+1; } in q()+dup(u))(n),0:!ℕ);
+def k(n:!ℕ,c:!ℕ)⇒vector((λ(m:!ℕ)⇒let { t:=move(m)+c; def q()⇒move(t)+1; } in q())(n),0:𝔹);
+def main(){
+	r:=(g(2,1).length,h(2,1).length,measure(k(1,1)));
+	assert(r==(4,8,(0,0,0)));
+	return r;
+}

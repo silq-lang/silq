@@ -1,0 +1,26 @@
+// args: --run
+
+def forgetDiverging(const c:𝔹,n:!ℕ){
+	b:=0:𝔹;
+	w:=0:𝔹;
+	for i in 0..n {
+		if c { w:=X(w); } else { forget(b); assert(false); }
+		b:=X(b);
+	}
+	return measure(b,w);
+}
+def coerceDiverging(const c:𝔹,n:!ℕ){
+	b:=0:𝔹;
+	i:=0:!ℕ;
+	while i<n {
+		if c==c { forget(b); t:=(i coerce ⊥); }
+		b:=X(b);
+		i+=1;
+	}
+	return measure(b);
+}
+def main(){
+	r:=(forgetDiverging(1:𝔹,0),coerceDiverging(0:𝔹,0));
+	assert(r==((0,0),0));
+	return r;
+}

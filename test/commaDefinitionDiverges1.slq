@@ -1,0 +1,40 @@
+// args: --run
+
+def foo(x:𝔹){ return (x coerce ⊥); }
+
+def indexReplacement(c:!𝔹){
+	x:=[1,1];
+	i:=0;
+	if c { x[i]:=foo(x[i]), k:=3; return (x,k); }
+	return (x,i);
+}
+
+def coerced(c:!𝔹){
+	x:=[1,1];
+	i:=0;
+	if c { x[i]:=(x[i] coerce ⊥), k:=3; return (x,k); }
+	return (x,i);
+}
+
+def quantumIndex(c:!𝔹){
+	x:=vector(2,1:𝔹);
+	i:=0;
+	if c { x[i]:=foo(x[i]), k:=3; return (x,k); }
+	return (x,i);
+}
+
+def lastStatement(c:!𝔹){
+	x:=[1,1];
+	i:=0;
+	if c { x[i]:=(x[i] coerce ⊥), k:=3; }
+	return (x,i);
+}
+
+def main(){
+	(a,i):=indexReplacement(false);
+	(b,j):=coerced(false);
+	(q,k):=quantumIndex(false);
+	(d,l):=lastStatement(false);
+	assert(a==[1,1] && b==[1,1] && measure(q)==(1,1) && d==[1,1] && i==0 && j==0 && k==0 && l==0);
+	return ();
+}

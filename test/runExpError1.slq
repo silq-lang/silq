@@ -1,0 +1,2 @@
+// args: --run="main(1,2)" /// error
+def main(x:!ℕ)⇒x+1; // (the expression of `--run=` has an error, which is reported at the first line: the exit status is not `0`)
