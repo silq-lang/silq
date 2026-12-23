@@ -1,0 +1,17 @@
+__at:=t;
+def t[n:!ℕ]⇒__at[n];
+
+def emptyIndex(){
+	with { w:=(0:𝔹,)[1]; } do { x:=vector(2,0:!𝔹):w; w:=X(w); } /// error
+	return x;
+}
+
+def emptyParameter(w:⊥){
+	with { v:=w; } do { x:=vector(2,0:!𝔹):v; v:=X(v); } /// error
+	return x;
+}
+
+def cyclicAlias(){
+	with { w:=t[2]; } do { x:=vector(2,0:!𝔹):w; w:=X(w); } /// error
+	return x;
+}
