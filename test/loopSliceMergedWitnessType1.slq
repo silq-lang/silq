@@ -1,0 +1,42 @@
+// args: --run
+
+def same[τ](x:τ)qfree:τ{ return x; }
+def repeatLoop(const d:!𝔹,s:!ℕ){ // (the second call of `same` gets the type that the analysis infers for its argument, `𝔹^(n₍₂₎+1)`, where `n₍₂₎` is the witness of the opened array of the first call: with `--remove-loops`, the recomputation of `y` reads the logged `n1` in the branch)
+	y:=vector(s,1:𝔹);
+	repeat 1 {
+		y:=same(y);
+		if d { y:=y~vector(1,1:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; if d { measure(y); } }
+		else { y:=y~vector(1,0:𝔹); }
+		y:=same(y);
+	}
+	return measure(y);
+}
+def whileLoop(const d:!𝔹,s:!ℕ){ // (likewise with a longer suffix)
+	y:=vector(s,1:𝔹);
+	k:=0;
+	while k<2 {
+		k+=1;
+		y:=same(y);
+		if d { y:=y~vector(2,1:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; if d { measure(y); } }
+		else { y:=y~vector(2,0:𝔹); }
+		y:=same(y);
+	}
+	return measure(y);
+}
+def doWhileLoop(const d:!𝔹,s:!ℕ){ // (likewise in a `do`-`while` loop, with the branches swapped)
+	y:=vector(s,1:𝔹);
+	k:=0;
+	do{
+		k+=1;
+		y:=same(y);
+		if !d { y:=y~vector(1,0:𝔹); n1:=y.length; y:=y coerce 𝔹^n1; if d { measure(y); } }
+		else { y:=y~vector(1,1:𝔹); }
+		y:=same(y);
+	}while k<2;
+	return measure(y);
+}
+def main(){
+	r:=(repeatLoop(true,0),repeatLoop(false,2),whileLoop(true,1),whileLoop(false,0),doWhileLoop(true,1),doWhileLoop(false,0));
+	assert(r==([1],[1,1,0],[1,1,1,1,1],[0,0,0,0],[1,1,1],[0,0]));
+	return r;
+}
