@@ -1,0 +1,46 @@
+// args: --run
+
+def sliced(c:!ℕ){ // (with `--remove-loops`, the recomputation of the measured conditional merges `q`, which the conditional decays to a union, with `z`, whose definition there reads a logged value of `t` in the branch)
+	t:=[3,3,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	z:=vector(t[1],0:𝔹);
+	k:=0;
+	while k<3 {
+		k+=1;
+		t[1]=t[1];
+		forget(q); q:=vector(t[0],dup(x));
+		if measure(t[0]==c:𝔹) { t[0]+=1; forget(z); z:=vector(t[1],0:𝔹); }
+		t[1]+=1;
+	}
+	return (t,measure(q):!𝔹[],measure(z):!𝔹[],measure(x));
+}
+def twoVariables(c:!𝔹,s:!ℕ^3){ // (the merge keeps that the length of `q` is the first component of a tuple where the type of `z` mentions a local of the branch)
+	x:=1:𝔹;
+	q:=vector(s[0],dup(x));
+	z:=vector(s[1],0:𝔹) coerce 𝔹[];
+	if c { q:=q:⋃[t:!ℕ^3]. 𝔹^t[0]; forget(z); w:=dup(s); z:=vector(w[1]+1,0:𝔹); }
+	r:=q:⋃[t:!ℕ^3]. 𝔹^t[0];
+	return (measure(r):!𝔹[],measure(z):!𝔹[],measure(x));
+}
+def otherOrder(c:!𝔹,s:!ℕ^3){ // (likewise where the other variable comes first in the joined types)
+	x:=1:𝔹;
+	q:=vector(s[0],dup(x));
+	a:=vector(s[1],0:𝔹) coerce 𝔹[];
+	if c { q:=q:⋃[t:!ℕ^3]. 𝔹^t[0]; forget(a); w:=dup(s); a:=vector(w[1]+1,0:𝔹); }
+	r:=q:⋃[t:!ℕ^3]. 𝔹^t[0];
+	return (measure(r):!𝔹[],measure(a):!𝔹[],measure(x));
+}
+def oneVariable(c:!𝔹,s:!ℕ^3){ // (likewise for the components of a tuple)
+	x:=1:𝔹;
+	p:=(vector(s[0],dup(x)),vector(s[1],0:𝔹) coerce 𝔹[]);
+	if c { w:=(s[0]+1,s[1],s[2]); forget(p); p:=(vector(w[0],dup(x)),vector(w[1]+2,0:𝔹)); }
+	(a,b):=p;
+	r:=a:⋃[t:!ℕ^3]. 𝔹^t[0];
+	return (measure(r):!𝔹[],measure(b):!𝔹[],measure(x));
+}
+def main(){
+	r:=(sliced(2),sliced(3),twoVariables(true,(1,2,3)),twoVariables(false,(1,2,3)),otherOrder(true,(2,1,3)),otherOrder(false,(2,1,3)),oneVariable(true,(1,2,3)),oneVariable(false,(1,2,3)));
+	assert(r==(([3,6,3],[1,1,1],[0,0,0],1),([4,6,3],[1,1,1,1],[0,0,0],1),([1],[0,0,0],1),([1],[0,0],1),([1,1],[0,0],1),([1,1],[0],1),([1,1],[0,0,0,0],1),([1],[0,0],1)));
+	return r;
+}
