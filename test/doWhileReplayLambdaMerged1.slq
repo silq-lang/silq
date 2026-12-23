@@ -1,0 +1,13 @@
+// args: --run
+
+def bits(k:!ℕ):!𝔹[]⇒vector(k,0:!𝔹);
+def closure(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=bits(m+1); } else { x:=bits(m); } g:=λ(y:!𝔹^(x.length)). y.length; s+=g(vector(x.length,0:!𝔹)); forget(x); j+=1; } while j<2; return s; }
+def nested(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=bits(m+1); } else { x:=bits(m); } def g(y:!𝔹^(x.length))⇒y.length; s+=g(vector(x.length,0:!𝔹)); forget(x); j+=1; } while j<2; return s; }
+def curried(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=bits(m+1); } else { x:=bits(m); } g:=λ(z:!ℕ). λ(y:!𝔹^(x.length)). y.length+z; s+=g(j)(vector(x.length,0:!𝔹)); forget(x); j+=1; } while j<2; return s; }
+def returnType(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=bits(m+1); } else { x:=bits(m); } def g(y:!𝔹^(x.length)):!𝔹^(x.length)⇒y; s+=g(vector(x.length,0:!𝔹)).length; forget(x); j+=1; } while j<2; return s; }
+def typeParameter(m:!ℕ,c:!𝔹){ s:=0; j:=0; do { if c { x:=bits(m+1); } else { x:=bits(m); } g:=λ[n:!ℕ](y:!𝔹^(n+x.length)). y.length; s+=g[0](vector(x.length,0:!𝔹)); forget(x); j+=1; } while j<2; return s; }
+def main(){
+	r:=(closure(2,true),nested(2,false),curried(1,true),returnType(3,false),typeParameter(0,true));
+	assert(r==(6,4,5,6,2));
+	return r;
+}
