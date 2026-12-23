@@ -1,0 +1,45 @@
+// args: --run
+
+def whileLoop(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	j:=0;
+	while j<2 {
+		j+=1;
+		forget(q); q:=vector(t[0..2][0],dup(x));
+		t[1]=5;
+	}
+	return (t,measure(q),measure(x));
+}
+
+def forLoop(){
+	t:=[2,3,4];
+	x:=1:𝔹;
+	q:=vector(t[2],dup(x));
+	for i in 0..2 {
+		forget(q); q:=vector(t[1..3][1],dup(x));
+		t[0]+=i;
+	}
+	return (t,measure(q),measure(x));
+}
+
+def doWhileLoop(){
+	t:=[2,3];
+	x:=1:𝔹;
+	q:=vector(t[0],dup(x));
+	j:=0;
+	do{
+		j+=1;
+		forget(q); q:=vector(t[0..2][0],dup(x));
+	}while j<2 {
+		t[1]=5;
+	}
+	return (t,measure(q),measure(x));
+}
+
+def main(){
+	r:=(whileLoop(),forLoop(),doWhileLoop());
+	assert(r==(([2,5],[1,1],1),([3,3,4],[1,1,1,1],1),([2,5],[1,1],1)));
+	return r;
+}
