@@ -1,0 +1,30 @@
+
+def forgetValue(x0:𝔹){
+	o:=x0+x0; /// error
+	forget(o=x0);
+	v:=0:𝔹;
+	forget(v=0:𝔹);
+	return x0;
+}
+def wildcardDefinition(x0:𝔹){
+	o:_:=x0+x0; /// error
+	v:=0:𝔹;
+	return (v,x0);
+}
+def wildcardAnnotation(x0:𝔹){
+	o:=(x0+x0):_; /// error
+	v:=0:𝔹;
+	return (v,x0);
+}
+def wildcardCoercion(x0:𝔹){
+	o:=(x0+x0) coerce _; /// error
+	v:=1:𝔹;
+	return (v,x0);
+}
+def written(){
+	x:=0:ℕ; /// error
+	return 1:!ℕ;
+}
+def main(){
+	return (forgetValue(0:𝔹),wildcardDefinition(1:𝔹),written());
+}
