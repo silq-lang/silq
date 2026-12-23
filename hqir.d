@@ -6886,6 +6886,12 @@ class ScopeWriter {
 		}
 
 		if(e.witnesses.length) {
+			if(ast_ty.isEmpty(lhs.type)) { // (the left-hand side has an empty type, e.g., a tuple with a component of type `⊥` in the union that the definition opens: the definition does not complete)
+				valDeallocError(genExpr(rhs));
+				auto r = new CReg();
+				ccg.writeCOp(opAbort, [r], []);
+				return Result.aborts(r);
+			}
 			genLhs(lhs, openUnions(e.witnesses, e.opened, genExpr(rhs)), e.opened[$ - 1]);
 			return Result.passes();
 		}

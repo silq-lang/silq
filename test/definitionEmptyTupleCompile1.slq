@@ -1,0 +1,23 @@
+// args: --compile
+
+def coercedEmpty(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	(n coerce ⊥)=3;
+	return (n,x);
+}
+def assignedEmpty(n:!ℕ){
+	x:=vector(n,1:𝔹);
+	n=n coerce ⊥;
+	return (n,x);
+}
+def capturedEmpty(){
+	n:=2;
+	f:=λ(){ x:=vector(n,0:𝔹); (n coerce ⊥)=3; return (n,x); };
+	return f;
+}
+def main(){
+	(l,w):=coercedEmpty(2);
+	(k,v):=assignedEmpty(3);
+	(m,u):=capturedEmpty()();
+	return (l,measure(w),k,measure(v),m,measure(u));
+}
