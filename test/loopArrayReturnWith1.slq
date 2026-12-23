@@ -1,0 +1,40 @@
+// args: --run
+
+def returnInWith(xs:!ℕ[]):!ℕ{
+	for t in 0..2 {
+		for x in xs {
+			if x>2 { with { k:=2; } do { return x+k; } }
+			with { k:=2; } do { return x+k; }
+		}
+	}
+	return 1;
+}
+
+def repeatAround(xs:!ℕ[]):!ℕ{
+	repeat 2 {
+		for x in xs {
+			if x>2 { with { k:=2; } do { return x+k; } }
+			with { k:=2; } do { return x+k; }
+		}
+	}
+	return 1;
+}
+
+def generated(const c:!𝔹,const n:!ℕ,xs:!ℕ[]):!ℤ{
+	s:=0:!ℤ;
+	for t in 0..2 {
+		for x in xs {
+			s+=x;
+			if x>2 { with { k:=2; } do { return x+0+k; } }
+			if c&&x==2 { return s+x+3; }
+			with { k:=2; } do { return x+0+k; }
+		}
+	}
+	return s+1;
+}
+
+def main(){
+	r:=(returnInWith([1,5]),returnInWith([4]),returnInWith([]:!ℕ[]),repeatAround([3]),generated(true,0,[2]),generated(false,0,[2,3]));
+	assert(r==(3,6,1,5,7,4));
+	return r;
+}
