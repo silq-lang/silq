@@ -1,0 +1,54 @@
+// args: --run
+
+def clickedTwice(const g:int[32]^4,k:!ℕ,const down:int[32])lifted:int[32]^4×𝔹{
+	n:=dup(g);
+	if down=n[k]||n[2+k]<=1{
+		n[2+k]+=1;
+		return (n,false);
+	}
+	n[k]=down;
+	return (n,true);
+}
+def commandFrom(const g:int[32]^4)lifted:int[32]×int[32]^4{
+	n:=dup(g);
+	buttons:=n[0];
+	for k in 0..2{
+		twice:=false:𝔹;
+		(n,twice)=clickedTwice(n,k,if (n[1]&(if k=0 then 1 else 2))≠0 then 1:int[32] else 0:int[32]);
+		if twice{ buttons=buttons|4; }
+	}
+	return (buttons,n);
+}
+
+def clicked(const g:int[32]^2,const down:int[32])lifted:int[32]^2×𝔹{
+	n:=dup(g);
+	n[0]=down;
+	return (n,down=g[1]);
+}
+def forgotten(const g:int[32]^2)lifted{
+	n:=dup(g);
+	b:=n[0];
+	for k in 0..2{ t:=false:𝔹; (n,t)=clicked(n,n[1]); forget(t); }
+	return (b,n);
+}
+def added(const g:int[32]^2)lifted{
+	n:=dup(g);
+	b:=n[0];
+	for k in 0..2{ t:=false:𝔹; (n,t)=clicked(n,n[1]); b+=t as int[32]; }
+	return (b,n);
+}
+def copied(const g:int[32]^2)lifted{
+	n:=dup(g);
+	b:=n[0];
+	for k in 0..2{ t:=false:𝔹; m:=dup(n); (m,t)=clicked(n,n[1]); if t{ b=b|4; } forget(m); }
+	return (b,n);
+}
+
+def main(){
+	(b1,n1):=measure(commandFrom((0:int[32],1:int[32],0:int[32],5:int[32])));
+	(b2,n2):=measure(forgotten((0:int[32],1:int[32])));
+	(b3,n3):=measure(added((0:int[32],1:int[32])));
+	(b4,n4):=measure(copied((0:int[32],1:int[32])));
+	assert(b1==4&&n1==(0,0,1,5)&&b2==0&&n2==(1,1)&&b3==2&&n3==(1,1)&&b4==4&&n4==(0,1));
+	return (b1,n1,b2,n2,b3,n3,b4,n4);
+}

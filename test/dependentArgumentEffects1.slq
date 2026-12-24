@@ -4,9 +4,9 @@ def f(){ print(1); return (3,3); }
 def g(){ print(2); return 3; }
 def h(){ return g()+1; }
 def main(){
-	a:=vector(f());
-	b:=vector(g(),0:!𝔹);
-	c:=vector(h(),1:!𝔹);
+	a:=vector(f()):!ℕ^(f()[0]);
+	b:=vector(g(),0:!𝔹):!𝔹^g();
+	c:=vector(h(),1:!𝔹):!𝔹^h();
 	assert(a.length==3&&b.length==3&&c.length==4);
 	return (a,b,c);
 }

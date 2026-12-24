@@ -1,0 +1,35 @@
+// args: --run
+
+def g(xs:!ℕ[]){
+	print(2);
+	r:=0;
+	for i in 0..xs.length{
+		r+=xs[i];
+	}
+	return r;
+}
+def reported() ⇒ vector(g(),0):!𝔹^g();
+
+def withArgument(){
+	x:=vector(g([1,2]),false):!𝔹^g([1,2]);
+	n:=x.length;
+	y:=vector(n,true):!𝔹^g([1,2]);
+	z:=y:!𝔹^(x.length);
+	return (x,z);
+}
+
+def f(){ print(1); return (3,3); }
+def lengthInLoop(){
+	a:=vector(f());
+	s:=0;
+	for i in 0..a.length{ s+=a[i]; }
+	return (a,s);
+}
+
+def main(){
+	r:=reported();
+	(x,z):=withArgument();
+	(a,s):=lengthInLoop();
+	assert(r.length==0&&x.length==3&&z.length==3&&a.length==3&&s==9);
+	return (r,x,z,a,s);
+}

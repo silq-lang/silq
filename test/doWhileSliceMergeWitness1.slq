@@ -1,0 +1,42 @@
+// args: --run
+
+def nestedDoWhile(){
+	n:=2; x:=1:𝔹; q:=vector(n,dup(x));
+	k:=0;
+	do{
+		k+=1; forget(q); q:=vector(n,dup(x));
+		for j in 0..1 { if measure(0:𝔹) { forget(q); } q:=vector(n,dup(x)); }
+		if k==1 { c:=0; do{ c+=1; n=n+1; }while c<2; } else { n=n+1; }
+	}while k<2;
+	return (n,measure(q):!𝔹[],measure(x));
+}
+
+def nestedWhile(){
+	n:=2; x:=1:𝔹; q:=vector(n,dup(x));
+	k:=0;
+	do{
+		k+=1; forget(q); q:=vector(n,dup(x));
+		for j in 0..1 { if measure(0:𝔹) { forget(q); } q:=vector(n,dup(x)); }
+		if k==1 { c:=0; while c<2 { c+=1; n=n+1; } } else { n=n+1; }
+	}while k<2;
+	return (n,measure(q):!𝔹[],measure(x));
+}
+
+def nestedFor(){
+	n:=2; x:=1:𝔹; q:=vector(n,dup(x)); z:=vector(n,0:𝔹);
+	k:=0;
+	do{
+		k+=1; forget(q); q:=vector(n,dup(x));
+		for j in 0..1 { if measure(0:𝔹) { forget(q); } q:=vector(n,dup(x)); }
+		if k==1 { for c in 0..2 { n=n+1; } } else { n=n+1; }
+	}while k<2;
+	return (n,measure(q):!𝔹[],measure(x),measure(z):!𝔹[]);
+}
+
+def main(){
+	a:=nestedDoWhile();
+	b:=nestedWhile();
+	c:=nestedFor();
+	assert(a==(5,[1,1,1,1],1)&&b==(5,[1,1,1,1],1)&&c==(5,[1,1,1,1],1,[0,0]));
+	return (a,b,c);
+}

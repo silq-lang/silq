@@ -1,0 +1,19 @@
+// args: --run
+
+def g(k:!ℕ,const x:𝔹)lifted:⋃[n:!ℕ]. 𝔹^(n+1)⇒vector(k+1,dup(x));
+def h(k:!ℕ,const x:𝔹)lifted:⋃[n:!ℕ]. ⋃[m:!ℕ]. 𝔹^n×𝔹^m⇒(vector(k,dup(x)),vector(k+1,dup(x)));
+
+def constantIndex(x:𝔹)mfree{ w:=g(3,x); y:=H(0:𝔹); if w[0] { y:=X(y); } return (x,y); }
+def lastIndex(x:𝔹)mfree{ w:=g(3,x); y:=H(0:𝔹); if w[w.length-1] { y:=X(y); } return (x,y); }
+def lengthLoop(x:𝔹)mfree{ w:=g(2,x); y:=0:𝔹; for i in 0..w.length { if w[i] { y:=X(y); } } return (x,y); }
+def twoLayers(x:𝔹)mfree{ p:=h(2,x); y:=H(0:𝔹); if p[1][p[1].length-1] { y:=X(y); } return (x,y); }
+
+def main(){
+	(x0,y0):=constantIndex(1:𝔹); z0:=reverse(constantIndex)(x0,y0);
+	(x1,y1):=lastIndex(1:𝔹); z1:=reverse(lastIndex)(x1,y1);
+	(x2,y2):=lengthLoop(0:𝔹); z2:=reverse(lengthLoop)(x2,y2);
+	(x3,y3):=twoLayers(1:𝔹); z3:=reverse(twoLayers)(x3,y3);
+	r:=measure(z0,z1,z2,z3);
+	assert(r==(1,1,0,1));
+	return r;
+}

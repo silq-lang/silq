@@ -3306,8 +3306,43 @@ struct Interpreter(QState){
 		return type;
 	}
 
+	static bool closesWithCalls(Expression type){ // (whether `closeSizes` would call functions to evaluate the sizes in `type`, e.g., `g()` in `!𝔹^g()`)
+		static bool callsFunctions(Expression e){
+			foreach(x;e.subexpressions) if(auto ce=cast(CallExp)x) if(!isType(ce)) return true;
+			return false;
+		}
+		if(auto vt=cast(VectorTy)type) return callsFunctions(vt.num)||closesWithCalls(vt.next);
+		if(auto at=cast(ArrayTy)type) return closesWithCalls(at.next);
+		if(auto tt=cast(TupleTy)type) return tt.types.any!(t=>closesWithCalls(t));
+		if(type.isSemEvaluated()) if(auto intTy=isFixedIntTy(type)) return callsFunctions(intTy.bits);
+		return false;
+	}
+	static bool isClosedForm(Expression closed,Expression type){ // (whether `closed`, the type of a value at run time, has the form of `type` with the sizes that `closeSizes` evaluates, e.g., `!𝔹^3` for `!𝔹^g()`; the other parts are equal)
+		if(closed==type) return true;
+		if(auto vt=cast(VectorTy)type){
+			auto cvt=cast(VectorTy)closed;
+			return cvt&&isClosedForm(cvt.next,vt.next)&&(cvt.num==vt.num||!!cvt.num.asIntegerConstant());
+		}
+		if(auto at=cast(ArrayTy)type){
+			auto cat=cast(ArrayTy)closed;
+			return cat&&isClosedForm(cat.next,at.next);
+		}
+		if(auto tt=cast(TupleTy)type){
+			auto ctt=cast(TupleTy)closed;
+			return ctt&&ctt.types.length==tt.types.length&&iota(tt.types.length).all!(i=>isClosedForm(ctt.types[i],tt.types[i]));
+		}
+		if(type.isSemEvaluated()) if(auto intTy=isFixedIntTy(type)){
+			auto cintTy=isFixedIntTy(closed);
+			return cintTy&&cintTy.isSigned==intTy.isSigned&&cintTy.isClassical==intTy.isClassical&&(cintTy.bits==intTy.bits||!!cintTy.bits.asIntegerConstant());
+		}
+		return false;
+	}
 	QState.Value convertTo(QState.Value value,Expression type,bool consumeArg,bool checkPositiveWidth=false,Expression from=null,Binding[] bindings=null,Expression stated=null){ // (`from`: the static type of `value`, for the witnesses of unions, see `convertUnion`; `stated`: its type as the program states it, see `statedType`)
 		assert(value.type.isSemEvaluated());
+		static if(language==silq) if(from&&!bindings.length&&from==type&&closesWithCalls(type)&&isClosedForm(value.type,type)){ // (a conversion to the static type of the value, whose type at run time has that form, is the identity: the sizes in the type are not evaluated, which would call the functions that they mention again, e.g., `g` for the result type `!𝔹^g()` of `vector(g(),0:!𝔹)` at a `return`)
+			if(consumeArg) return value;
+			return value.dup(qstate).consumeOnRead();
+		}
 		//if(type.subexpressions.any!(e=>!!cast(VariadicTy)e)) type=closedType(type);
 		auto stype=type;
 		type=evalType(closedType(bind(type,bindings)));
@@ -5015,7 +5050,9 @@ struct Interpreter(QState){
 		}
 	}
 	void runFun(ref QState retState){
-		foreach(p;functionDef.params){
+		static if(language==silq) auto checksTypes=!functionDef.lowersLoop; // (the parameter types of the function of a lowered loop are the types of the values that the loop carries, which are defined before the loop: they are not evaluated again at each iteration, which would call the functions that they mention again, e.g., `f` for `const a:!ℕ^(f()[0])`)
+		else enum checksTypes=true;
+		if(checksTypes) foreach(p;functionDef.params){
 			runExp(p.dtype);
 		}
 		static if(language==silq) foreach(p;functionDef.params){ // (an argument that the call has not converted, see `unionArgs`)
