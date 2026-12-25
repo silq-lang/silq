@@ -1,0 +1,36 @@
+// args: --run
+
+def flip3(x:𝔹^3):𝔹^3{ x[2]:=X(x[2]); return x; }
+def parity[n:!ℕ](const x:𝔹^n,const y:𝔹^n)qfree:𝔹{ r:=0:𝔹; for i in 0..n { r⊕=x[i]∧y[i]; } return r; }
+
+def constant(s:!ℕ){
+	n:=3; r:=[]:!𝔹[];
+	for i in 0..s { x:=flip3(vector(n,1:𝔹)); r~=measure(x)[2..n]; }
+	return r;
+}
+def sum(m:!ℕ,s:!ℕ){
+	n:=m+1; k:=2·n; q:=0:𝔹;
+	y:=vector(k,1:𝔹);
+	repeat s { x:=vector(m+1,1:𝔹)~vector(n,1:𝔹); q⊕=parity(x,y); measure(x); }
+	return measure(q,y);
+}
+def nested(m:!ℕ,s:!ℕ){
+	n:=m; y:=vector(m,0:𝔹); r:=[]:!𝔹[];
+	for i in 0..s {
+		l:=n+i;
+		for j in 0..2 { z:=dup(y)~vector(i,1:𝔹); w:=z:𝔹^l; r~=measure(w); }
+	}
+	return (measure(y),r);
+}
+def weakened(m:!ℕ,s:!ℕ){
+	l:=m; y:=vector(l,1:𝔹);
+	while s>0 { y=vector(m,0:𝔹); s-=1; }
+	z:=y:𝔹^m;
+	return measure(z);
+}
+
+def main(){
+	r:=(constant(2),sum(0,1),sum(1,3),nested(2,2),weakened(2,1),weakened(1,0));
+	assert(r==([0,0],(0,[1,1]),(0,[1,1,1,1]),([0,0],[0,0,0,0,0,0,1,0,0,1]),[0,0],[1]));
+	return r;
+}

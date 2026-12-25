@@ -1,0 +1,21 @@
+// args: --compile
+
+def lengths(){
+	n:=2:!ℕ;
+	r:=[]:!ℕ[];
+	if n>0 {
+		v:=vector(n,0:!ℕ);
+		if n≠0 { n=1; r~=[1,1]; } else { r~=v; }
+	}
+	return (r,n);
+}
+def states(){
+	n:=2:!ℕ;
+	x:=[]:𝔹[];
+	if n>1 {
+		y:=vector(n,0:𝔹);
+		if n≠1 { measure(y); n=3; x~=[1,1]; } else { x~=y; }
+	}
+	return (measure(x),n);
+}
+def main() ⇒ (lengths(),states());

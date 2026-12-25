@@ -1,0 +1,25 @@
+// args: --run
+
+def appended(u:!ℕ[],v:!ℕ[]){
+	if u.length=0 { u=v; } else { u=u[0..u.length sub 1]~(v~[1]); }
+	return u;
+}
+def branches(n:!ℕ,k:!ℕ){
+	if n=0 { x:=vector(k,1:𝔹); } else { x:=vector(n sub 1,1:𝔹)~vector(k,0:𝔹)~vector(1,0:𝔹); }
+	return measure(x);
+}
+def results(n:!ℕ,k:!ℕ){
+	if n>0 { return vector(n sub 1,1)~vector(k,0)~vector(1,0); }
+	return vector(n+k,1);
+}
+def selected(n:!ℕ,k:!ℕ) ⇒ if n>0 then vector(n sub 1,1)~vector(k,0)~vector(1,0) else vector(n+k,1);
+def main(){
+	assert(appended([],[1,4])==[1,4]);
+	assert(appended([5,6],[1,4])==[5,1,4,1]);
+	assert(branches(0,2)==[1,1]);
+	assert(branches(3,2)==[1,1,0,0,0]);
+	assert(results(0,2)==[1,1]);
+	assert(results(3,2)==[1,1,0,0,0]);
+	assert(selected(0,2)==[1,1]);
+	assert(selected(3,2)==[1,1,0,0,0]);
+}

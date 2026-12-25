@@ -1,0 +1,35 @@
+// args: --run
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ return x; }
+def rest[m:!ℕ](const x:𝔹^(m+1))qfree:!ℕ ⇒ m;
+def lengths(d:!𝔹){
+	y:=[0:𝔹,1:𝔹]; z:=vector(2,0:𝔹); w:=[1,0]; a:=0; ls:=[]:!ℕ[];
+	for i in 0..2 {
+		if w.length≥3&&!d { a+=w[w.length-3]; } else { y:=flip(y); }
+		w~=[1];
+		repeat 2 {
+			if y.length≥1 { l:=y.length-1; ls~=[l]; y:=y~vector(l,0:𝔹); }
+		}
+		if z.length≠0 { }
+	}
+	measure(y,z);
+	return (a,ls);
+}
+def rests(d:!𝔹){
+	y:=[0:𝔹,1:𝔹]; z:=vector(2,0:𝔹); w:=[1,0]; a:=0;
+	for i in 0..2 {
+		if w.length≥3&&!d { a+=w[w.length-3]; } else { y:=flip(y); }
+		w~=[1];
+		repeat 2 {
+			if y.length≥1 { a+=rest(y); }
+			if y.length≥1 { l:=y.length-1; y:=y~vector(l,0:𝔹); }
+		}
+		if z.length≠0 { }
+	}
+	measure(y,z);
+	return a;
+}
+def main(){
+	assert(lengths(true)==(0,[1,2,4,8]));
+	assert(lengths(false)==(1,[1,2,4,8]));
+	assert(rests(true)==15&&rests(false)==16);
+}

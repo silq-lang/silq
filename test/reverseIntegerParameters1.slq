@@ -1,0 +1,15 @@
+// args: --run
+def add(x:!uint[2],y:uint[2]){ y+=x; return y; }
+def select[n:!ℕ](x:!int[n],y:𝔹){
+	if x[0] { y:=X(y); }
+	return y;
+}
+def twice(y:uint[2]) ⇒ add(1:!uint[2],add(2:!uint[2],y));
+def main(){
+	y:=add(3:!uint[2],1:uint[2]);
+	add(2:!uint[2],y):=y;
+	with { z:=twice(y); } do { if z=1 { phase(π); } }
+	b:=H(0:𝔹);
+	with { b:=select(-1:!int[3],b); } do { if b { phase(π); } }
+	return (measure(y),measure(H(b)));
+}

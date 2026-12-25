@@ -1,0 +1,35 @@
+// args: --run
+
+def flip2(x:𝔹^2):𝔹^2{ x[0]:=X(x[0]); return x; }
+def first[m:!ℕ](const x:𝔹^(m+1))qfree:𝔹 ⇒ dup(x[0]);
+
+def grown(s:!ℕ){
+	y:=vector(2,0:𝔹); a:=0;
+	repeat s {
+		i:=0;
+		while i<2 {
+			if y.length=2&&i%2=0 { y:=flip2(y); }
+			if y.length≥1 { l:=y.length-1; y:=y~vector(l,0:𝔹); }
+			i+=1;
+		}
+		if y.length>1 { if measure(first(y)) { a+=1; } }
+	}
+	return (a,measure(y));
+}
+def guarded(s:!ℕ){
+	y:=vector(1,1:𝔹); a:=0;
+	for i in 0..s {
+		for j in 0..2 {
+			if y.length=2&&i+j=1 { y:=flip2(y); }
+			if i=j { y~=[0:𝔹]; }
+		}
+		if measure(y[0]) { a+=i+1; }
+	}
+	return (a,measure(y));
+}
+
+def main(){
+	r:=(grown(1),guarded(1),guarded(2));
+	assert(r==((1,[1,0,0,0,0]),(0,[0,0]),(2,[1,0,0])));
+	return r;
+}

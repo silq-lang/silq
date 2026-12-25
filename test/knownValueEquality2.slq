@@ -44,12 +44,12 @@ def inLoopUpdate(){
 def inLoop(){
 	n:=3;
 	r:=0;
-	for i in 0..2 { xs:=vector(n,0:!𝔹):!𝔹^3; /// error
+	for i in 0..2 { xs:=vector(n,0:!𝔹):!𝔹^3;
 		r+=xs.length; }
 	k:=0;
-	while k<2 { xs:=vector(n,0:!𝔹):!𝔹^3; /// error
+	while k<2 { xs:=vector(n,0:!𝔹):!𝔹^3;
 		r+=xs.length; k+=1; }
-	repeat 2 { xs:=vector(n,0:!𝔹):!𝔹^3; /// error
+	repeat 2 { xs:=vector(n,0:!𝔹):!𝔹^3;
 		r+=xs.length; }
 	return r;
 }

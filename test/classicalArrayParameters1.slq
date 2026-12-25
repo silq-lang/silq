@@ -1,0 +1,26 @@
+// args: --run
+
+def tail[m:!ℕ](x:!ℕ^(m+1)):!ℕ^m ⇒ x[1..m+1];
+def reversed[m:!ℕ](x:!ℕ^m):!ℕ^m ⇒ [x[m-1-i] for i in 0..m];
+
+def rest(xs:!ℕ[]){
+	assert(xs.length>0);
+	return tail[xs.length-1](xs);
+}
+def recursive(xs:!ℕ[]):!ℕ{
+	if xs.length=0 { return 0; }
+	return xs[0]+2·recursive(tail[xs.length-1](xs));
+}
+def related(xs:!ℕ[]){
+	q:=vector(xs.length,0:𝔹);
+	ys:=reversed[xs.length](xs);
+	r:=q:𝔹^xs.length;
+	return (ys,measure(r));
+}
+def element(xs:!ℕ[]) ⇒ λ(i:!ℕ) ⇒ reversed[xs.length](xs)[i];
+
+def main(){
+	r:=(rest([1,2]),recursive([1,0,1]),related([1,2,3]),element([4,5])(0));
+	assert(r==([2],5,([3,2,1],[0,0,0]),5));
+	return r;
+}

@@ -1,0 +1,63 @@
+// args: --run
+def component(y:𝔹){
+	x:=[0,1]:!𝔹^2;
+	x[0]:=H(x[0]);
+	if y { x[1]:=X(x[1]); }
+	return (x,y);
+}
+def loop(y:𝔹){
+	x:=0:!uint[3];
+	x+=4;
+	k:=(x as !ℕ) div 2;
+	for i in 0..k {
+		b:=dup(y);
+		(x[i],0):=(H(b),x[i]);
+	}
+	x[0]:=Z(x[0]);
+	return (x,y);
+}
+def variable(y:𝔹){
+	x:=1:!uint[2];
+	z:=x:uint[2];
+	if y { z+=x; }
+	b:=1:!𝔹;
+	b:=H(b);
+	return ((z,b),y);
+}
+def branch(c:!𝔹,y:𝔹){
+	x:=[1,0,1]:!𝔹^3;
+	(a,b,d):=x;
+	b:=H(b);
+	x:=[a,b,d];
+	if c { x[0]:=H(x[0]); } else { x[2]:=X(x[2]); }
+	return (x,y);
+}
+def update(x:!𝔹^2,y:𝔹){
+	if y { x[0]:=X(x[0]); }
+	x[1]:=H(x[1]);
+	return (x,y);
+}
+def loopStart(y:𝔹){
+	x:=[1,1]:!𝔹^2;
+	for i in 0..2 { x[i]:=X(x[i]); }
+	if y { x[0]:=X(x[0]); }
+	for i in 0..2 { x[i]:=H(x[i]); }
+	return (x,y);
+}
+def main(){
+	y:=H(0:𝔹);
+	(x,y):=component(y);
+	component(y):=(x,y);
+	(x,y):=loop(y);
+	loop(y):=(x,y);
+	(x,y):=variable(y);
+	variable(y):=(x,y);
+	for c in 0..2 {
+		(x,y):=branch(c=1,y);
+		branch(c=1,y):=(x,y);
+	}
+	(x,y):=loopStart(y);
+	loopStart(y):=(x,y);
+	with { (x,y):=update([1,0],y); } do { }
+	assert(measure(H(y))==0);
+}

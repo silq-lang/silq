@@ -8767,6 +8767,16 @@ class ScopeWriter {
 		auto isConst = callTy.isConstForReverse();
 		auto ai = new ArgInfo[n];
 		auto argGenerated=new bool[n];
+		size_t[] convertedLast;
+		void convertArg(size_t i) { // (to the type of the parameter)
+			auto paramTy=params[i];
+			ai[i].val = genSubtypeOf(ai[i].val, args[i], makeClassical ? paramTy.getClassical() : paramTy);
+			// the parameter type may be needed to process the argument after
+			// later arguments have been generated (e.g. by genPromote in the
+			// makeClassical path); evaluate it now, while all variables it
+			// mentions are still available
+			if(paramTy && ast_ty.freeIdentifiers(paramTy).array.length) pinTypeDeep(paramTy);
+		}
 		void genArg(size_t i) {
 			auto paramTy=params[i];
 			bool paramConst = isConst[callTy.isTuple ? i : 0];
@@ -8782,16 +8792,11 @@ class ScopeWriter {
 				ai[i].val = valNewQ(null, paramTy);
 				return;
 			}
-			ai[i].val = genExprAs(args[i], makeClassical ? paramTy.getClassical() : paramTy);
-			// the parameter type may be needed to process the argument after
-			// later arguments have been generated (e.g. by genPromote in the
-			// makeClassical path); evaluate it now, while all variables it
-			// mentions are still available
-			if(auto at=ai[i].ty){
-				bool dependent=false;
-				foreach(id; ast_ty.freeIdentifiers(at)) { dependent=true; break; }
-				if(dependent) pinTypeDeep(at);
-			}
+			ai[i].val = genExpr(args[i]);
+			if(argumentsFirst && iota(n).any!(j => !argGenerated[j] && ast_sem.readsOpenedWitnesses(paramTy, args[j]))) { // (the inferred arguments of the function read the witnesses of later arguments, e.g., of `u` in `f([1]~u,u)` for `f[n:!ℕ,m:!ℕ](x:!ℕ^(n+m),y:!ℕ^n)`)
+				if(ast_ty.freeIdentifiers(args[i].type).array.length) pinTypeDeep(args[i].type);
+				convertedLast ~= i;
+			} else convertArg(i);
 		}
 		// const arguments may refer to variables consumed by moved arguments;
 		// generate those first, while the variables are still available
@@ -8814,6 +8819,7 @@ class ScopeWriter {
 			if(aliases) genArg(i);
 		}
 		foreach(i;0..n) if(!argGenerated[i]) genArg(i);
+		foreach(i;convertedLast) convertArg(i);
 		if(argumentsFirst) {
 			target = genExpr(targetExpr);
 			targetF = target.func.info;

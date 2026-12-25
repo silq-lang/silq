@@ -2167,10 +2167,24 @@ struct QState{
 			}
 			FormattingType type;
 		}
+		private Expression memberType(Expression type){ // (the static type `type` with the lengths that this value has in place of the bound variables of its unions, e.g., `(𝔹×!𝔹)×!ℕ^1` for `((1,0),[0])` and `⋃[n:!ℕ]. (𝔹×!𝔹)×!ℕ^n`)
+			import ast.type:freeIdentifiers;
+			if(auto ct=cast(ClassicalTy)type) return memberType(ct.inner);
+			if(cast(UnionTy)this.type&&tag==Tag.array_) return array_[1].memberType(type);
+			if(auto ut=cast(UnionTy)type) return memberType(ut.cod);
+			if(!type.freeIdentifiers.any!(id=>!id.meaning)) return type;
+			if(tag==Tag.array_){
+				if(auto tt=cast(TupleTy)type) if(tt.types.length==array_.length) return tupleTy(iota(array_.length).map!(i=>array_[i].memberType(tt.types[i])).array);
+				if(auto vt=cast(VectorTy)type) return vectorTy(array_.length?array_[0].memberType(vt.next):vt.next,LiteralExp.makeInteger(array_.length));
+				if(auto at=cast(ArrayTy)type) return arrayTy(array_.length?array_[0].memberType(at.next):at.next);
+			}
+			auto r=type.isClassical()?this.type.getClassical():this.type.getQuantum(); // (e.g., `uint[2]` for `uint[n]`)
+			return r?r:type;
+		}
 		string toStringImpl(FormattingOptions opt,Expression view=null){ // (`view`: the static type of the value, which can differ from `type`, e.g., `!ℕ^2` for a value of type `!𝔹×!ℕ`)
 			if(!type) return "Value.init";
 			if(isTypeTy(type)||isQNumericTy(type)) return tag==Tag.tval&&tval?tval.toString():"_";
-			if(cast(UnionTy)type&&tag==Tag.array_) return array_[1].toStringImpl(opt); // (the member, see `Interpreter.convertUnion`)
+			if(cast(UnionTy)type&&tag==Tag.array_) return array_[1].toStringImpl(opt,view); // (the member, see `Interpreter.convertUnion`)
 			final switch(tag){
 				static foreach(t;[Tag.cval,Tag.fval]){
 					case t:
@@ -2186,6 +2200,7 @@ struct QState{
 				case Tag.closure: return text("⟨",text(closure.fun)[4..$],(closure.context?text(",",closure.context.toStringImpl(opt)):""),"⟩");
 				case Tag.array_:
 					while(cast(ClassicalTy)view) view=(cast(ClassicalTy)view).inner;
+					if(cast(UnionTy)view) view=memberType(view);
 					if(!(cast(ArrayTy)view||cast(VectorTy)view||cast(TupleTy)view&&(cast(TupleTy)view).types.length==array_.length)) view=null;
 					auto ty=view?view:type;
 					Expression elementView(size_t i){
@@ -2838,6 +2853,33 @@ struct QState{
 			return s;
 		}
 		this=map!forgetImpl(var);
+	}
+	void release(Value v){ // (`v` is a computed value that is not read, e.g., `f(x)[1]` for the lookup `f(x)[0]`: the variables that a read of it would remove, see `QVar.consumeOnRead`, leave the state)
+		if(!v.isValid||unreachable) return;
+		switch(v.tag){
+			case Value.Tag.array_: foreach(ref c;v.array_) release(c); return;
+			case Value.Tag.record: foreach(k,ref c;v.record) release(c); return;
+			case Value.Tag.closure: if(v.closure.context) release(*v.closure.context); return;
+			case Value.Tag.quval: break;
+			default: return;
+		}
+		if(auto qvar=cast(QVar)v.quval){
+			if(qvar.consumedOnRead) forget(qvar.ref_);
+			return;
+		}
+		if(cast(QConst)v.quval) return;
+		static Σ read(Σ s,Value v){
+			v.classicalValue(s);
+			return s;
+		}
+		foreach(k,_;state){ // (whether a read removes any variables)
+			auto s=k.dup;
+			try v.classicalValue(s);
+			catch(Exception) break;
+			if(s.qvars.length==k.qvars.length) return;
+			break;
+		}
+		this=map!read(v);
 	}
 	static if(language==silq){
 		void forgetVars(Declaration[] forgottenVars,bool keepWitnesses=false){ // (`keepWitnesses`: the classical locals, which `closeScope` forgets after the conversions of the merged variables, which read them for the witnesses of unions, see `readByMerge`)
@@ -3757,11 +3799,25 @@ struct Interpreter(QState){
 		auto inner=part(ct.inner);
 		return inner?inner.getClassical():null;
 	}
+	QState.Value dummyValue(Expression type){ // (of a type that can mention variables, e.g., `qt^n×qt` for `def f[n:!ℕ,qt:qtype](…)`)
+		return QState.makeDummy(evalType(closedType(type)),(Expression x)=>runExp(x));
+	}
+	QState.Value ghostValue(QState.Value value,Expression type){ // (the value of an expression of type `type` in a ghost state, whose quantum values do not matter: a classical number that has a quantum type, e.g., `v` for the argument `4 as !uint[3]` of `def f(v:uint[3],…)`, becomes a quantum one, so that an operation that fails for it, e.g., `xs[v]`, does not fail, as for the other quantum values)
+		if(!value.isValid||!type||type.isClassical()) return value;
+		switch(value.tag) with(QState.Value.Tag){
+			case bval,zval,intval,uintval,zmodval: break;
+			default: return value;
+		}
+		if(evalType(closedType(type)).isClassical()) return value;
+		auto ntype=value.type.getQuantum();
+		return ntype?value.convertTo(ntype):value;
+	}
 	QState.Value runExp(Expression e){
 		if(qstate.unreachable) return QState.Value.init;
 		QState.Value doIt()(Expression e){
 			try{
 				auto r=doIt2(e);
+				if(qstate.ghost) r=ghostValue(r,e.type);
 				if((e.constLookup||e.implicitDup)&&consumeConst(e))
 					r=r.consumeOnRead();
 				if(e.implicitDup) r=r.dup(qstate);
@@ -3791,11 +3847,11 @@ struct Interpreter(QState){
 						return qstate.makeTuple(ast.type.unit,[]);
 					case BuiltIn.qabort:
 						if(!qstate.state.length) return QState.Value.init;
-						if(qstate.ghost) return QState.makeDummy(ce.type,(Expression x)=>doIt(x)); // (quantum values of a ghost state do not matter)
+						if(qstate.ghost) return dummyValue(ce.type); // (quantum values of a ghost state do not matter)
 						enforce(0,"bad forget");
 						assert(0);
 					case BuiltIn.dummy:
-						return QState.makeDummy(ce.type,(Expression x)=>doIt(x));
+						return dummyValue(ce.type);
 					case BuiltIn.move:
 						assert(0,"`move` is resolved during semantic analysis");
 					case BuiltIn.pi:
@@ -3863,6 +3919,31 @@ struct Interpreter(QState){
 			if(v.isValid&&index) v=v[doIt(index)];
 			return v;
 		}
+		static bool isComputed(Expression e){ // (the aggregate of a lookup is not a variable or a component of one, e.g., `f(x)` in `f(x)[0]`)
+			for(;;){
+				if(auto idx=cast(IndexExp)e){ e=idx.e; continue; }
+				if(auto sl=cast(SliceExp)e){ e=sl.e; continue; }
+				break;
+			}
+			return !cast(Identifier)e&&e.type&&!e.type.isClassical();
+		}
+		void releaseOthers(Expression e,QState.Value a,QState.Value l,QState.Value r){ // (the components of the value `a` of `e` that a lookup of those from `l` to `r` does not read)
+			if(!isComputed(e)||a.tag!=QState.Value.Tag.array_||cast(UnionTy)a.type||!l.isClassical()||!r.isClassical()) return;
+			auto cl=l.asℤ,cr=r.asℤ;
+			foreach(j,ref c;a.array_) if(j<cl||j>=cr) qstate.release(c);
+		}
+		void hold(Expression e,ref QState.Value a,ref QState.Value[] held){ // (before a lookup in the value `a` of `e` at a quantum index, which reads another component in each basis state: the variables of the components, which are forgotten after it, `held`)
+			if(!isComputed(e)||a.tag!=QState.Value.Tag.array_||cast(UnionTy)a.type) return;
+			a.array_=a.array_.dup;
+			foreach(ref c;a.array_){
+				if(!c.isValid) continue;
+				if(c.tag==QState.Value.Tag.array_){ hold(e,c,held); continue; }
+				if(c.tag!=QState.Value.Tag.quval||cast(QState.QConst)c.quval) continue;
+				if(auto qvar=cast(QState.QVar)c.quval) if(!qvar.consumedOnRead) continue; // (of a variable, e.g., for `x:𝔹[]`)
+				c=c.toVar(qstate,false);
+				held~=c;
+			}
+		}
 		QState.Value component(bool slice)(Expression e,ref QState.Value[] indices,ref bool copy,bool copyRoot){ // (the value of a `const` lookup of an aggregate whose component a lookup selects, without copies of the other components, e.g., for `w[q]` in `w[q][1]` or `w` in `w[0]` if `w` is consumed during the borrow, unless `copyRoot`; it refers to the copies of its quantum indices `indices`; `copy`: the component has to be copied)
 			static if(language==silq){
 				auto held=heldComponent(e);
@@ -3877,15 +3958,19 @@ struct Interpreter(QState){
 				}
 				if(auto idx=cast(IndexExp)e) if(idx.constLookup){
 					auto a=component!false(idx.e,indices,copy,copyRoot),i=doIt(idx.a);
-					if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; }
-					return a[i];
-				}
-				if(auto sl=cast(SliceExp)e) if(sl.constLookup){
-					auto r=component!true(sl.e,indices,copy,copyRoot)[doIt(sl.l)..doIt(sl.r)];
-					r.type=evalType(closedType(sl.type));
+					if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; hold(idx.e,a,indices); }
+					auto r=a[i];
+					releaseOthers(idx.e,a,i,i+qstate.makeInteger(ℤ(1)));
 					return r;
 				}
-				return slice?doIt(e):doIt2(e);
+				if(auto sl=cast(SliceExp)e) if(sl.constLookup){
+					auto a=component!true(sl.e,indices,copy,copyRoot),lo=doIt(sl.l),hi=doIt(sl.r);
+					auto r=a[lo..hi];
+					r.type=evalType(closedType(sl.type));
+					releaseOthers(sl.e,a,lo,hi);
+					return r;
+				}
+				return slice||consumeConst(e)?doIt(e):doIt2(e);
 			}catch(Exception ex){
 				version(LOCALIZE) static if(slice) throw localizedException(ex,e.loc); // (as for `doIt`)
 				throw ex;
@@ -3923,7 +4008,9 @@ struct Interpreter(QState){
 						auto r=doIt(fe.e);
 						while(cast(UnionTy)r.type&&isPair(r)) r=r.array_[1]; // (the member, in a type, whose expressions are not opened, see `ast.semantic_.openOperand`)
 						enforce(r.tag==QState.Value.Tag.array_,"bad value for length lookup");
-						return qstate.makeInteger(ℤ(r.array_.length));
+						auto length=qstate.makeInteger(ℤ(r.array_.length));
+						if(isComputed(fe.e)) qstate.release(r);
+						return length;
 					}
 				}
 				// TODO: non-constant field lookup
@@ -4052,8 +4139,9 @@ struct Interpreter(QState){
 				QState.Value[] indices;
 				bool copy=false;
 				auto a=idx.constLookup||idx.implicitDup?component!false(idx.e,indices,copy,rootInBounds(idx)):doIt2(idx.e),i=doIt(idx.a);
-				if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; }
+				if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; if(idx.constLookup||idx.implicitDup) hold(idx.e,a,indices); }
 				auto r=a[i];
+				if(idx.constLookup||idx.implicitDup) releaseOthers(idx.e,a,i,i+qstate.makeInteger(ℤ(1)));
 				if(copy){
 					r=r.dup(qstate).consumeOnRead();
 					foreach(j;indices) forget(j);
@@ -4089,7 +4177,9 @@ struct Interpreter(QState){
 				}
 				QState.Value[] indices;
 				bool copy=false;
-				auto r=(sl.constLookup||sl.implicitDup?component!true(sl.e,indices,copy,rootInBounds(sl)):doIt(sl.e))[doIt(sl.l)..doIt(sl.r)];
+				auto a=sl.constLookup||sl.implicitDup?component!true(sl.e,indices,copy,rootInBounds(sl)):doIt(sl.e),lo=doIt(sl.l),hi=doIt(sl.r);
+				auto r=a[lo..hi];
+				if(sl.constLookup||sl.implicitDup) releaseOthers(sl.e,a,lo,hi);
 				assert(r.tag==QState.Value.Tag.array_);
 				assert(QState.Value.getTag(e.type)==QState.Value.Tag.array_);
 				r.type=evalType(closedType(e.type));
@@ -4598,7 +4688,7 @@ struct Interpreter(QState){
 					isAbort=true;
 					break;
 				case BuiltIn.dummy:
-					forget(rhs,QState.makeDummy(ce.type,(Expression x)=>runExp(x)));
+					forget(rhs,dummyValue(ce.type));
 					return;
 				default: break;
 			}
@@ -4622,12 +4712,13 @@ struct Interpreter(QState){
 					if(fv.tag==QState.Value.Tag.closure){
 						auto ft=fv.closure.fun.ftype;
 						enforce(fv.closure.fun.scope_&&ft&&ft.captureAnnotation<=CaptureAnnotation.const_&&ft.annotation>=Annotation.mfree,"reversed function call not yet supported");
-						auto rf=reverseFunction(fv.closure.fun), rft=rf.ftype;
+						auto constForReverse=constForReversedCall(ft,oft);
+						auto rf=reverseFunction(fv.closure.fun,constForReverse), rft=rf.ftype;
 						auto context=qstate.reverseClosureContext(rf,fv);
 						auto rfv=qstate.makeClosure(rft,QState.Closure(rf,context));
 						//auto rfv=qstate.makeFunction(rf);
 						auto rfret=rft.cod; // TODO: probably semantic analysis has to explicitly compute this
-						auto r=reverseCallRewriter(ft,ce.loc); // TODO: would be nice to not require this
+						auto r=reverseCallRewriter(ft,ce.loc,constForReverse); // TODO: would be nice to not require this
 						QState.Value constArg;
 						Q!(Expression,QState.Value)[] unitArgs; // (defined by the reverse call, see `assignMoved`)
 						void handleUnitArg(Expression arg,Expression type){
@@ -4648,12 +4739,12 @@ struct Interpreter(QState){
 						}
 						if(oft.nargs&&oft.isConstForReverse.all){
 							constArg=runExp(ce.arg);
-						}else if(!oft.isConstForReverse.any&&!ft.isConstForReverse.any){
+						}else if(!oft.isConstForReverse.any&&!constForReverse.any){
 							// no const arg
 							enforce(rf.params.length==1&&equal(rft.isConst,only(false))&&!rft.isTuple,"reversed function call not yet supported"); // (the parameter is classical for a classical result)
 						}else if(!ft.isTuple){
 							assert(ft.nargs==1);
-							if(ft.isConstForReverse[0]){
+							if(constForReverse[0]){
 								assert(!oft.isConstForReverse.any);
 								handleUnitArg(ce.arg,ft.dom);
 								constArg=runExp(ce.arg);
@@ -4668,16 +4759,16 @@ struct Interpreter(QState){
 							QState.Value[] cargs;
 							if(r.constTuple){
 								foreach(i,arg;tpl.e){
-									if(ft.isConstForReverse[i]){
+									if(constForReverse[i]){
 										if(!oft.isConstForReverse[i])
 											handleUnitArg(arg,ft.argTy(i));
 										cargs~=runExp(arg);
 									}
 								}
 							}else{
-								enforce(ft.isConstForReverse.count!(x=>x)==1);
+								enforce(constForReverse.count!(x=>x)==1);
 								foreach(i,arg;tpl.e){
-									if(ft.isConstForReverse[i]){
+									if(constForReverse[i]){
 										if(!oft.isConstForReverse[i])
 											handleUnitArg(arg,ft.argTy(i));
 										constArg=runExp(arg);
@@ -4691,8 +4782,8 @@ struct Interpreter(QState){
 							// the function value may have `const` parameters that are not `const` in the static type:
 							// the reverse call defines those arguments as their unique values
 							scope(success) foreach(ua;unitArgs) assignTo(ua[0],ua[1],replacements);
-							if(!ft.isConstForReverse.any) return assignTo(ce.arg,result,replacements);
-							if(ft.nargs&&ft.isConstForReverse.all){ // TODO: remove?
+							if(!constForReverse.any) return assignTo(ce.arg,result,replacements);
+							if(ft.nargs&&constForReverse.all){ // TODO: remove?
 								assert(rft.cod is unit);
 								return;
 							}
@@ -4700,16 +4791,16 @@ struct Interpreter(QState){
 							enforce(!!tpl);
 							if(r.movedTuple){
 								enforce(result.tag==QState.Value.Tag.array_,"wrong number of moved arguments to reversed call");
-								enforce(ft.isConstForReverse.count!(x=>!x)==result.array_.length);
+								enforce(constForReverse.count!(x=>!x)==result.array_.length);
 								size_t j=0;
 								foreach(i,arg;tpl.e){
-									if(!ft.isConstForReverse[i])
+									if(!constForReverse[i])
 										assignTo(arg,result.array_[j++],replacements);
 								}
 							}else{
-								enforce(ft.isConstForReverse.count!(x=>!x)==1,"wrong number of moved arguments to reversed call");
+								enforce(constForReverse.count!(x=>!x)==1,"wrong number of moved arguments to reversed call");
 								foreach(i,arg;tpl.e){
-									if(!ft.isConstForReverse[i]){
+									if(!constForReverse[i]){
 										assignTo(arg,result,replacements);
 										break;
 									}

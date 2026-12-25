@@ -1,0 +1,17 @@
+// args: --run
+def pad[n:!ℕ][a:*,m:!ℕ](xs:a^m,x:!a) ⇒ xs~vector(n sub m,x);
+def tag[a:*](x:!a,y:𝔹)mfree{ y:=H(y); return (y,x); }
+def padded(xs:𝔹^2){
+	with { ys:=pad[4](xs,1); } do { if ys[3] { phase(π); } ys[0]:=X(ys[0]); }
+	return xs;
+}
+def units(xs:𝟙^2){
+	with { ys:=pad[3](xs,()); } do { }
+	return xs;
+}
+def main(){
+	xs:=padded([0:𝔹,1:𝔹]);
+	with { (y,k):=tag(3:!ℕ,1:𝔹); } do { if y { phase(2·π·k); } }
+	units(((),()));
+	return measure(xs);
+}

@@ -1,0 +1,43 @@
+// args: --run
+def swapped(const x:𝔹^2)lifted:𝔹^2 ⇒ [x[1],x[0]];
+def pairs(const x:𝔹^2)lifted:(𝔹^2)^2 ⇒ [[x[1],x[0]],[x[0],x[1]]];
+def next(const x:uint[2])lifted:𝔹^2 ⇒ (x+1) as 𝔹^2;
+def uniform(){ return [H(0:𝔹),H(0:𝔹)]; }
+def check(x:𝔹^2){
+	for i in 0..2 { x[i]:=H(x[i]); }
+	assert(measure(x)==[0,0]);
+}
+def lookups(){
+	x:=uniform();
+	y:=dup(swapped(x)[0]);
+	forget(y=swapped(x)[0]);
+	y:=dup(pairs(x)[0][1]);
+	forget(y=pairs(x)[0][1]);
+	y:=dup((swapped(x)~swapped(x))[1..3]);
+	forget(y=(swapped(x)~swapped(x))[1..3]);
+	n:=swapped(x).length;
+	check(x);
+	return n;
+}
+def conversions(){
+	x:=uniform() as uint[2];
+	y:=dup(((x+1) as 𝔹^2)[0..1]);
+	forget(y=next(x)[0..1]);
+	if next(x)[0] { phase(π); }
+	if ((x+1) as 𝔹^2)[0] { phase(π); }
+	check(x as 𝔹^2);
+}
+def quantumIndices(){
+	x:=uniform();
+	i:=dup(x[0]);
+	y:=dup(swapped(x)[i]);
+	z:=dup(pairs(x)[i][1]);
+	forget((y,z)=(swapped(x)[i],pairs(x)[i][1]));
+	forget(i=x[0]);
+	check(x);
+}
+def main(){
+	assert(lookups()=2);
+	conversions();
+	quantumIndices();
+}

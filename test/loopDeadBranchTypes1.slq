@@ -1,0 +1,26 @@
+// args: --run
+
+def one(x:!ℕ^1) ⇒ x[0];
+
+def kept(s:!ℕ,d:!𝔹){
+	z:=vector(1,1:𝔹); w:=[1]; a:=0;
+	for i in 0..s {
+		if z.length>1&&d { t:=dup(z[1..z.length]); w~=[measure(t).length]; }
+		a+=w[0];
+	}
+	return (one(w),a,measure(z));
+}
+def paired(s:!ℕ){
+	y:=vector(2,1:𝔹); z:=0:𝔹;
+	repeat s {
+		if y.length=3 { y~=[0:𝔹]; } else { z⊕=y[0]; }
+	}
+	(a:𝔹,b:𝔹):=y;
+	return measure(a,b,z);
+}
+
+def main(){
+	r:=(kept(2,true),paired(3));
+	assert(r==((1,2,[1]),(1,1,1)));
+	return r;
+}

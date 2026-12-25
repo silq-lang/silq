@@ -1,0 +1,13 @@
+// args: --run
+
+def make[n:!ℕ](k:!ℕ):⋃[m:!ℕ]. !ℕ^(n+m) ⇒ vector(n+k,0);
+def longer[n:!ℕ,m:!ℕ](y:!ℕ^(n+m),x:!ℕ^n) ⇒ (m,y~vector(m,1)~x);
+def f(u:⋃[m:!ℕ]. !ℕ^(1+m)){
+	r:=0;
+	for i in 0..2 {
+		if u.length≥2 { r+=longer([4,4]~u,u)[0]; }
+		u=make[1](u.length);
+	}
+	return r;
+}
+def main() ⇒ (f([1]),f([1,2]));

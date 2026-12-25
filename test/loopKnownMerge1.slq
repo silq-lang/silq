@@ -1,0 +1,15 @@
+// args: --run
+
+def flip2(x:𝔹^2):𝔹^2{ x[1]:=X(x[1]); return x; }
+
+def doubled(d:!𝔹,s:!ℕ){
+	z:=vector(2,0:𝔹); n:=1;
+	for i in 0..s {
+		if d { z:=flip2(z); }
+		if measure(H(X(H(0:𝔹)))) { n+=1; }
+		if z.length≥2 { l:=z.length-2; z:=z~vector(l,0:𝔹); } else { n+=3; }
+	}
+	return (n,measure(z));
+}
+
+def main(){ return (doubled(true,1),doubled(false,2)); }

@@ -1,0 +1,28 @@
+// args: --run
+def walk(const read:uint[3]→lifted 𝔹,const leaf:uint[3]!→lifted 𝔹,const r:uint[3]){
+	v:=r;
+	if leaf(v) { if read(v) { phase(π); } }
+	return v;
+}
+def tree(const xs:𝔹^2){
+	r:=4 as !uint[3];
+	def read(v:uint[3])lifted:𝔹 ⇒ xs[v-2];
+	def leaf(v:uint[3])lifted:𝔹 ⇒ 2≤v && v<4;
+	return walk(read,leaf,r);
+}
+def divide(v:uint[3],c:𝔹){
+	if c { t:=5 div v; if t=1 { phase(π); } forget(t=5 div v); }
+	return (v,c);
+}
+def flip(v:uint[3],xs:𝔹^2,c:𝔹){
+	if c { xs[v]:=X(xs[v]); }
+	return (v,xs,c);
+}
+def main(){
+	xs:=[1,0]:𝔹^2;
+	v:=tree(xs);
+	(w,c):=divide(0 as !uint[3],0:𝔹);
+	(u,xs,c):=flip(v,xs,c);
+	(a,ys,c):=flip(5 as !uint[3],xs,c);
+	return measure(u,w,a,ys,c);
+}

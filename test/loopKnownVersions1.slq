@@ -1,0 +1,48 @@
+// args: --run
+def toggle(x:𝔹)mfree:𝔹{ x:=H(x); x:=Z(x); return H(x); }
+def three() ⇒ measure([1:𝔹,1:𝔹] as uint[2]) as !ℕ;
+def measured(k:!ℕ){
+	q:=0:𝔹; w:=[0:𝔹];
+	for i in 0..2 {
+		m:=three(); n:=m+1; m=k;
+		w~=vector(m,1:𝔹);
+		w~=vector(n,0:𝔹);
+		q:=toggle(q);
+	}
+	return measure(w,q);
+}
+def reassigned(m:!ℕ){
+	q:=0:𝔹; w:=[0:𝔹];
+	n:=m+1;
+	m=5;
+	for i in 0..2 {
+		k:=n;
+		x:=vector(k,1:𝔹);
+		w~=x:𝔹^n;
+		q:=toggle(q);
+	}
+	return measure(w,q);
+}
+def nested(m:!ℕ){
+	q:=0:𝔹;
+	k:=2·m;
+	w:=vector(k+1,1:𝔹);
+	i:=0;
+	while i<3 {
+		measure(w);
+		w:=vector(1+2·m,1:𝔹);
+		for j in 0..1 {
+			n:=m+m;
+			x:=w:𝔹^(1+n);
+			w:=x;
+			q:=toggle(q);
+		}
+		i+=1;
+	}
+	return measure(w,q);
+}
+def main(){
+	assert(measured(1)==([0,1,0,0,0,0,1,0,0,0,0],0));
+	assert(reassigned(1)==([0,1,1,1,1],0));
+	assert(nested(1)==([1,1,1],1));
+}

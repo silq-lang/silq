@@ -1,0 +1,39 @@
+// args: --run
+
+def empty(m:!ℕ,c:!𝔹){
+	u:=[]:𝔹[];
+	for i in 0..2 {
+		y:=vector(m,1:𝔹);
+		if c { measure(y); y:=vector(0,0:𝔹); }
+		u~=y;
+	}
+	return measure(u);
+}
+def constant(c:!𝔹){
+	u:=[]:𝔹[]; t:=0;
+	for i in 0..2 {
+		y:=vector(2,1:𝔹);
+		if c {
+			if i=1 { measure(y); y:=[0,1]:!𝔹^2; t+=y[1]; }
+			else { y[0]:=X(y[0]); }
+		}
+		u~=y;
+	}
+	return (t,measure(u));
+}
+def measured(m:!ℕ,c:!𝔹){
+	u:=[]:𝔹[]; r:=[]:!𝔹[];
+	for i in 0..2 {
+		y:=vector(m,1:𝔹);
+		if c { y:=measure(y); r~=y; }
+		u~=y;
+	}
+	return (r,measure(u));
+}
+def main(){
+	assert(empty(2,true).length==0);
+	assert(empty(1,false)==[1,1]);
+	assert(constant(true)==(1,[0,1,0,1]));
+	assert(constant(false)==(0,[1,1,1,1]));
+	assert(measured(1,true)==([1,1],[1,1]));
+}

@@ -1,0 +1,38 @@
+// args: --run
+
+def rest[m:!ℕ](const x:𝔹^(m+1))qfree:!ℕ ⇒ m;
+def carry[m:!ℕ](const x:𝔹^m,const y:𝔹^(m+1))qfree:!ℕ ⇒ m;
+def flipped[m:!ℕ](x:𝔹^(m+2)):𝔹^(m+2){ x[m]:=X(x[m]); return x; }
+
+def swapped(s:!ℕ){
+	y:=vector(1,0:𝔹); z:=vector(2,1:𝔹); a:=0;
+	for i in 0..s {
+		(y,z):=(z,y);
+		if z.length>1 { a+=rest(z); }
+		z~=[0:𝔹];
+	}
+	return (a,measure(y,z));
+}
+def related(s:!ℕ){
+	y:=vector(1,1:𝔹); z:=vector(2,1:𝔹); a:=0;
+	for i in 0..s {
+		if z.length+1=y.length { a+=carry(z,y)+1; }
+		(y,z):=(z,y);
+	}
+	return (a,measure(y,z));
+}
+def changed(s:!ℕ){
+	y:=[0:𝔹,1:𝔹]; w:=[]:!ℕ[];
+	if s%2=1 { y~=[1:𝔹]; }
+	for i in 0..s {
+		if 2≤y.length { y:=flipped(y); }
+		w=[i%3];
+	}
+	return (w,measure(y));
+}
+
+def main(){
+	r:=(swapped(3),related(2),changed(1),changed(2));
+	assert(r==((2,([1,1,0],[0,0,0])),(2,([1],[1,1])),([0],[0,0,1]),([1],[0,1])));
+	return r;
+}

@@ -1,0 +1,27 @@
+// args: --run
+
+def half[m:!ℕ](x:!ℕ^(2·m)) ⇒ m;
+def third[m:!ℕ](x:!ℕ^((m+1)+m+m)) ⇒ m;
+def rows[n:!ℕ,m:!ℕ](const x:𝔹^(n·m),const y:𝔹^n)qfree ⇒ m;
+def sizes[m:!ℕ,n:!ℕ](x:!ℕ^((m+1)·2+n),y:!ℕ^(m+1)) ⇒ (m,n);
+
+def sums(k:!ℕ,l:!ℕ){
+	v:=vector(k+3,1);
+	w:=vector(k+l,1);
+	return (half(v~v),half(vector(6·l,1)),third([1]~w~w~w),third(vector(3·(k+l)+4,1)));
+}
+def matrix(k:!ℕ,l:!ℕ){
+	y:=vector(k+1,0:𝔹); x:=vector(k·l,0:𝔹)~vector(l,1:𝔹);
+	m:=rows(x,y);
+	return (m,measure(x,y));
+}
+def pairs(k:!ℕ,l:!ℕ){
+	y:=vector(l+2,1);
+	return sizes(y~vector(k,2)~y,y);
+}
+
+def main(){
+	r:=(sums(2,1),matrix(2,1),pairs(3,2));
+	assert(r==((5,3,3,4),(1,([0,0,1],[0,0,0])),(3,3)));
+	return r;
+}

@@ -1,0 +1,25 @@
+// args: --run
+
+def grow(s:!ℕ){
+	u:=[]:𝔹[];
+	for i in 0..s {
+		a:=measure(1:𝔹) as !ℕ;
+		b:=a+0;
+		a=b+1;
+		u~=vector(a,1:𝔹);
+		u~=vector(b,0:𝔹);
+		u~=vector(i,0:𝔹);
+		u~=vector(a+a,1:𝔹);
+	}
+	return measure(u);
+}
+def sums(k:!ℕ,n:!ℕ,a:!ℕ,b:!ℕ,c:!ℕ){
+	x:=vector(((((c+a)+b)+2·a)+k)+n+2·k,0:𝔹);
+	y:=x:⋃[k:!ℕ][n:!ℕ]. 𝔹^(((c+k)+n)+2·k);
+	z:=vector((c+a)+2·b,0:𝔹):⋃[k:!ℕ][n:!ℕ]. 𝔹^(((c+k)+n)+2·k);
+	return (measure(y).length,measure(z).length);
+}
+def main(){
+	assert(grow(2)==[1,1,0,1,1,1,1,1,1,0,0,1,1,1,1]);
+	assert(sums(1,2,3,4,5)==(23,16));
+}

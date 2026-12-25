@@ -1,0 +1,33 @@
+// args: --run
+
+def tail[m:!ℕ](x:!ℕ^(m+1)):!ℕ^m ⇒ x[1..m+1];
+def rotate[m:!ℕ](x:𝔹^(m+1)):𝔹^(m+1){ (a:𝔹^1)~(b:𝔹^m):=x; return b~a; }
+def last[m:!ℕ](const x:𝔹^m,const y:𝔹^(m+1))qfree:𝔹 ⇒ dup(y[m]);
+
+def sum(xs:!ℕ[]){
+	r:=0;
+	while xs.length>0 { r+=xs[0]; xs=tail(xs); }
+	return r;
+}
+def rotated[n:!ℕ](x:𝔹^n){
+	if n=0 { return measure(x):!𝔹[]; }
+	x:=rotate(x);
+	return measure(x):!𝔹[];
+}
+def second(x:𝔹[]){
+	if x.length≥2 { x:=rotate(x); }
+	y:=x;
+	if y.length≠0 { y:=rotate(y); }
+	return measure(y);
+}
+def carry[k:!ℕ,l:!ℕ](x:𝔹^k,y:𝔹^l){
+	c:=0:𝔹;
+	if k+1=l { c⊕=last(x,y); }
+	return measure(c,x,y);
+}
+
+def main(){
+	r:=(sum([1,2,4]),rotated([1:𝔹,0:𝔹,0:𝔹]),second([0,1,1]),second([1:𝔹]:𝔹[]),carry([0:𝔹],[0:𝔹,1:𝔹]),carry([0:𝔹],[1:𝔹]));
+	assert(r==(7,[0,0,1],[1,0,1],[1],(1,[0],[0,1]),(0,[0],[1])));
+	return r;
+}
