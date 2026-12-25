@@ -4314,6 +4314,7 @@ class ScopeWriter {
 
 	Value indexTupleConst(Value v, Expression[] types, Expression ie, Expression ty) {
 		auto lit = ie.asIntegerConstant(true);
+		if(!lit && ast_ty.mentionsNegative(ie)) return valAbort(ty); // (code that does not run, e.g., `-1 coerce !ℕ` for `w[w.length-3]` in the branch of `if w.length≥3` for a tuple `w` with 2 components)
 		assert(lit, "non-literal tuple indexing");
 		auto idx = lit.get();
 		if(idx < 0 || idx >= types.length) return valAbort(ty);

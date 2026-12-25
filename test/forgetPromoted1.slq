@@ -1,0 +1,26 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n{ return dup(x); }
+
+def extended(z:!𝔹[],q:𝔹){
+	t:=copy(z); forget(t=vector(z.length,q));
+	u:=copy(z)~[0]; r:=u.length; forget(u=copy(z)~vector(1,0:𝔹));
+	return (z,r,measure(q));
+}
+def components(s:!ℕ,q:𝔹){
+	a:=0;
+	for i in 0..s {
+		t:=(1:!𝔹,i%2=1,dup(q)); a+=t.length;
+		forget(t=(q,i%2=1,q));
+		k:=i%2=0; y:=k:𝔹; y:=X(y);
+		forget(k=¬y);
+		a+=10·(measure(y) as !ℕ);
+	}
+	return (a,measure(q));
+}
+
+def main(){
+	r:=(extended([1,1],1:𝔹),extended([0],0:𝔹),components(3,1:𝔹));
+	assert(r==(([1,1],3,1),([0],2,0),(19,1)));
+	return r;
+}

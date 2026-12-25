@@ -1,0 +1,54 @@
+// args: --run
+
+def flip3(x:𝔹^3):𝔹^3{ x[0]:=X(x[0]); return x; }
+def toggle3(x:𝔹^3)mfree:𝔹^3{ x[1]:=H(x[1]); x[1]:=Z(x[1]); x[1]:=H(x[1]); return x; }
+def split[n:!ℕ,m:!ℕ](x:𝔹^(n+m)):𝔹^n×𝔹^m{ (a:𝔹^n)~(b:𝔹^m):=x; return (a,b); }
+
+def appended(s:!ℕ){
+	y:=vector(1,1:𝔹);
+	for i in 0..s { if y.length=3 { y:=flip3(y); } y~=[0:𝔹]; }
+	return measure(y);
+}
+def nested(s:!ℕ){
+	y:=vector(1,1:𝔹); r:=0;
+	for i in 0..s {
+		repeat 2 { if y.length=3 { y:=toggle3(y); } else { r+=1; } }
+		if y.length>2 { (a,b):=split[2,y.length-2](y); y:=b~a; }
+		y~=[0:𝔹];
+	}
+	return (measure(y),r);
+}
+def sliced(s:!ℕ){
+	y:=[]:𝔹^0; r:=0; i:=0;
+	do {
+		if y.length≥2&&i<4 { t:=dup(y[1..y.length-1]); r+=measure(t).length; }
+		else if y.length=1 { (a,):=y; y:=[X(a)]; }
+		y~=[i%2=1:𝔹];
+		i+=1;
+	} while i<s;
+	return (measure(y),r);
+}
+def pairs(s:!ℕ){
+	xs:=[1]; r:=0; i:=0;
+	while i<s {
+		if xs.length=2 { (a,b):=xs; r+=a+10·b; }
+		if xs.length≥3 { r+=100·xs[xs.length-3]; } else if xs.length>1 { r+=1000·vector(xs.length-1,1).length; }
+		xs~=[i];
+		i+=1;
+	}
+	return (xs,r);
+}
+def returned(s:!ℕ){
+	y:=vector(1,1:𝔹);
+	repeat s {
+		if y.length=3 { y:=flip3(y); return measure(y); }
+		y~=[1:𝔹];
+	}
+	return measure(y);
+}
+
+def main(){
+	r:=(appended(4),nested(3),sliced(4),pairs(4),returned(1),returned(5));
+	assert(r==([0,0,0,0,0],([0,1,0,0],4),([1,1,0,1],1),([1,0,1,2,3],1101),[1,1],[0,1,1]));
+	return r;
+}

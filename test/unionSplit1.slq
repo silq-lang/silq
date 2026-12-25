@@ -1,0 +1,32 @@
+// args: --run
+
+def join[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(n+m){ return x~y; }
+def made(s:!ℕ,k:!ℕ):⋃[n:!ℕ]. 𝔹^(s+n){ return vector(s,0:𝔹)~vector(k,1:𝔹); }
+
+def rotated(s:!ℕ,const z:𝔹[]){
+	y:=vector(s,0:𝔹);
+	repeat 2 { y:=join(y,dup(z)); }
+	(a:𝔹^s)~(b:𝔹^(y.length sub s)):=y;
+	return measure(b~a);
+}
+def called(s:!ℕ,k:!ℕ){
+	(a:𝔹^s)~(b:𝔹[]):=made(s,k);
+	y:=join(made(s,1),b);
+	(c:𝔹^s)~(d:𝔹^1)~(e:𝔹^(y.length sub (s+1))):=y;
+	return measure(a,c,d,e);
+}
+def loop(s:!ℕ,k:!ℕ){
+	y:=vector(s,1:𝔹); r:=0;
+	for i in 0..k {
+		y:=join([0:𝔹],y);
+		(a:𝔹^s)~(b:𝔹^(y.length sub s)):=y;
+		r+=b.length; y:=b~a;
+	}
+	return (r,measure(y));
+}
+
+def main(){
+	r:=(rotated(2,[1:𝔹,0:𝔹]),rotated(1,[]:𝔹[]),called(2,1),called(0,2),loop(2,2),loop(1,3));
+	assert(r==([1,0,1,0,0,0],[0],([0,0],[0,0],[1],[1]),([],[],[1],[1,1]),(3,[0,1,0,1]),(6,[1,0,0,0])));
+	return r;
+}

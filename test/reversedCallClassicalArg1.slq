@@ -1,0 +1,35 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n{ return dup(x); }
+def masked[n:!ℕ](const x:𝔹^n,const k:𝔹)qfree:𝔹^n{ y:=dup(x); for i in 0..n { y[i]⊕=k; } return y; }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,0:𝔹); }
+def ones[n:!ℕ](const x:𝔹^n)qfree:𝔹{ r:=0:𝔹; for i in 0..n { r⊕=x[i]; } return r; }
+
+def reversed[n:!ℕ](y:!𝔹^n,q:𝔹){
+	t:=copy(y); u:=masked(y,q); v:=masked(y,true);
+	p:=ones(u);
+	copy(y):=t;
+	masked(y,true):=v;
+	masked(y,q):=u;
+	return (y,measure(p,q));
+}
+def promoted(y:!𝔹[]){
+	t:=y:𝔹[];
+	t[0]:=X(t[0]); p:=ones(t); t[0]:=X(t[0]);
+	copy(y):=t;
+	return (y,measure(p));
+}
+def loop(s:!ℕ){
+	y:=vector(s,1:!𝔹); p:=0:𝔹;
+	for i in 0..s {
+		with { t:=copy(y); } do { p⊕=ones(t); }
+		y:=grow(y,1);
+	}
+	return (y,measure(p));
+}
+
+def main(){
+	r:=(reversed([1,0],1:𝔹),reversed([1,1,0],0:𝔹),promoted([0,1,1]),loop(3));
+	assert(r==(([1,0],(1,1)),([1,1,0],(0,0)),([0,1,1],1),([1,1,1,0,0,0],1)));
+	return r;
+}

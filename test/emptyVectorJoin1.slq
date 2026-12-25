@@ -1,0 +1,32 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ for i in 0..n { x[i]:=X(x[i]); } return x; }
+
+def select(c:!𝔹,s:!ℕ):!𝔹[]{
+	y:=vector(s,1:!𝔹);
+	if c { y=vector(0,0:𝔹); }
+	return y;
+}
+def numbers(k:!ℕ){
+	xs:=[]:𝔹^0; n:=0;
+	if k>1 { xs=[k,k+1]; }
+	for i in 0..k { n+=xs.length; if i=1 { xs=vector(0,0:𝔹); } else if xs.length<2 { xs=[i]; } }
+	r:=0;
+	for i in 0..xs.length { r+=xs[i]; }
+	return (n,r);
+}
+def loop(s:!ℕ,c:!𝔹){
+	y:=vector(s,1:!𝔹); z:=[1:!𝔹]; r:=0;
+	if c { r+=measure(z)[0]; z:=vector(0,0:𝔹); }
+	for i in 0..s {
+		if i%2=0 { def id(x:𝔹[]):𝔹[]{ return x; } y:=id(y); }
+		else { z:=flip(z); r+=measure(y).length; y:=vector(0,1:𝔹); }
+	}
+	return (r,y,measure(z));
+}
+
+def main(){
+	r:=(select(true,2),select(false,2),numbers(1),numbers(4),loop(3,true),loop(4,false));
+	assert(r==([],[1,1],(0,0),(5,3),(4,[],[]),(4,[],[1])));
+	return r;
+}

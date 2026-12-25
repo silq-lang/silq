@@ -1,0 +1,27 @@
+// args: --run
+
+def gap(){
+	n:=2; m:=5; r:=0;
+	if n≥m { r+=vector(n-m,1).length; } else { r+=10·vector(m-n,1).length; }
+	if n<2 { r=100; } else if n<4 { r+=vector(n-2,1).length; } else { r+=vector(n-4,1).length; }
+	return r;
+}
+def previous(xs:!ℕ[],q:𝔹){
+	k:=0; r:=0;
+	if k>0 { r+=xs[k-1]; y:=vector(k-1,q); r+=measure(y).length; }
+	for i in 0..xs.length { if k>i { r+=vector(k-i,1).length; } r+=xs[i]; }
+	return (r,measure(q));
+}
+def lengths(){
+	x:=vector(1,1:𝔹); r:=0;
+	if x.length≥3 { y:=vector(x.length-3,0:𝔹); r+=measure(y).length; for j in 0..x.length-2 { r+=x.length-3+j; } }
+	assert(x.length≤4);
+	if x.length≠1 { f:=λ()⇒vector(x.length-2,1); r+=f().length; }
+	return (r,measure(x));
+}
+
+def main(){
+	r:=(gap(),previous([3,4],0:𝔹),lengths());
+	assert(r==(30,(7,0),(0,[1])));
+	return r;
+}

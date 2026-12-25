@@ -1,0 +1,40 @@
+// args: --run
+
+def weight(const x:𝔹^2)qfree:!ℕ ⇒ 2;
+def parity2(const x:𝔹^2)qfree:𝔹 ⇒ x[0]⊕x[1];
+def flip2(x:𝔹^2,k:!ℕ)mfree:𝔹^2{ x[k%2]:=H(X(H(x[k%2]))); x[1]:=X(x[1]); return x; }
+
+def counted(s:!ℕ){
+	y:=[1:𝔹]; a:=0;
+	repeat s {
+		if y.length≥2 { l:=y.length-2; y:=y~vector(l,0:𝔹); }
+		if y.length=2 { a+=weight(y); }
+		y~=[0:𝔹];
+	}
+	return (a,measure(y));
+}
+def kept(s:!ℕ){
+	y:=[1:𝔹,0:𝔹]; a:=0;
+	repeat s {
+		if y.length≥2 { l:=y.length-2; y:=y~vector(l,0:𝔹); }
+		if y.length=2 { a+=weight(y); y:=flip2(y,a); }
+	}
+	return (a,measure(y));
+}
+def nested(s:!ℕ){
+	z:=vector(1,1:𝔹); p:=0:𝔹; w:=[]:!𝔹[];
+	for i in 0..s {
+		w~=[measure(H(X(H(0:𝔹))))];
+		for j in 0..2 {
+			if z.length=2 { p⊕=parity2(z); z:=flip2(z,i); }
+			if i=j { z~=[0:𝔹]; }
+		}
+	}
+	return (measure(z,p),w);
+}
+
+def main(){
+	r:=(counted(3),kept(2),nested(1),nested(2));
+	assert(r==((2,[1,0,0,0,0]),(4,[1,0]),(([1,1],1),[0]),(([1,1,0],0),[0,0])));
+	return r;
+}

@@ -1,0 +1,43 @@
+// args: --run
+
+def parity2(const x:𝔹^2)qfree:𝔹 ⇒ x[0]⊕x[1];
+def flip2(x:𝔹^2):𝔹^2{ x[1]:=X(x[1]); return x; }
+def sum(x:!ℕ^2,k:!ℕ) ⇒ k·(x[0]+x[1]);
+def first[a:type](const x:a^3)qfree ⇒ dup(x[0]);
+def zipped(x:!ℕ[],y:!ℕ^2) ⇒ [(x[i],y[i]) for i in 0..2];
+
+def merged(c:!𝔹,q:𝔹){
+	y:=[q]; xs:=[1]; r:=0; p:=0:𝔹;
+	if c { y~=[1:𝔹]; xs~=[4]; }
+	if y.length=2 { p⊕=parity2(y); }
+	if xs.length=2 { r+=sum(xs,10); }
+	if xs.length=2&&y.length=xs.length { r+=zipped(xs,xs)[1][1]; p⊕=parity2(y); y:=flip2(y); }
+	return (r,measure(y,p));
+}
+def loop(s:!ℕ){
+	xs:=[]:!ℕ[]; y:=[1:𝔹]; p:=0:𝔹; r:=0;
+	for i in 0..s {
+		if xs.length=2 { r+=sum(xs,1); } else if 3=xs.length { r+=first(xs); xs=[i]; }
+		if y.length=2 { p⊕=parity2(y); }
+		xs~=[i+5];
+		y~=[0:𝔹];
+	}
+	return (xs,r,measure(y,p));
+}
+def parameter(const y:𝔹[],k:!ℕ){
+	if y.length=k&&k=2 { return measure(parity2(y)); }
+	return false;
+}
+def converted(c:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	if c { y~=[0:𝔹]; }
+	if y.length=3 { x:=y as uint[3]; x+=1; y:=x as 𝔹[]; }
+	else if 2=y.length { y:=flip2(y:𝔹^2); }
+	return measure(y);
+}
+
+def main(){
+	r:=(merged(true,1:𝔹),merged(false,1:𝔹),loop(4),parameter([0:𝔹,1:𝔹],2),parameter([1:𝔹],2),converted(true,2),converted(false,2),converted(false,1));
+	assert(r==((54,([1,0],0)),(0,([1],0)),([3,8],16,([1,0,0,0,0],1)),1,0,[0,0,1],[1,0],[1]));
+	return r;
+}

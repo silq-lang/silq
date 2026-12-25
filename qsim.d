@@ -626,7 +626,14 @@ struct QState{
 			state.assignTo(nref_,self);
 			return new QVar(nref_);
 		}
-		void forget(ref QState state,Value rhs){ }
+		void forget(ref QState state,Value rhs){ // (a computed value, e.g., a promoted classical value, has no variable: only the check)
+			static Σ checkImpl(Σ σ,QVal self,Value rhs){
+				auto lhs=self.get(σ);
+				enforce(lhs==rhs.classicalValue(σ).convertTo(lhs.type),"bad forget"); // TODO: better error reporting
+				return σ;
+			}
+			state=state.map!checkImpl(this,rhs);
+		}
 		void forget(ref QState state){ }
 		QVal consumeOnRead(){
 			return this;

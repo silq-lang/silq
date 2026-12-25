@@ -1,0 +1,43 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n{ return dup(x); }
+def masked[n:!ℕ](const x:𝔹^n,const k:𝔹)qfree:𝔹^n{ y:=dup(x); for i in 0..n { y[i]⊕=k; } return y; }
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ for i in 0..n { x[i]:=X(x[i]); } return x; }
+
+def counts(c:!𝔹,s:!ℕ){
+	xs:=vector(s,1:!ℕ);
+	if c { xs~=[5]; }
+	xs[xs.length-1]+=1;
+	xs[0]=xs[xs.length-1]+xs.length;
+	for i in 0..2 { xs~=[i]; xs[xs.length-2]=xs[xs.length-1]+10; }
+	return xs;
+}
+def ends(c:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	if c { y~=[0:𝔹]; }
+	y[y.length-1]:=X(y[y.length-1]);
+	for i in 0..2 { y~=[0:𝔹]; y[y.length-1-i]:=X(y[y.length-1-i]); }
+	y[1..y.length]:=flip(y[1..y.length]);
+	return measure(y);
+}
+def reversed(c:!𝔹,s:!ℕ,q:𝔹){
+	y:=vector(s,1:𝔹); k:=[c]; p:=0:𝔹;
+	if c { y~=[dup(q)]; k~=[0]; }
+	t:=copy(y); u:=masked(y,q); l:=copy(k);
+	p⊕=t[t.length-1]⊕u[0]⊕l[0];
+	masked(y,q):=u; copy(y):=t; copy(k):=l;
+	return measure(y,k,p,q);
+}
+def split(c:!𝔹,s:!ℕ){
+	y:=vector(s,1:!𝔹);
+	if c { y~=[0]; }
+	(a:𝔹^s)~(b:𝔹^(y.length sub s)):=y;
+	y:=b~a;
+	return y;
+}
+
+def main(){
+	r:=(counts(true,2),counts(false,1),ends(true,1),ends(false,2),reversed(true,1,1:𝔹),reversed(false,2,0:𝔹),split(true,2));
+	assert(r==([9,1,10,11,1],[10,11,1],[1,0,1,1],[1,1,1,1],([1,1],[1,0],0,1),([1,1],[0],0,0),[0,1,1]));
+	return r;
+}

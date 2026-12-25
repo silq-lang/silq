@@ -1,0 +1,34 @@
+// args: --run
+
+def join[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(n+m){ return x~y; }
+
+def extended(c:!𝔹,d:!𝔹,s:!ℕ){
+	y:=vector(s,0:!𝔹); z:=vector(1,1:!𝔹); n:=1:!ℕ;
+	if c {
+		repeat 2 {
+			z:=z:𝔹[];
+			if d { return (n,measure(y):!𝔹[],measure(z):!𝔹[]); }
+			y:=join(y,z); z:=[0:𝔹,1:𝔹];
+		}
+	}
+	if s>1 { n+=s; }
+	n+=10·(y.length sub s);
+	return (n,measure(y):!𝔹[],measure(z):!𝔹[]);
+}
+def scaled(l:!ℕ,s:!ℕ){
+	k:=l+1; y:=vector(k,1:𝔹); r:=0;
+	if s>0 {
+		for i in 0..s {
+			y~=vector(k,i%2=1:𝔹);
+			if y.length>4·k { return (r,measure(y):!𝔹[]); }
+		}
+	}
+	r+=k; k+=1;
+	return (r+k,measure(y):!𝔹[]);
+}
+
+def main(){
+	r:=(extended(true,false,2),extended(true,true,2),extended(false,true,1),scaled(1,2),scaled(0,5),scaled(2,0));
+	assert(r==((33,[0,0,1,0,1],[0,1]),(1,[0,0],[1]),(1,[0],[1]),(5,[1,1,0,0,1,1]),(0,[1,0,1,0,1]),(7,[1,1,1])));
+	return r;
+}

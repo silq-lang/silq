@@ -9,6 +9,6 @@ def otherArray(const q:𝔹[],const p:𝔹[]){
 	return count[n](q); /// error
 }
 def inClosure(const q:𝔹[]){ // (a closure that captures `q` opens its uses with witnesses of its own)
-	f:=λ()⇒count[q.length](q); /// TODO
+	f:=λ()⇒count[q.length](q);
 	return f();
 }

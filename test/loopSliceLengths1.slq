@@ -1,0 +1,38 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def copied(s:!ℕ,n:!ℕ){
+	y:=vector(1,0:𝔹); r:=0; w:=[]:!ℕ[];
+	for i in 0..s {
+		k:=0;
+		while k<1 { y:=y~vector(n%2,1:𝔹); y~=[0:𝔹]; k+=1; }
+		for j in 0..2 { if y.length>1 { t:=dup(y[1..y.length]); r+=len(t); w~=[measure(t).length%2]; } }
+	}
+	return (r,w,measure(y));
+}
+def last(s:!ℕ){
+	y:=vector(1,1:𝔹); r:=0; i:=0;
+	do {
+		k:=0;
+		while k<2 { y:=y~vector(i%3,1:𝔹); y~=[0:𝔹]; k+=1; }
+		repeat 2 { t:=dup(y[0..y.length-1]); r+=len(t); measure(t); }
+		i+=1;
+	} while i<s;
+	return (r,measure(y));
+}
+def both(s:!ℕ,n:!ℕ){
+	y:=vector(1,1:𝔹); r:=0;
+	repeat s {
+		k:=0;
+		while k<1 { y:=[0:𝔹]~vector(n%3,1:𝔹)~y; k+=1; }
+		for j in 0..2 { if y.length>2 { (t,u):=(dup(y[j..y.length]),dup(y[0..y.length-2])); r+=len(t)+10·len(u); measure(t,u); } }
+	}
+	return (r,measure(y));
+}
+
+def main(){
+	r:=(copied(2,1),last(2),both(2,2));
+	assert(r==((12,[0,0,0,0],[0,1,0,1,0]),(16,[1,0,0,1,0,1,0]),(160,[0,1,1,0,1,1,1])));
+	return r;
+}

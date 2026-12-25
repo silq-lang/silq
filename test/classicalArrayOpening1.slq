@@ -1,0 +1,43 @@
+// args: --run
+
+def split[n:!ℕ,m:!ℕ](x:𝔹^(n+m)):𝔹^n×𝔹^m{ (a:𝔹^n)~(b:𝔹^m):=x; return (a,b); }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,0:𝔹); }
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ for i in 0..n { x[i]:=X(x[i]); } return x; }
+def shift[n:!ℕ](x:!ℕ^n,k:!ℕ):!ℕ^n ⇒ [x[i]+k for i in 0..n];
+
+def rotated(s:!ℕ){
+	y:=vector(1,1:!𝔹);
+	for i in 0..2 {
+		if y.length>1 { (l,h):=split[1,y.length-1](y); y:=h~l; }
+		y:=grow(y,s);
+	}
+	return y;
+}
+def shifted(k:!ℕ){
+	xs:=[k]:!ℕ[];
+	repeat k {
+		xs~=[k];
+		xs:=shift[xs.length](xs,1);
+	}
+	return xs;
+}
+def flipped(c:!𝔹,q:𝔹,s:!ℕ){
+	y:=vector(s,0:!𝔹); z:=[1:!𝔹];
+	if c { y:=y~z; }
+	if q { y:=flip(y); }
+	return measure(q,y);
+}
+def loop(c:!𝔹,q:𝔹){
+	y:=[0:!𝔹]; z:=[1:!𝔹];
+	for i in 0..2 {
+		if c { y:=y~z; }
+		if q { y:=flip(y); }
+	}
+	return measure(q,y);
+}
+
+def main(){
+	r:=(rotated(2),shifted(2),flipped(true,1:𝔹,1),flipped(false,1:𝔹,2),flipped(true,0:𝔹,1),loop(true,1:𝔹),loop(false,1:𝔹));
+	assert(r==([0,0,1,0,0],[4,4,3],(1,[1,0]),(1,[1,1]),(0,[0,1]),(1,[0,1,0]),(1,[0])));
+	return r;
+}
