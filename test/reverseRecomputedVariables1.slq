@@ -1,0 +1,74 @@
+// args: --run
+
+def conditions(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ;
+	if k%2==1{
+		if k==1{ w:=1; a:=move(k); k:=m+a; }else{ w:=k+m; m+=k; }
+		y[w%2]:=H(y[w%2]);
+	}
+	return (m,y);
+}
+
+def lost(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ; v:=n<2;
+	if k%2==1{
+		u:=v;
+		if k==1{ w:=1; a:=move(k); k:=m+a; }else{ w:=k+m; }
+		if u{ y[w%2]:=H(y[w%2]); }
+	}
+	if m<9{ i:=0:!ℕ; do{ v:=X(v); k=i; i+=1; }while i<3; }
+	return (m,y);
+}
+
+def types(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ;
+	if n<3{
+		if k%2==0{
+			if m==2{ w:=k+m; y[w%2]:=H(y[w%2]); k=0; u:=k; k:=m; m:=dup(u); }else{ u:=k; }
+			y[u%2]:=X(y[u%2]); k:=m;
+		}
+	}
+	return y;
+}
+
+def forgets(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	repeat 2{
+		i:=0:!ℕ; do{ k+=1; i+=1; }while i<n;
+		y[k%2]:=H(y[k%2]);
+		forget(k); k:=3:!ℕ; a:=move(k); k:=m; m:=a;
+	}
+	y[k%2]:=X(y[k%2]);
+	return y;
+}
+
+def nested(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=0:!ℕ;
+	with{
+		if k%2==1{
+			w:=move(k); k:=w+1;
+			if m<9{ i:=0:!ℕ; do{ i+=1; }while i<2; a:=k; k:=a+1; }else{ y[0]:=X(y[0]); assert(false); }
+		}
+		y[k%2]:=H(y[k%2]);
+	}do{ y[1]:=X(y[1]); }
+	return ((k,m),y);
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(r,y):=conditions(n,y);
+			conditions(dup(n),z):=(r,y);
+			(r,z):=lost(n,z);
+			lost(dup(n),y):=(r,z);
+			y:=types(n,y);
+			types(dup(n),z):=y;
+			z:=forgets(n,z);
+			forgets(dup(n),y):=z;
+			(r2,y):=nested(n,y);
+			nested(dup(n),z):=(r2,y);
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

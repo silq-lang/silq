@@ -1,0 +1,27 @@
+// args: --run
+
+def f(p:!𝔹,r:!𝔹,m:!ℕ,y:𝔹){
+	x:=[1,0]:!𝔹^2;
+	if x[1]{
+		if p&&m<5{ w:=dup(r); if m>3{ assert(false); } }else{ assert(false); }
+		if w{ y:=X(y); }
+	}
+	if x[0]{
+		if p&&m<5{ w:=dup(r); if m>3{ assert(false); } }else{ assert(false); }
+		if w{ y:=H(y); }
+	}
+	if p&&x[1]{
+		if m<5&&r{ (w,v):=(m,X(y)); if !(m<5){ while true{} } }else{ (w,v):=(0,y); assert(false); }
+		if w<2{ v:=H(v); }
+		y:=v;
+	}
+	return y;
+}
+
+def main(){
+	y:=f(true,true,2,H(0:𝔹));
+	z:=f(true,false,3,1:𝔹);
+	r:=measure(y,z);
+	assert(r==(0,1));
+	return r;
+}

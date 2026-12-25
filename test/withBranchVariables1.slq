@@ -1,0 +1,49 @@
+// args: --run
+
+def updates(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		if n<2{ i:=0:!ℕ; i+=1; if i==1{ y[0]:=H(y[0]); } }else{ i:=2:!ℕ; }
+	}do{ y[i%2]:=X(y[i%2]); }
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		if n<2{ i:=dup(n); for j in 0..2{ i+=j; y[i%2]:=H(y[i%2]); } }else{ i:=n+1; i+=2; y[0]:=X(y[0]); }
+		y[i%2]:=H(y[i%2]);
+	}do{}
+	return y;
+}
+
+def swaps(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		if n==0{ a:=dup(n); b:=1:!ℕ; (a,b):=(b,a); y[a]:=H(y[a]); a+=1; }else{ a:=dup(n); b:=a+1; b+=a; }
+		y[(a+b)%2]:=X(y[(a+b)%2]);
+	}do{ y[0]:=H(y[0]); }
+	return y;
+}
+
+def nested(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		with{ y[0]:=H(y[0]); }do{ k:=dup(n); if k<2{ y[1]:=X(y[1]); } k+=2; }
+		if n<3{ with{ y[1]:=H(y[1]); }do{ l:=1:!ℕ; l+=k; y[l%2]:=X(y[l%2]); } }else{ l:=0:!ℕ; }
+	}do{ y[(k+l)%2]:=H(y[(k+l)%2]); }
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=updates(n,y);
+			updates(dup(n),z):=y;
+			z:=loops(n,z);
+			loops(dup(n),y):=z;
+			y:=swaps(n,y);
+			swaps(dup(n),z):=y;
+			z:=nested(n,z);
+			nested(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

@@ -3152,6 +3152,12 @@ class ScopeWriter {
 
 	Value valMerge(CondAny cond, Value v0, Value v1) {
 		assert(cond.isQuantum?!!cond.qreg:!!cond.creg);
+		static CReg orUnreachable(CReg r) { // (no path reaches the merge from the branch that has the value, e.g., in the code after `if n<9 { w:=c; … } else { assert(false); }` in a branch that never runs)
+			if(r) return r;
+			r = new CReg();
+			r.unreachable = true;
+			return r;
+		}
 		CReg creg = null;
 		CReg r0 = v0.creg && !v0.creg.unreachable ? v0.creg : null; // (the code that defines it is unreachable, e.g., after `if true { return 0; }`)
 		CReg r1 = v1.creg && !v1.creg.unreachable ? v1.creg : null;
@@ -3160,9 +3166,9 @@ class ScopeWriter {
 				if(cond.isQuantum) { // (classical values do not depend on quantum conditions, e.g., the registers of two values of `⊥[]` hold the same value)
 					creg = r0 ? r0 : r1; // (if a branch has no register, it is unreachable)
 				} else if(!r0) { // (the other branch is unreachable, or its value has no classical data, e.g., as the items of an empty array)
-					creg = v0.creg ? ccg.removeCond(cond.ccond, r1) : ccg.cond(cond.ccond, null, r1);
+					creg = v0.creg ? ccg.removeCond(cond.ccond, r1) : orUnreachable(ccg.cond(cond.ccond, null, r1));
 				} else if(!r1) {
-					creg = v1.creg ? ccg.removeCond(cond.ccond.invert(), r0) : ccg.cond(cond.ccond, r0, null);
+					creg = v1.creg ? ccg.removeCond(cond.ccond.invert(), r0) : orUnreachable(ccg.cond(cond.ccond, r0, null));
 				} else {
 					CReg c0 = r0;
 					CReg c1 = r1;
@@ -9837,6 +9843,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 	}
 	Q!(size_t, size_t, QReg)[] carriedReads; // (statement, split, part: the reads in a region that diverges of a register that is split where it is consumed, by the condition of the paths that abort, see `ScopeWriter.carry`, in the code after the conditional or in the branch of the read, and by the conditions of the paths of the read: they come before the split, or read the part of their paths after the splits, which is deallocated there, see `carriedNeeds`)
 	Q!(size_t, size_t, QReg)[] moreCarried; // (as `carriedReads`, where the conditions of the paths of the read determine a condition of the splits that is not one of them, see `determined`, e.g., the condition of the paths that abort of a conditional that the branch that the code after the conditional continues contains: for `viaParts`)
+	Q!(size_t, size_t, QReg)[] liveCarried; // (as `carriedReads`, where the paths of the read continue: the reads can also read the part of their paths, e.g., `t:=dup(x)` in the code after `if d { if c { assert(false); } … } else { assert(false); }`, which splits `x` by the condition of the paths that abort before it changes `x`: for `liveParts`)
 	bool abortedPart(QReg part, CReg cond, bool value) { // (see `ScopeWriter.splitCarried`)
 		auto d = item(consAt(part));
 		return d != none && items[d].op == "qfree_call_rev[qbuiltin.error]" && items[d].condC.canFind!(x => x.reg is cond && x.value == value);
@@ -9869,6 +9876,18 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		value = a;
 		return true;
 	}
+	QReg livePart(size_t k, QReg r) {
+		if(branchOf(k) == 0) return null;
+		auto c = item(consAt(r));
+		if(c == none || branchOf(c) != branchOf(k) || base(items[c].op) != opCSplit || items[c].qiArgs.length != 1 || items[c].qiArgs[0] !is r) return null;
+		bool holds(CondC cc) {
+			bool v;
+			return determined(cc.reg, items[k].condC, v) && v == cc.value;
+		}
+		bool value;
+		if(items[k].cRet.length || !items[c].condC.all!holds || !determined(items[c].cArgs[0], items[k].condC, value)) return null;
+		return items[c].qRet[value ? 1 : 0];
+	}
 	QReg carriedPart(size_t k, QReg r, bool more = false) { // (`more`: see `moreCarried`)
 		if(branchOf(k) == 0 || !items[k].region) return null;
 		for(auto x = r;;) {
@@ -9895,6 +9914,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			if(!r) return;
 			if(auto part = carriedPart(k, r)) carriedReads ~= q(k, item(consAt(r)), part);
 			else if(auto part = carriedPart(k, r, true)) moreCarried ~= q(k, item(consAt(r)), part);
+			else if(auto part = livePart(k, r)) liveCarried ~= q(k, item(consAt(r)), part);
 			auto p = item(prodAt(r));
 			if(isSplit(p)) {
 				partReads ~= q(k, p, r);
@@ -9962,6 +9982,8 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			break;
 		}
 	}
+	bool liveParts = false; // (also those of `liveCarried`)
+	size_t numCarried; // (of `carriedReads`, those before the ones of `liveCarried`)
 	bool viaParts = false; // (the reads of `carriedReads` come after their splits, which they need not come before, as they can read the parts of their paths, see `carriedRewrite`)
 	bool reaches(size_t a, scope bool delegate(size_t) target) {
 		auto visited = new bool[](n);
@@ -10075,6 +10097,10 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 						if(depth > 300 || ++steps > 100_000) return Need.no;
 						auto pk = prodAt(x), ck = consAt(x);
 						auto p = item(pk), c = item(ck);
+						if(liveParts && via != none && c != none && carriedReads.canFind!(cr => cr[0] == via && cr[1] == c)) {
+							cs ~= q(via, c, P);
+							return Need.yes;
+						}
 						bool unavailable, split = false, deferred = false; // (`split`: available if the split of the conditional comes after the uncomputation; `deferred`: if the split of an enclosing conditional does, which orders it so)
 						if(ck != none && ck < i0) {
 							unavailable = true;
@@ -10144,13 +10170,22 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 	}
 	auto numEdges = edges.map!(e => e.length).array;
 	if(!orderUncomputations()) { // (the reads in the regions that diverge read the parts of their paths after the splits, also those of `moreCarried`, e.g., as the condition of the nested conditional of a read comes after a consumption in the branch that aborts, which comes after the uncomputation of a value computed from what it consumes)
-		foreach(k, ref e; edges) e = e[0 .. numEdges[k]];
-		needs = null;
-		through = null;
-		carriedNeeds = null;
+		bool retry() {
+			foreach(k, ref e; edges) e = e[0 .. numEdges[k]];
+			needs = null;
+			through = null;
+			carriedNeeds = null;
+			return orderUncomputations();
+		}
 		carriedReads ~= moreCarried;
 		viaParts = true;
-		auto ok = orderUncomputations();
+		auto ok = retry();
+		if(!ok && liveCarried.length) {
+			numCarried = carriedReads.length;
+			carriedReads ~= liveCarried;
+			liveParts = true;
+			ok = retry();
+		}
 		viaParts = false;
 		assert(ok, "no order of the branches of the conditional for an uncomputation");
 	}
@@ -10264,7 +10299,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		if(order.length == n) break;
 	}
 	assert(order.length == n, "no order of the branches of the conditional");
-	auto inserted = new IrStatement[][](n); // (before the statements)
+	auto inserted = new IrStatement[][](n), appended = new IrStatement[][](n); // (before and after the statements)
 	Q!(CondC[], CondQ[])[QReg] partConds; // (the conditions under which they produce registers)
 	QReg restricted(size_t k, QReg r, CondC[] added) { // (the part of a register that the statement `k` consumes on the paths where the conditions `added` hold, which hold on all of its paths: the other parts do not exist)
 		CondC[] cc;
@@ -10304,6 +10339,24 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		s.condQ = s.condQ.dup;
 		foreach(ref c; s.condQ) if(c.reg is whole) c.reg = cr[2];
 		auto split = &items[item(prodAt(cr[2]))];
+		if(liveParts && i >= numCarried) { // (the conditions of the read imply those of the part: it gets them, and on the other paths, which do not run, the results are error values)
+			auto added = (split.condC ~ CondC(split.cArgs[0], split.qRet[1] is cr[2])).filter!(c => !s.condC.canFind!(d => d.reg is c.reg)).array;
+			foreach(j, c; added) { // (the merge for the first one comes last)
+				auto cc = s.condC ~ added[0 .. j];
+				auto results = s.qRet.dup;
+				foreach(ref r; results) if(r) {
+					auto part = new QReg(), error = new QReg();
+					auto undefined = IrStatement(cc ~ CondC(c.reg, !c.value), s.condQ, "qfree_call[qbuiltin.error]", [], [error], [], [], [], s.loc);
+					auto merge = IrStatement(cc, s.condQ, opCMerge, [], [r], [c.reg], [], c.value ? [error, part] : [part, error], s.loc);
+					undefined.region = merge.region = s.region;
+					appended[cr[0]] = [undefined, merge] ~ appended[cr[0]];
+					r = part;
+				}
+				s.qRet = results;
+			}
+			s.condC = s.condC ~ added;
+			continue;
+		}
 		auto conds = split.condC ~ CondC(split.cArgs[0], split.qRet[1] is cr[2]); // (where the part exists, which holds on all paths of the region, see `carriedPart`: the read and the statements of the branch that use what it computes run under them, as the backend only lets a statement use a register under the conditions of its definition)
 		MapX!(QReg, Unit) qs;
 		MapX!(CReg, Unit) cs;
@@ -10327,16 +10380,17 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		s.condQ = s.condQ.dup;
 		foreach(ref c; s.condQ) if(c.reg is pr[2]) c.reg = whole;
 	}
-	if(!inserted.any!(l => l.length)) {
+	if(!inserted.any!(l => l.length) && !appended.any!(l => l.length)) {
 		foreach(j, k; order) code[i0 + j] = items[k];
 		cw.index(i0, i4);
 		return;
 	}
 	auto rest = code[i4 .. $].dup;
 	cw.code.shrinkTo(i0);
-	foreach(k; order) foreach(s; inserted[k] ~ items[k]) cw.code.put(s);
+	foreach(k; order) foreach(s; inserted[k] ~ items[k] ~ appended[k]) cw.code.put(s);
 	foreach(s; rest) cw.code.put(s);
 	foreach(l; inserted) cw.numIndexed += l.length;
+	foreach(l; appended) cw.numIndexed += l.length;
 	cw.index(i0, cw.numIndexed);
 }
 

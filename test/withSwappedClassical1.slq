@@ -1,0 +1,60 @@
+// args: --run
+
+def loop(k:!ℕ,y:𝔹^2,z:𝔹)mfree{
+	n:=0:!ℕ; m:=1:!ℕ;
+	with{
+		for i in 0..k{
+			y[m]:=H(y[m]);
+			if y[m]{ z:=X(z); }
+			if z{ y[n]:=H(y[n]); }
+			(n,m):=(m,n);
+		}
+	}do{
+		assert(n==k%2&&m==(k+1)%2);
+	}
+	assert(n==0&&m==1);
+	return (y,z);
+}
+
+def nested(k:!ℕ,y:𝔹^2,z:𝔹)mfree{
+	n:=0:!ℕ; m:=1:!ℕ; a:=1:!ℕ; b:=1:!ℕ;
+	with{
+		for i in 0..k{
+			y[a%2]:=H(y[a%2]);
+			for j in 0..2{
+				if y[b%2]{ z:=H(z); }
+				c:=a; a:=b; b:=c; b+=a;
+			}
+			if i%2==1{ if z{ y[n]:=H(y[n]); } (n,m):=(m,n); }
+		}
+	}do{}
+	assert((n,m,a,b)==(0,1,1,1));
+	return (y,z);
+}
+
+def flipped(v:!𝔹,x:!𝔹^2,y:𝔹^2,z:𝔹)mfree{
+	with{
+		if x[0]!=v{
+			(a,b):=x; x:=[v,b];
+			if x[1]{ y[1]:=H(y[1]); }
+			v:=X(a);
+			if v{ y[0]:=H(y[0]); if y[0]{ z:=X(z); } }
+			v:=X(v);
+			if v{ if z{ y[1]:=H(y[1]); } }
+		}
+	}do{}
+	return (v,x,y,z);
+}
+
+def main(){
+	for k in 0..5{
+		for s in 0..8{
+			y:=[s%2==1,s div 2%2==1]:𝔹^2; z:=(s div 4==1):𝔹;
+			(y,z):=loop(k,y,z);
+			(y,z):=nested(k,y,z);
+			(v,x,y,z):=flipped(k%2==1,[k%2==0,k div 2%2==1],y,z);
+			assert(v==(k%2==1)&&x==[k%2==0,k div 2%2==1]);
+			assert(measure(y,z)==([s%2==1,s div 2%2==1],s div 4==1));
+		}
+	}
+}

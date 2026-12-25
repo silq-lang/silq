@@ -1,0 +1,50 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+
+def defines(n:!ℕ,y:𝔹^2)mfree{
+	if n<2{ j:=n; y[0]:=H(y[0]); }else{ assert(false); }
+	if n==0{ k:=1; }else{ if n==1{ k:=0; y[1]:=X(y[1]); }else{ fail(); } }
+	y[j]:=H(y[j]); y[k]:=X(y[k]);
+	return y;
+}
+
+def nested(n:!ℕ,y:𝔹^2)mfree{
+	m:=n+1;
+	for i in 0..2{
+		if m<10{
+			w:=m%2;
+			if m>=5{ m+=2; assert(false); }else{ u:=(m+i)%2; }
+			y[u]:=H(y[u]);
+		}else{ a:=m; m:=i; y[a%2]:=X(y[a%2]); fail(); }
+		if w==1{ y[i]:=X(y[i]); }
+		if m>8{ l:=m; y[0]:=X(y[0]); if l<9{ y[1]:=H(y[1]); fail(); }else{ while true{} } }else{ m+=1; }
+	}
+	return (m,y);
+}
+
+def transformation(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		if n<2{ j:=n; y[0]:=H(y[0]); }else{ fail(); }
+		y[j]:=H(y[j]);
+		for i in 0..2{
+			if i<2{ k:=(i+n)%2; y[k]:=H(y[k]); }else{ y[0]:=X(y[0]); assert(false); }
+			y[(k+1)%2]:=X(y[(k+1)%2]);
+		}
+	}do{}
+	return y;
+}
+
+def main(){
+	for n in 0..2{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=defines(n,y);
+			defines(dup(n),z):=y;
+			(m,z):=nested(n,z);
+			nested(dup(n),x):=(m,z);
+			x:=transformation(n,x);
+			assert(measure(x)==[s%2==1,s div 2==1]);
+		}
+	}
+}

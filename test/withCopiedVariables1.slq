@@ -1,0 +1,58 @@
+// args: --run
+
+def swaps(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ;
+	with{
+		if n<2{ w:=dup(k); (k,m):=(m,k); if w==1{ y[0]:=H(y[0]); } }
+	}do{ y[k%2]:=X(y[k%2]); y[m%2]:=H(y[m%2]); }
+	return ((k,m),y);
+}
+
+def components(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n<2,n==1]:!𝔹^2;
+	with{
+		for i in 0..n{ w:=x[1]; (a,b):=move(x); x:=[b,a]; if w{ y[i%2]:=H(y[i%2]); } }
+		if x[0]{ y[1]:=X(y[1]); }
+	}do{ y[0]:=X(y[0]); if x[1]{ y[1]:=H(y[1]); } }
+	return (x,y);
+}
+
+def updates(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	with{
+		if n<3{ w:=k; k+=1; w+=k; y[w%2]:=H(y[w%2]); m+=w; }
+		y[m%2]:=X(y[m%2]);
+	}do{ y[k%2]:=H(y[k%2]); }
+	return ((k,m),y);
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	with{
+		i:=0:!ℕ; while i<n{ y[i%2]:=H(y[i%2]); i+=1; }
+		k+=1; a:=move(m); m:=a+k;
+		y[m%2]:=X(y[m%2]);
+	}do{ y[k%2]:=H(y[k%2]); }
+	return ((k,m),y);
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(r,y):=swaps(n,y);
+			assert(r==(n,2));
+			swaps(dup(n),z):=(r,y);
+			(x,z):=components(n,z);
+			assert(x==[n<2,n==1]);
+			components(dup(n),y):=(x,z);
+			(r2,y):=updates(n,y);
+			assert(r2==(n,1));
+			updates(dup(n),z):=(r2,y);
+			(r3,z):=loops(n,z);
+			assert(r3==(n,1));
+			loops(dup(n),y):=(r3,z);
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

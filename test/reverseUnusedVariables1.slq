@@ -1,0 +1,65 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	if n<3{
+		i:=0:!ℕ; while i<3{ a:=k; k:=a+1; i+=1; }
+		if n==1{ w:=true; }else{ w:=false; }
+		if w{ y[k%2]:=H(y[k%2]); }
+	}else{ i:=2; w:=true; }
+	return (k,y);
+}
+
+def branches(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	with{
+		if n<3{ i:=0:!ℕ; while i<2{ k+=1; i+=1; } }else{ y[0]:=X(y[0]); fail(); }
+		y[k%2]:=H(y[k%2]);
+	}do{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def swaps(n:!ℕ,y:𝔹^2)mfree{
+	x:=[0,1]:!𝔹^2;
+	with{
+		if n<2{
+			if n>5{ if y[0]{ y[1]:=X(y[1]); } fail(); }else{ w:=x[1]; (a,b):=move(x); x:=[b,a]; }
+			u:=!w;
+		}
+		if x[0]{ y[1]:=X(y[1]); }
+	}do{ y[0]:=H(y[0]); }
+	return y;
+}
+
+def nested(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		m:=n+1;
+		if m<4{
+			if m>8{ while true{} }else{
+				w:=m==1; i:=0:!ℕ; while i<1{ i+=1; }
+				if m<9{ v:=m==2; }else{ if w{ assert(false); }else{ fail(); } }
+				if v{ y[1]:=H(y[1]); }
+			}
+			if w{ y[0]:=H(y[0]); }
+		}
+	}do{ y[1]:=X(y[1]); }
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(k,y):=loops(n,y);
+			loops(dup(n),z):=(k,y);
+			if n<3{ z:=branches(n,z); branches(dup(n),y):=z; }else{ y:=z; }
+			y:=swaps(n,y);
+			swaps(dup(n),z):=y;
+			z:=nested(n,z);
+			nested(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

@@ -1,0 +1,87 @@
+// args: --run
+
+def closures(k:!ℕ){
+	def f0(x:!ℕ){
+		def f1(x:!ℕ){
+			def f2(x:!ℕ){
+				def f3(x:!ℕ){
+					def f4(x:!ℕ){
+						def f5(x:!ℕ){
+							def f6(x:!ℕ){
+								def f7(x:!ℕ){
+									def f8(x:!ℕ){
+										def f9(x:!ℕ){
+											def f10(x:!ℕ){
+												def f11(x:!ℕ){
+													def f12(x:!ℕ){
+														def f13(x:!ℕ){
+															def f14(x:!ℕ){
+																def f15(x:!ℕ){
+																	return x*k;
+																}
+																return f15(x+1);
+															}
+															return f14(x+1);
+														}
+														return f13(x+1);
+													}
+													return f12(x+1);
+												}
+												return f11(x+1);
+											}
+											return f10(x+1);
+										}
+										return f9(x+1);
+									}
+									return f8(x+1);
+								}
+								return f7(x+1);
+							}
+							return f6(x+1);
+						}
+						return f5(x+1);
+					}
+					return f4(x+1);
+				}
+				return f3(x+1);
+			}
+			return f2(x+1);
+		}
+		return f1(x+1);
+	}
+	return f0(k);
+}
+
+def loops[k:!ℕ](y:𝔹^4)mfree{
+	for i0 in 0..k{
+		for i1 in 0..k{
+			for i2 in 0..1{
+				for i3 in 0..1{
+					for i4 in 0..1{
+						for i5 in 0..1{
+							for i6 in 0..1{
+								for i7 in 0..1{
+									for i8 in 0..1{
+										for i9 in 0..1{
+											for i10 in 0..1{
+												for i11 in 0..1{
+													y[(k+i0+2*i1)%4]:=X(y[(k+i0+2*i1)%4]);
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return y;
+}
+
+def main(){
+	assert(closures(3)==54);
+	assert(measure(loops[2](vector(4,0:𝔹)))==(1,1,1,1));
+}

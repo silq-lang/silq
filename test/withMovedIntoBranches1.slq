@@ -1,0 +1,37 @@
+// args: --run
+
+def nested(k:!ℕ,m:!ℕ,y:𝔹^2)mfree{
+	n:=k;
+	with{
+		if n<4{
+			if m<2{ a:=move(n); n:=a+1; }else{ a:=0; }
+			y[a%2]:=H(y[a%2]);
+		}else{ a:=1; }
+		y[(a+n)%2]:=X(y[(a+n)%2]);
+	}do{}
+	assert(n==k);
+	return y;
+}
+
+def swapped(k:!ℕ,m:!ℕ,y:𝔹^2)mfree{
+	n:=k;
+	with{
+		if n<4{
+			if m<2{ a:=n; n:=m; m:=a+n; }else{ a:=2; m+=1; }
+			if a%2==0{ y[m%2]:=H(y[m%2]); }
+		}else{ a:=1; y[1]:=H(y[1]); }
+		if a>1{ y[n%2]:=X(y[n%2]); }
+	}do{}
+	assert(n==k);
+	return y;
+}
+
+def main(){
+	for k in 0..6{
+		for m in 0..4{
+			y:=[k%2==1,m%2==1]:𝔹^2;
+			y:=swapped(k,m,nested(k,m,y));
+			assert(measure(y)==[k%2==1,m%2==1]);
+		}
+	}
+}
