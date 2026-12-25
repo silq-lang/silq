@@ -1,0 +1,56 @@
+// args: --run
+
+def both(const c:!𝔹,const d:!𝔹,x:𝔹)mfree:𝔹{
+	if c{ assert(false); }else{ if !d{ assert(false); } x:=H(x); t:=dup(x); }
+	v:=x&&t;
+	forget(v);
+	forget(t);
+	return x;
+}
+def abortLater(const c:!𝔹,const d:!𝔹,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if !c{ x:=H(x); if !d{ assert(false); } t:=dup(x); }else{ assert(false); }
+	if x&&t{ y:=X(y); }
+	return (x,y);
+}
+def abortTwice(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if c{ assert(false); }else{
+		if n==2{ assert(false); }
+		x:=H(x);
+		if n==3{ assert(false); }
+		t:=dup(x);
+		u:=dup(y);
+	}
+	s:=dup(x);
+	if s&&t&&u{ }
+	return (x,y);
+}
+def nested(const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if n>0{
+		if n>1{ if n==2{ assert(false); } y:=H(y); t:=dup(y); }else{ assert(false); }
+		if y{ x:=X(x); }
+	}else{ assert(false); }
+	if t{ x:=X(x); }
+	return (x,y);
+}
+def copies(const c:!𝔹,const d:!𝔹,x:𝔹)mfree:𝔹{
+	if c{ assert(false); }else{ if !d{ assert(false); } x:=H(x); t:=vector(3,0:𝔹); for i in 0..3{ t[i]=dup(x); } }
+	u:=dup(x);
+	if t[0]&&t[2]&&u{ }
+	return x;
+}
+
+def main(){
+	x:=both(false,true,H(0:𝔹));
+	x:=reverse(both)(false,true,x);
+	(x,y):=abortLater(false,true,x,0:𝔹);
+	(x,y):=reverse(abortLater)(false,true,(x,y));
+	(x,y):=abortTwice(false,4,x,H(y));
+	(x,y):=reverse(abortTwice)(false,4,(x,y));
+	(x,y):=nested(3,x,y);
+	(x,y):=reverse(nested)(3,(x,y));
+	x:=copies(false,true,x);
+	x:=copies(false,true,x);
+	r:=measure(H(x),H(y));
+	assert(r==(0,0));
+	return r;
+}

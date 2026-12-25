@@ -1,0 +1,6 @@
+def f(m:!ℕ){
+	w:=[1,1,0]:!ℕ[];
+	n:=2:!ℕ;
+	if m>0{ n=(v.length-1); w=[i+i for i in 0..n]; } /// error
+	return (w,n);
+}

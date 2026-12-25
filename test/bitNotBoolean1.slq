@@ -1,0 +1,13 @@
+// args: --run
+
+def not(b:!𝔹)⇒~b;
+def twice(b:!𝔹)⇒~~b;
+def natural(x:!ℂ)⇒x coerce !ℕ;
+
+def main(){
+	r:=(not(0),not(1),~(1:!𝔹),twice(0),twice(1),not(1)+1);
+	assert(r==(-1,-2,-2,0,1,-1));
+	n:=(natural(3),natural(7),(4:!ℂ) coerce !ℕ);
+	assert(n==(3,7,4));
+	return (r,n);
+}

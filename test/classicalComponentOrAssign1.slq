@@ -1,0 +1,31 @@
+// args: --run
+
+def orAssign(a:!𝔹,b:!𝔹){ y:=b:𝔹; x:=[a]:!𝔹[]; x[0]||=y; y:=X(y); return measure(x[0],y); }
+def andAssign(a:!𝔹,b:!𝔹){ y:=b:𝔹; x:=[a]:!𝔹[]; x[0]&&=y; y:=X(y); return measure(x[0],y); }
+def nested(a:!𝔹){ y:=1:𝔹; x:=[[a]]:!𝔹[][]; x[0][0]||=y; y:=X(y); return (measure(x),measure(y)); }
+def vector_(){ y:=0:𝔹; x:=[false]:!𝔹^1; x[0]||=y; y:=X(y); return (measure(x),measure(y)); }
+def tuple(){ y:=1:𝔹; x:=([true]:!𝔹[],false); x[0][0]&&=y; x[1]||=y; y:=X(y); return (measure(x),measure(y)); }
+def loop(){
+	y:=[0:𝔹,1:𝔹];
+	x:=[false,true]:!𝔹[];
+	for i in 0..2 { x[i]||=y[i]; }
+	y[0]:=X(y[0]);
+	return (measure(x),measure(y));
+}
+def entangled(){
+	y:=H(0:𝔹);
+	x:=[false,true]:!𝔹[];
+	x[0]||=y;
+	x[1]&&=y;
+	(a,b):=measure(x[0],x[1]);
+	c:=measure(y);
+	return (a==c,b==c);
+}
+
+def main(){
+	r:=(orAssign(false,false),orAssign(false,true),orAssign(true,false),andAssign(true,false),andAssign(true,true),andAssign(false,true));
+	assert(r==((0,1),(1,0),(1,1),(0,1),(1,0),(0,0)));
+	s:=(nested(false),nested(true),vector_(),tuple(),loop(),entangled());
+	assert(s==(([[1]],0),([[1]],0),([0],1),((([1],1)),0),([0,1],[1,1]),(true,true)));
+	return (r,s);
+}

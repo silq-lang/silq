@@ -1,0 +1,39 @@
+// args: --run
+
+def total(x:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+m)) ⇒ x;
+def extended[n:!ℕ,m:!ℕ](y:!ℕ^(n+m),x:!ℕ^n) ⇒ y~vector(m,1)~x;
+def swapped(){
+	v:=[0,2]:!ℕ[];
+	w:=[5]:!ℕ[];
+	n:=2;
+	u:=vector(n,0)~w;
+	while n≠0{ n=n-1; (v,w)=(u,v); }
+	return (v,w);
+}
+def nested(){
+	v:=[0,2]:!ℕ[];
+	w:=[5]:!ℕ[];
+	k:=1;
+	n:=3;
+	u:=vector(n,0)~w;
+	while n≠0{ n=n-1; ((v,k),w)=((u,n),v); }
+	return (v,w,k);
+}
+def generic(){
+	v:=[0,2,2]:!ℕ[];
+	w:=[]:!ℕ[];
+	u:=[]:!ℕ[];
+	n:=2:!ℕ;
+	m:=0:!ℕ;
+	def f(){ u~=vector(u.length,2); }
+	u:=f();
+	(u,m)=(extended(vector(n,m)~w,vector(n,m)),m);
+	while n≠0{ n=n-1; (v,w)=(u,total(v)); }
+	return (v,w,m);
+}
+
+def main(){
+	r:=(swapped(),nested(),generic());
+	assert(r==(([0,0,5],[0,0,5]),([0,0,0,5],[0,0,0,5],0),([0,0,0,0],[0,0,0,0],0)));
+	return r;
+}

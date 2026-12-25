@@ -1,0 +1,48 @@
+// args: --run
+
+def natural(){
+	n:=0:!ℕ;
+	v:=vector(n%3,1);
+	o:=[]:!ℕ[];
+	for i in 0..2 { if n>0 { q:=vector(n-1,true); o~=[q.length]; } }
+	return (o,v);
+}
+def appended(){
+	n:=0:!ℕ;
+	v:=vector(n%3,1);
+	o:=[]:!ℕ[];
+	for i in 0..2 { if n>0 { o~=[n-1]; } o~=[i]; }
+	return (o,v);
+}
+def equal(){
+	n:=2:!ℕ;
+	v:=vector(n,1:𝔹);
+	i:=0;
+	while i<2 {
+		if n=5 { w:=dup(v):𝔹^5; }
+		if v.length=3 { w:=dup(v):𝔹^3; }
+		i+=1;
+	}
+	return measure(v);
+}
+def lengths(){
+	n:=0:!ℕ;
+	u:=[1,2];
+	v:=vector(n%3,1);
+	r:=0;
+	repeat 2 { if u.length=n { x:=u:!ℕ^n; y:=x:!ℕ^u.length; r+=1; } r+=2; }
+	return (r,v);
+}
+def outside(){
+	n:=2:!ℕ;
+	v:=vector(n,1:!ℕ);
+	s:=0;
+	for i in 0..2 { w:=v:!ℕ^2; s+=w[i]; }
+	return (s,v);
+}
+
+def main(){
+	r:=(natural(),appended(),equal(),lengths(),outside());
+	assert(r==(([],[]),([0,1],[]),[1,1],(4,[]),(2,[1,1])));
+	return r;
+}

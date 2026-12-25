@@ -1,0 +1,56 @@
+// args: --run
+
+def nested(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if n>4 { assert(false); }
+	else {
+		x:=H(x);
+		if !c { t:=dup(x); } else { assert(false); }
+	}
+	if !c { } else { assert(false); }
+	forget(t);
+	return x;
+}
+
+def otherCondition(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if n>4 { assert(false); }
+	else {
+		x:=H(x);
+		if !c { t:=dup(x); } else { x:=H(x); assert(false); }
+	}
+	if n>2 { u:=dup(x); } else { assert(false); }
+	forget(t);
+	if c { assert(false); }
+	forget(u);
+	return x;
+}
+
+def twoVariables(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if n>4 { if x { y:=X(y); } assert(false); }
+	else {
+		u:=dup(y);
+		x:=H(x);
+		if !c { t:=dup(x); } else { v:=move(u); assert(false); }
+		w:=dup(y);
+	}
+	if n==3 {
+		if !c { p:=dup(x); q:=dup(y); } else { r:=move(y); s:=move(w); assert(false); }
+		if !c { } else { forget(t); forget(p); assert(false); }
+		forget(p); forget(q); forget(w);
+	} else { forget(w); }
+	forget(t); forget(u);
+	return (x,y);
+}
+
+def main(){
+	x:=H(0:𝔹);
+	x:=nested(false,3,x);
+	assert(measure(x)==0);
+	y:=H(0:𝔹);
+	y:=otherCondition(false,3,y);
+	assert(measure(y)==0);
+	(a,b):=twoVariables(false,3,H(0:𝔹),1:𝔹);
+	(a,b):=reverse(twoVariables)(false,3,(a,b));
+	r:=measure(H(a),b);
+	assert(r==(0,1));
+	return r;
+}

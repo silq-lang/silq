@@ -1,0 +1,26 @@
+// args: --run
+
+def both(v:!ℕ[]) ⇒ v~v;
+def nothing(){ }
+def pair(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(m+n)×!ℕ^n){ (a,b):=t; return a~b; }
+def emptyTuples(){
+	x:=();
+	y:=nothing();
+	(z,w):=((),[1]);
+	w=both(z);
+	return (both(x),both(y),w);
+}
+def closed(){
+	v:=[1]:!ℕ[];
+	w:=[2,1,4]:!ℕ[];
+	u:=[]:!ℕ[];
+	(w,u)=(pair((vector(2%3,v.length+v.length)~v~vector(2%3,v.length+v.length),v)),v[0..v.length sub 1]);
+	u=both(w);
+	return (v,w,u);
+}
+
+def main(){
+	r:=(emptyTuples(),closed());
+	assert(r==(([],[],[]),([1],[2,2,1,2,2,1],[2,2,1,2,2,1,2,2,1,2,2,1])));
+	return r;
+}

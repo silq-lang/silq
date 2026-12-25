@@ -75,6 +75,7 @@ static size_t regCtr = 0;
 static size_t lambdaCtr = 0;
 
 static immutable size_t MAX_UNROLL_LENGTH = 16;
+static immutable size_t MAX_CONSTANT_BITS = 4096; // (of the integers of a table of constants that the code generator evaluates, see `CCGen.constant`)
 
 private string mangleName(ast_exp.Identifier id) {
 	auto b = appender!string;
@@ -93,6 +94,23 @@ private string mangleName(ast_exp.Identifier id) {
 	}
 	if(!esc) return id.name;
 	return b[];
+}
+
+private size_t constantComponents(Expression e) { // (the number of literals of an expression that consists of literals only: their negations, the tuples and vectors of such expressions, and their conversions, e.g., a table of constants `([1,-2,3]:!int[32][])`; 0 for any other expression)
+	if(cast(ast_exp.LiteralExp) e) return 1;
+	if(auto ue = cast(UnaryExp!(Tok!"-")) e) return constantComponents(ue.e);
+	if(auto ta = cast(ast_exp.TypeAnnotationExp) e) return constantComponents(ta.e);
+	Expression[] es;
+	if(auto te = cast(ast_exp.TupleExp) e) es = te.e;
+	else if(auto ve = cast(ast_exp.VectorExp) e) es = ve.e;
+	else return 0;
+	size_t n = 0;
+	foreach(x; es) {
+		auto k = constantComponents(x);
+		if(!k) return 0;
+		n += k;
+	}
+	return n;
 }
 
 private bool isReturnLambda(ast_decl.FunctionDef parent, ast_decl.FunctionDef child) {
@@ -1118,7 +1136,7 @@ struct CondRet {
 		return RetValue(cret, qret);
 	}
 
-	ScopeWriter genMerge(CondAny cond, ScopeWriter w0, ScopeWriter w1, ScopeWriter w) {
+	ScopeWriter genMerge(CondAny cond, ScopeWriter w0, ScopeWriter w1, ScopeWriter w, ast_decl.Declaration[] merged = null) {
 		assert(isAnd);
 		if(condC) {
 			w = w.withCond(w.nscope, CondAny(condC));
@@ -1126,7 +1144,7 @@ struct CondRet {
 		if(condQ) {
 			w = w.withCond(w.nscope, CondAny(condQ));
 		}
-		w.genMerge(cond, w0, w1);
+		w.genMerge(cond, w0, w1, merged);
 		return w;
 	}
 
@@ -1797,7 +1815,10 @@ class CCGen {
 		this.parent = parent;
 		this.code = code;
 		this.condC = condC;
+		this.constant = parent && parent.constant;
 	}
+
+	bool constant; // (in the function of a top-level table of constants, see `ScopeWriter.globalValue`: the operations on literals that make up its items give literals, so that the table is one literal, not a statement or more for each item)
 
 	@property
 	Writer ctx() {
@@ -1848,6 +1869,11 @@ class CCGen {
 
 	CReg boxPack(string tag, CReg[] items) {
 		if(items.all!(r => !r)) return null;
+		if(constant && items.all!(r => r && ctx.isLiteral(r))) {
+			auto r = ctx.literalBox(tag, items);
+			cachedBoxItems[r] = items;
+			return r;
+		}
 		return emitPureOp(format("box[%s]", tag), items, (cg, r) {
 			cg.cachedBoxItems[r] = items;
 		});
@@ -2044,6 +2070,10 @@ class CCGen {
 
 	CReg intMod(CReg r1, CReg r2) {
 		if(r1 is r2) return ctx.intZero;
+		if(constant) if(auto p1 = ctx.intValue.getPtr(r1)) if(auto p2 = ctx.intValue.getPtr(r2)) if(*p2 > 0) {
+			auto m = *p1 % *p2; // (with the sign of `*p1`)
+			return ctx.literalInt(m < 0 ? m + *p2 : m);
+		}
 		return emitPureOp("int_mod", [r1, r2]);
 	}
 
@@ -2052,6 +2082,7 @@ class CCGen {
 	}
 
 	CReg intPow2(CReg r2) {
+		if(constant) if(auto p = ctx.asIndex(r2, MAX_CONSTANT_BITS + 1)) return ctx.literalInt(BigInt(1) << p.get());
 		return emitPureOp("int_pow", [ctx.intTwo, r2]);
 	}
 
@@ -2061,6 +2092,7 @@ class CCGen {
 
 	CReg intBitXor(CReg r1, CReg r2) {
 		if(r1 is r2) return ctx.intZero;
+		if(constant) if(auto p1 = ctx.intValue.getPtr(r1)) if(auto p2 = ctx.intValue.getPtr(r2)) if(*p1 >= 0 && *p2 >= 0) return ctx.literalInt(*p1 ^ *p2);
 		return emitPureOp("int_bit_xor[0]", [r1, r2]);
 	}
 
@@ -2088,7 +2120,9 @@ class CCGen {
 	}
 
 	CReg intMakeSigned(CReg bits, CReg val) {
-		auto half = intPow2(intSub(bits, ctx.intOne));
+		CReg half; // (`0` for `int[0]`, for which `2^(bits-1)` has a negative exponent)
+		if(auto n = ctx.intValue.getPtr(bits)) half = *n > 0 ? intPow2(ctx.literalInt(*n - 1)) : ctx.intZero;
+		else half = emitPureOp("int_div", [intPow2(bits), ctx.intTwo]);
 		return intSub(intBitXor(half, val), half);
 	}
 
@@ -2677,6 +2711,33 @@ struct CallInfo {
 	ast_decl.Declaration newFunctionVar;
 }
 
+struct AbortRoutes { // (the splits and merges of the statements `from .. to` that return the registers, and the error values of the paths that abort there)
+	IrStatement[] code;
+	MapX!(QReg, size_t) routes;
+	MapX!(QReg, Unit) errors;
+	this(IrStatement[] code, size_t from, size_t to) {
+		this.code = code;
+		foreach(k; from .. to) {
+			if(code[k].op == opCSplit || code[k].op == opCMerge) { foreach(r; code[k].qRet) if(r) routes[r] = k; }
+			else if(code[k].op == "qfree_call[qbuiltin.error]") { foreach(r; code[k].qRet) if(r) errors[r] = unit; }
+			else if(code[k].op == "qfree_call_rev[qbuiltin.error]") foreach(r; code[k].qiArgs) if(r) errors[r] = unit;
+		}
+	}
+	QReg[] versions(QReg r) { // (`r`, the last version of a variable in a branch, and the registers from which only splits off the paths that abort and merges with error values lead to it, as those paths of several nested conditionals are combined at the end of the branch, see `combineResults`)
+		QReg[] rs;
+		while(r) {
+			rs ~= r;
+			if(r !in routes) break;
+			auto route = code[routes[r]];
+			auto splits = route.op == opCSplit;
+			auto others = (splits ? route.qRet : route.qiArgs).filter!(x => x && x !in errors).array;
+			if(others.length != 1) break;
+			r = splits ? route.qiArgs[0] : others[0];
+		}
+		return rs;
+	}
+}
+
 struct Variable {
 	ast_decl.Declaration decl;
 	Value value;
@@ -2825,10 +2886,19 @@ class ScopeWriter {
 		return subsc;
 	}
 
+	static bool partialNatural(Expression e) { // (a natural number only by the facts of a scope, e.g., `n-1` in `𝔹^(n-1)` after `if n=0 { return 0; }`: it can be negative outside of the scope, where a type that mentions it has no run-time value)
+		static bool nat(Expression ty) { return ty && ast_ty.isSubtype(ty, ast_ty_Nt()); }
+		if(!nat(e.type)) return false;
+		if(cast(ast_exp.SubExp) e || cast(ast_exp.UMinusExp) e) return true;
+		if(auto ae = cast(ast_exp.AddExp) e) return !nat(ae.e1.type) || !nat(ae.e2.type);
+		if(auto me = cast(ast_exp.MulExp) e) return !nat(me.e1.type) || !nat(me.e2.type);
+		return false;
+	}
 	ScopeWriter evalScope(ExprInfo ei) {
 		if(!parent) return this;
 		auto expr = ei.expr;
 		bool total = expr.isTotal();
+		if(total) foreach(x; expr.subexpressions) if(partialNatural(x)) { total = false; break; }
 		if(!total && !detPassthrough) return this;
 
 		IdSet ids;
@@ -2882,6 +2952,12 @@ class ScopeWriter {
 			v = valNewQ(typeHasClassical(opened[i + 1]) ? ccg.boxIndex(ctypeSilqUnion, 2, v.creg, 1) : null, v.qreg);
 		}
 		return v;
+	}
+
+	Value arrayToUnion(ast_ty.ArrayTy arrTy, Value v) { // (see `ast.type.arrayUnion`)
+		CReg len;
+		v = valArrayToVector(arrTy.next, len, v);
+		return valNewQ(unionPack(len, v.creg), v.qreg);
 	}
 
 	CReg unionPack(CReg witness, CReg member) {
@@ -3072,10 +3148,10 @@ class ScopeWriter {
 			if(r0 !is r1) {
 				if(cond.isQuantum) { // (classical values do not depend on quantum conditions, e.g., the registers of two values of `⊥[]` hold the same value)
 					creg = r0 ? r0 : r1; // (if a branch has no register, it is unreachable)
-				} else if(!r0) {
-					creg = ccg.removeCond(cond.ccond, r1); // (the other branch is unreachable)
+				} else if(!r0) { // (the other branch is unreachable, or its value has no classical data, e.g., as the items of an empty array)
+					creg = v0.creg ? ccg.removeCond(cond.ccond, r1) : ccg.cond(cond.ccond, null, r1);
 				} else if(!r1) {
-					creg = ccg.removeCond(cond.ccond.invert(), r0);
+					creg = v1.creg ? ccg.removeCond(cond.ccond.invert(), r0) : ccg.cond(cond.ccond, r0, null);
 				} else {
 					CReg c0 = r0;
 					CReg c1 = r1;
@@ -3632,7 +3708,7 @@ class ScopeWriter {
 		return order;
 	}
 
-	ast_decl.Declaration[] genEagerMerges(CondAny cond, ScopeWriter if0, ScopeWriter if1, size_t i1, size_t i2, size_t i3) { // (of the variables whose values merged after them depend on them instead of their versions in the branches, see `eagerIds` in `Scope.merge`: they are merged first, and the reads of those versions read the merged versions instead, see `interleaveBranches`)
+	ast_decl.Declaration[] genEagerMerges(CondAny cond, ScopeWriter if0, ScopeWriter if1, size_t i1, size_t i2, size_t i3, Result result0 = Result.passes(), Result result1 = Result.passes()) { // (of the variables whose values merged after them depend on them instead of their versions in the branches, see `eagerIds` in `Scope.merge`: they are merged first, and the reads of those versions read the merged versions instead, see `interleaveBranches`; also where a branch aborts on some of its paths, e.g., `x` for `if c { x:=H(x); if n>4 { assert(false); } t:=dup(x); } else { t:=dup(x); } forget(t);`: the merged version exists on all paths, and is split by the condition of the paths that abort where it is consumed, see `carry`)
 		auto bs0 = cast(ast_scope.BlockScope) if0.nscope, bs1 = cast(ast_scope.BlockScope) if1.nscope;
 		if(!bs0 || !bs1 || !bs0.eagerMerges.length && !bs1.eagerMerges.length) return null;
 		ast_decl.Declaration[] outers;
@@ -3644,6 +3720,16 @@ class ScopeWriter {
 		static QReg part(ScopeWriter w, ast_decl.Declaration d) {
 			auto p = d ? w.vars.getPtr(d.getId) : null;
 			return p && p.value ? p.value._qreg : null;
+		}
+		static Value wholeVar(ScopeWriter w, ast_decl.Declaration d, Result result) { // (the value of the version of a branch on all of its paths)
+			if(!result.isConditionalReturn) return w.getVar(d, false);
+			assert(!result.retCond.condQ, "eager merge after a return under quantum control");
+			auto p = w.vars.getPtr(d.getId);
+			if(p.carried.length && p.carried[0].at.sameGuard(w)) { // (the paths that abort did not split it)
+				p.carried = null;
+				return w.getVar(d, false);
+			}
+			return w.valRemoveCond(CondAny(result.retCond.condC.invert()), w.getVar(d, false)); // (an error value on the paths that abort, which consumed it or did not define it)
 		}
 		QReg[2][] parts;
 		QReg[] merged;
@@ -3657,8 +3743,8 @@ class ScopeWriter {
 				continue;
 			}
 			auto ty = typeForDecl(outer);
-			auto r1 = if1.genSubtype(if1.getVar(d1, false), typeForDecl(d1), ty, null, bs1);
-			auto r0 = if0.genSubtype(if0.getVar(d0, false), typeForDecl(d0), ty, null, bs0);
+			auto r1 = if1.genSubtype(wholeVar(if1, d1, result1), typeForDecl(d1), ty, null, bs1);
+			auto r0 = if0.genSubtype(wholeVar(if0, d0, result0), typeForDecl(d0), ty, null, bs0);
 			auto val = valMerge(cond, r0, r1);
 			defineVar(outer, val);
 			merged ~= val._qreg;
@@ -3667,25 +3753,87 @@ class ScopeWriter {
 		foreach(b, rg; [[i2, i3], [i1, i2]]) {
 			MapX!(QReg, Unit) feeds; // (the registers that the merged versions of the branch are computed from: only those computations read the merged versions, the others read the versions of the branch, e.g., the values that the branch forgets)
 			foreach(d; (b ? bs1 : bs0).mergedVars) if(auto r = part(b ? if1 : if0, d)) feeds[r] = unit;
+			auto routes = AbortRoutes(code, rg[0], rg[1]);
+			auto versions = parts.map!(ps => routes.versions(ps[b])).array;
 			foreach_reverse(k; rg[0] .. rg[1]) {
 				if(!code[k].qRet.any!(r => r && r in feeds)) continue;
 				foreach(r; chain(code[k].qcArgs, code[k].qiArgs)) if(r) feeds[r] = unit;
 				foreach(c; code[k].condQ) if(c.reg) feeds[c.reg] = unit;
-				foreach(j, ps; parts) { // (reads of the versions of the branches after their last changes)
-					auto pr = ps[b];
-					if(!pr) continue;
-					if(code[k].qcArgs.canFind(pr)) {
-						code[k].qcArgs = code[k].qcArgs.dup;
-						foreach(ref a; code[k].qcArgs) if(a is pr) a = merged[j];
-					}
-					if(code[k].condQ.any!(c => c.reg is pr)) {
-						code[k].condQ = code[k].condQ.dup;
-						foreach(ref c; code[k].condQ) if(c.reg is pr) c.reg = merged[j];
-					}
+				foreach(j, rs; versions) { // (reads of the versions of the branches after their last changes)
+					if(reads(code[k], rs)) readInstead(code[k], rs, merged[j]);
 				}
 			}
 		}
 		return outers;
+	}
+
+	static bool reads(ref IrStatement s, QReg[] rs) { return s.qcArgs.any!(a => a && rs.canFind(a)) || s.condQ.any!(c => c.reg && rs.canFind(c.reg)); }
+	static void readInstead(ref IrStatement s, QReg[] rs, QReg r) {
+		s.qcArgs = s.qcArgs.dup;
+		foreach(ref a; s.qcArgs) if(a && rs.canFind(a)) a = r;
+		s.condQ = s.condQ.dup;
+		foreach(ref c; s.condQ) if(c.reg && rs.canFind(c.reg)) c.reg = r;
+	}
+
+	Variable[Id] genWholeVars(CondAny cond, Result result, ScopeWriter branch, size_t from, size_t to) { // (where the code after a conditional continues only `branch`, which aborts on some of its paths: the variables whose last versions in the branch the values of others are computed from, e.g., `x` for `if c { assert(false); } else { if !d { assert(false); } x:=H(x); t:=dup(x); }`. As for `genEagerMerges`, the uncomputations of those values after the conditional, e.g., of `t`, recompute them from the versions that the code after it reads: they exist on all paths, with error values on the ones that abort, and are split by the condition of these paths only where they are consumed, see `carry`)
+		Variable[Id] wholes;
+		auto code = ccg.code.code[];
+		MapX!(QReg, Unit) feeds; // (the registers that the values of the variables of the branch are computed from)
+		foreach(name, ref var; branch.vars) if(var.value && var.value.hasQuantum) feeds[var.value._qreg] = unit;
+		size_t[] computations;
+		foreach_reverse(k; from .. to) {
+			if(!code[k].qRet.any!(r => r && r in feeds)) continue;
+			computations ~= k;
+			foreach(r; chain(code[k].qcArgs, code[k].qiArgs)) if(r) feeds[r] = unit;
+			foreach(c; code[k].condQ) if(c.reg) feeds[c.reg] = unit;
+		}
+		auto routes = AbortRoutes(code, from, to);
+		bool[] requiredFor(QReg r) { // (the statements of the branch that have to come before the version of a variable on all paths, whose last register is `r`: those that compute it, and the conditions of the paths that abort)
+			MapX!(QReg, size_t) qprod;
+			MapX!(CReg, size_t) cprod;
+			foreach(k; from .. to) {
+				foreach(x; code[k].qRet) if(x) qprod[x] = k;
+				foreach(x; code[k].cRet) if(x) cprod[x] = k;
+			}
+			auto required = new bool[](to - from);
+			size_t[] todo;
+			void q(QReg x) { if(x && x in qprod) todo ~= qprod[x]; }
+			void c(CReg x) { if(x && x in cprod) todo ~= cprod[x]; }
+			q(r);
+			c(result.retCond.condC.reg);
+			while(todo.length) {
+				auto k = todo[$ - 1];
+				todo = todo[0 .. $ - 1];
+				if(required[k - from]) continue;
+				required[k - from] = true;
+				foreach(x; chain(code[k].qcArgs, code[k].qiArgs)) q(x);
+				foreach(x; code[k].condQ) q(x.reg);
+				foreach(x; code[k].cArgs) c(x);
+				foreach(x; code[k].condC) c(x.reg);
+			}
+			return required;
+		}
+		foreach(name, ref var; branch.vars) {
+			if(!var.value || !var.value.hasQuantum || !var.value._qreg || var.borrowed) continue;
+			auto rs = routes.versions(var.value._qreg);
+			auto readers = computations.filter!(k => reads(code[k], rs)).array;
+			if(!readers.length) continue;
+			auto required = requiredFor(var.value._qreg);
+			if(readers.any!(k => required[k - from])) continue;
+			Value v = var.value;
+			if(var.carried.length && var.carried[0].at.sameGuard(branch)) var.carried = null; // (the paths that abort did not split it)
+			else {
+				if(var.carried.length) splitCarried(var);
+				v = branch.valRemoveCond(CondAny(result.retCond.condC.invert()), var.value);
+			}
+			auto w = withCond(nscope, cond.invert());
+			auto whole = valMerge(cond, Value.newReg(null, w.qcg.allocError()), v);
+			code = ccg.code.code[];
+			foreach(k; readers) readInstead(code[k], rs, whole._qreg);
+			wholes[name] = Variable(var.decl, whole);
+			var.value = null;
+		}
+		return wholes;
 	}
 
 	Value genWitness(ast_decl.VarDecl witness, Expression value) { // (the value of a witness of a merge in this branch, with the type of the witness, e.g., `!ℕ` for the static witness `1:!𝔹`, see `ast.scope_.Scope.mergeWitnesses`)
@@ -3891,10 +4039,12 @@ class ScopeWriter {
 				assert(0, "Built-in %s cannot be used as first-class value");
 		}
 
+		if(auto g = globalValue(e, null)) return g; // (without another evaluation of its initializer)
 		if(auto init=e.getInitializer()) {
 			if(!e.constLookup && !e.implicitDup && e.meaning)
 				if(auto p = vars.getPtr(e.meaning.getId))
 					if(p.decl is e.meaning) p.value = null; // (moved, e.g., a type assigned to another variable)
+			if(auto g = globalValue(e, init)) return g;
 			return genExprAs(init, e.type);
 		}
 		if(e.classical) {
@@ -3941,6 +4091,46 @@ class ScopeWriter {
 			return valArrayToVector((cast(ast_ty.ArrayTy) dty).next, len, v);
 		}
 		return v;
+	}
+
+	Value globalValue(ast_exp.Identifier e, Expression init) { // (the value of the use `e` of a top-level variable whose initializer `init` is a table of constants, from the function that computes it, see `Writer.globals`: all uses call that function, instead of a copy of the code of the initializer for each of them, which is as long as the table; `null` for other variables, and without `init` for a variable that has no such function yet)
+		if(e.classical || e.byRef || !e.meaning) return null;
+		auto vd = cast(ast_decl.VarDecl) e.meaning;
+		auto tsc = vd ? cast(ast_scope.TopScope) vd.scope_ : null;
+		if(!tsc) return null;
+		auto g = ctx.globals.getPtr(vd);
+		if(!g) {
+			if(!init) return null;
+			string name = null;
+			if(typeHasClassical(e.type) && !typeHasQuantum(e.type) && constantComponents(init) > MAX_UNROLL_LENGTH) {
+				ast_decl.FunctionDef fd = null; // (for the scope in which the operators of the initializer are looked up, as for a copy of its code)
+				for(auto sc = this; sc && !fd; sc = sc.parent) if(sc.nscope) fd = sc.nscope.getFunction();
+				assert(fd, format("use of top-level variable %s outside of a function", vd.getName));
+				auto sc = new ScopeWriter(fd, ctx);
+				sc.ccg.constant = true;
+				scope loc = PushLocation(ctx, vd.loc);
+				auto v = sc.genExprAs(init, e.type);
+				assert(v.hasClassical && !v.hasQuantum, format("quantum component in top-level constant %s", vd.getName));
+				name = ctx.globalName(vd, tsc);
+				MapSX!(Id,Expression) attrs;
+				attrs[Id.s!"artificial"] = ast_exp.LiteralExp.makeBoolean(true);
+				ctx.output.write(sc.ccg.code.finish(name, null, [v.creg], [], [], [], [], attrs));
+			}
+			ctx.globals[vd] = Writer.Global(name, e.type);
+			g = ctx.globals.getPtr(vd);
+		}
+		if(!g.name || g.type != e.type) return null;
+		return valNewC(ccg.funcApply(g.name, []));
+	}
+
+	Value constantNegation(Expression e, Expression operand) { // (the negation `e` of a literal of a classical integer type of fixed width in a table of constants, see `CCGen.constant`, as `__uminus_S` and `__uminus_U` compute it; `null` for other negations)
+		if(!ccg.constant || e.type != operand.type) return null;
+		auto intTy = ast_ty.isFixedIntTy(e.type);
+		auto lit = cast(ast_exp.LiteralExp) operand;
+		if(!intTy || !intTy.isClassical || !lit) return null;
+		auto v = lit.asIntegerConstant();
+		if(!v) return null;
+		return valNewC(ccg.intWrap(intTy.isSigned, getNumericBits(intTy), ctx.literalInt(-v.get())));
 	}
 
 	Value implExpr(ast_exp.LambdaExp e) {
@@ -5138,9 +5328,12 @@ class ScopeWriter {
 		assert(e.f.name == "length", format("Unsupported field: %s", e.f.name));
 		assert(e.type == ast_ty_Nt());
 		assert(e.e.constLookup || !typeHasQuantum(e.e.type)); // (as for indexing)
-		auto v = genClassicalPart(e.e);
+		return valNewC(genLength(e.e.type, genClassicalPart(e.e)));
+	}
+
+	CReg genLength(Expression type, Value v) { // (of a value of type `type` with the classical part `v`)
 		CReg r;
-		auto ety = ast_exp.unfoldTypeVariable(e.e.type); // (the structure of the value of a type variable)
+		auto ety = ast_exp.unfoldTypeVariable(type); // (the structure of the value of a type variable)
 		if(auto tupTy = cast(ast_ty.TupleTy) ety) {
 			r = ctx.literalInt(tupTy.types.length);
 		} else if(auto vecTy = cast(ast_ty.VectorTy) ety) {
@@ -5150,10 +5343,15 @@ class ScopeWriter {
 		} else if(auto varTy = cast(ast_ty.VariadicTy) ety) {
 			CReg rttis;
 			variadicRTTIs(varTy, r, rttis);
+		} else if(auto ut = cast(ast_ty.UnionTy) ety) { // (in a type, whose expressions are not opened, see `ast.semantic_.openOperand`)
+			ScopeWriter sub;
+			ast_ty.UnionTy u;
+			auto member = unionOpen(ut, v.creg, sub, u);
+			r = sub.genLength(u.cod, valNewC(member));
 		} else {
-			assert(false, format("Length of type %s", e.e.type));
+			assert(false, format("Length of type %s", type));
 		}
-		return valNewC(r);
+		return r;
 	}
 
 	Value implExpr(ast_exp.IteExp e) {
@@ -5584,6 +5782,7 @@ class ScopeWriter {
 	}
 
 	Value implExpr(TokenType op)(UnaryExp!op e){
+		static if(op == Tok!"-") if(auto r = constantNegation(e, e.e)) return r;
 		auto lowered = ast_low.getLowering(e, semContext(e.constLookup));
 		assert(lowered, format("Failed to lower expression: %s", e));
 		return genExprAs(lowered, e.type);
@@ -5634,13 +5833,25 @@ class ScopeWriter {
 		return valPack(types, parts);
 	}
 
+	static Expression assignedType(Expression lhs) { // (of the variables: the analysis of the copy of an assigned tuple weakens the types of those that mention other variables of the tuple, as for a value, see `ast.semantic_.weakenHeld` and `implStmt(ast_exp.AssignExp)`, e.g., `⋃[n:!ℕ]. !ℕ^(1+n)` for `v:!ℕ^(1+w.length)` in `(v,w)=(u,v);`)
+		auto tpl = cast(ast_exp.TupleExp) lhs;
+		if(!tpl || !tpl.e.any!(x => cast(ast_exp.TypeAnnotationExp) x || cast(ast_exp.TupleExp) x)) return lhs.type;
+		Expression[] types;
+		foreach(x; tpl.e) {
+			while(auto tae = cast(ast_exp.TypeAnnotationExp) x) x = tae.e;
+			types ~= assignedType(x);
+		}
+		return ast_ty.tupleTy(types);
+	}
+
 	void genLhs(Expression lhs, Value rhs, Expression rhsType) {
 		while(auto lhsE = cast(ast_exp.TypeAnnotationExp) lhs) lhs = lhsE.e;
 		if(auto ce = cast(ast_exp.CallExp) lhs)
 			return implLhs(ce, rhs, rhsType); // TODO: ok?
-		rhs = openedForLhs(rhs, rhsType, lhs.type);
+		auto lhsType = assignedType(lhs);
+		rhs = openedForLhs(rhs, rhsType, lhsType);
 		// TODO: Is coerce the right thing here?
-		rhs = genCoerce(rhs, rhsType, lhs.type);
+		rhs = genCoerce(rhs, rhsType, lhsType);
 		return ast_exp.dispatchExp!((auto ref lhs) => this.implLhs(lhs, rhs))(lhs);
 	}
 
@@ -5704,7 +5915,7 @@ class ScopeWriter {
 	}
 
 	void implLhs(ast_exp.TupleExp e, Value v) {
-		auto tupTy = e.type.isTupleTy();
+		auto tupTy = assignedType(e).isTupleTy();
 		assert(tupTy);
 		size_t n = tupTy.length;
 		assert(n == e.length);
@@ -6409,6 +6620,14 @@ class ScopeWriter {
 							assert(outer.scope_ is nscope);
 							auto ty = typeForDecl(outer);
 							assert(outer.mergedFrom.canFind(decl)); // (the returning branch may merge as well, e.g., if it aborts under quantum control)
+							auto version_ = scCont.vars.getPtr(decl.getId);
+							if(version_ && version_.value && version_.carried.length && typeForDecl(decl) == ty) { // (its splits stay deferred, see `genWholeVars`)
+								auto carried = version_.carried;
+								version_.carried = null;
+								scTail.defineVar(outer, scCont.getVar(decl, false));
+								scTail.vars.getPtr(outer.getId).carried = carried;
+								continue;
+							}
 							scTail.defineVar(outer, scCont.genSubtype(scCont.getVar(decl, false), typeForDecl(decl), subst.length ? ty.substitute(subst) : ty)); // (the merged type can be wider, e.g., if it mentions a `const` local of the branch)
 						}
 						scCont.checkEmpty(false);
@@ -6592,12 +6811,12 @@ class ScopeWriter {
 		bool continues = (rTrue.isReturn || rTrue.isAbort && e.then.blscope_.returningBeforeContinuation) && rFalse.isPass || (rFalse.isReturn || rFalse.isAbort && e.othw.blscope_.returningBeforeContinuation) && rTrue.isPass; // (with the code after the conditional, see `ItePartialReturn`)
 		bool continuesPartially = (rTrue.isConditionalReturn || rFalse.isConditionalReturn) && rTrue.mayPass != rFalse.mayPass && !cond.isQuantum; // (with the code after the conditional on the paths of the branch that may pass, e.g., after a nested conditional whose branch aborts)
 		ast_decl.Declaration[] eager;
-		if(rTrue.isPass && rFalse.isPass) {
+		if(rTrue.mayPass && rFalse.mayPass) {
 			scope loc = PushLocation(ctx, locEnd(e.loc));
-			eager = genEagerMerges(cond, ifFalse, ifTrue, i1, i2, i3);
+			eager = genEagerMerges(cond, ifFalse, ifTrue, i1, i2, i3, rFalse, rTrue);
 		}
-		bool continuesBoth = e.then.blscope_.keptContinued && !cond.isQuantum && rTrue.mayPass && rFalse.mayPass && !eager.length; // (with the code after the conditional on the paths of both branches: its uncomputations recompute values from versions from before the split that the analysis continued, see `ast.scope_.BlockScope.keptContinued`)
-		if(eager.length) interleaveBranches(cw, i0, i1, i2, i3, cw.code[].length);
+		bool continuesBoth = e.then.blscope_.keptContinued && !cond.isQuantum && rTrue.mayPass && rFalse.mayPass && (!eager.length || rTrue.isConditionalReturn || rFalse.isConditionalReturn); // (with the code after the conditional on the paths of both branches: its uncomputations recompute values from versions from before the split that the analysis continued, see `ast.scope_.BlockScope.keptContinued`)
+		if(eager.length && !continuesBoth) interleaveBranches(cw, i0, i1, i2, i3, cw.code[].length);
 		else if(e.then.blscope_.interleave && !continues && !continuesPartially && !continuesBoth) interleaveBranches(cw, i0, i1, i2, i3);
 		static bool abortsBeforeContinuation(ast_exp.CompoundExp b) { return b.blscope_.returningBeforeContinuation && !ast_sem.containsReturn(b); } // (on every path, and the code after the conditional continues the other branch: the analysis splits only the variables that it consumes into it, see `ast.scope_.Scope.closeUnreachable`; its result is a return of the error values where it aborts in a nested conditional, see `combineResults`)
 		ItePartialReturn continuedBy(ItePartialReturn rv, int branch, bool partially = false) { // (`partially`: the code after the conditional continues the paths of the branch that pass, from the parts of its variables that `removeCond` splits off by the condition of the paths that return or abort, after which the uncomputations of the code after the conditional cannot recompute values from the versions that those splits consume, e.g., `y` after `X` for `forget(t)` after `if c { assert(false); } else { y:=X(y); if n>1 { assert(false); } t:=dup(y); }`: the interleaving orders them before those splits)
@@ -6637,6 +6856,9 @@ class ScopeWriter {
 				this,
 			);
 			auto ret = result.retValue, retCond = result.retCond;
+			Variable[Id] wholes;
+			if(continuesPartially && !retCond.condQ && !ast_sem.containsReturn(e.then) && !(e.othw && ast_sem.containsReturn(e.othw)))
+				wholes = rTrue.mayPass ? genWholeVars(cond, rTrue, ifTrue, i1, i2) : genWholeVars(cond.invert(), rFalse, ifFalse, i2, i3);
 			if(!retCond.condQ) carry(CondAny(retCond.condC), withCond(nscope, CondAny(retCond.condC))); // (the paths that return or abort, where a branch, or a nested conditional that the code after it continues, aborts, see `carry`; where they return, the branches split all variables)
 
 			auto ifFalseOrig = ifFalse, ifTrueOrig = ifTrue;
@@ -6658,13 +6880,17 @@ class ScopeWriter {
 					r.vars[name] = Variable(var.decl, r.valMerge(cond, valUnreachable, var.value));
 					var.value = null;
 				}
+				foreach(name, var; wholes) {
+					var.carried = [Carried(CondAny(retCond.condC), this, withCond(nscope, CondAny(retCond.condC)))];
+					r.vars[name] = var;
+				}
 				r.carryPinned(w, cond);
 				return r;
 			}
 
 			ScopeWriter reachable;
 			if(rFalse.mayPass && rTrue.mayPass) {
-				reachable = retCond.invert().genMerge(cond, ifFalse, ifTrue, this);
+				reachable = retCond.invert().genMerge(cond, ifFalse, ifTrue, this, eager);
 			}else if(rFalse.mayPass) {
 				reachable = removeCond(cond.invert(), ifFalse);
 			}else if(rTrue.mayPass) {
@@ -8811,8 +9037,9 @@ class ScopeWriter {
 	Value implConvert(ast_conv.UnionUnpackConversion conv, Value v) {
 		ScopeWriter sub;
 		ast_ty.UnionTy u;
-		auto pc = unionOpen(cast(ast_ty.UnionTy) conv.from, v.creg, sub, u);
-		auto payload = ast_conv.typeExplicitConversion!true(u.cod, conv.to, conv.annotationType); // (with the fresh name)
+		if(auto arrTy = cast(ast_ty.ArrayTy) conv.from) v = arrayToUnion(arrTy, v);
+		auto pc = unionOpen(conv.relabeled, v.creg, sub, u);
+		auto payload = ast_conv.typeExplicitConversion!true(u.cod, conv.to, conv.annotationType, null, conv.same ~ ast_ty.varTy(u.name, u.dom)); // (with the fresh name)
 		assert(payload, format("bad conversion %s -> %s", u.cod, conv.to));
 		return sub.genConvert(payload, valNewQ(pc, v.qreg));
 	}
@@ -8913,11 +9140,10 @@ class ScopeWriter {
 						return valNewC(ccg.intCmpNe0(nd[0]));
 					case ast_ty_NumericType_Nt:
 					case ast_ty_NumericType_Zt:
-						auto creg = ccg.intFromRational(v.creg);
-						if(wf == ast_ty_NumericType_Nt) {
-							ccg.checkUnsigned(conv.needsCheck, creg);
+						if(wt == ast_ty_NumericType_Nt) { // (negative values are not rounded to 0)
+							ccg.checkUnsigned(conv.needsCheck, ccg.boxUnpack(ctypeSilqRational, 2, v.creg)[0]);
 						}
-						return valNewC(creg);
+						return valNewC(ccg.intFromRational(v.creg));
 					default:
 						assert(0, format("Unsupported numeric coercion rational -> %s", conv.to));
 				}
@@ -8926,10 +9152,10 @@ class ScopeWriter {
 					case ast_ty.NumericType.Bool:
 						return valNewC(ccg.floatCmpNe0(v.creg));
 					case ast_ty_NumericType_Nt:
-						auto r = ccg.emitPureOp("float_floor_int", [v.creg]);
-						ccg.checkUnsigned(conv.needsCheck, r);
-						return valNewC(r);
 					case ast_ty_NumericType_Zt:
+						if(wt == ast_ty_NumericType_Nt) {
+							ccg.checkBool(conv.needsCheck, ccg.boolNot(ccg.floatCmpLt(v.creg, ctx.floatZero)));
+						}
 						auto shifted = ccg.emitPureOp("float_add", [v.creg, ctx.literalFloat(0.5)]);
 						auto r = ccg.emitPureOp("float_floor_int", [shifted]);
 						return valNewC(r);
@@ -9667,10 +9893,11 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		foreach(c; items[j].condC) foreach(d; items[k].condC) if(c.reg is d.reg && c.value != d.value) return false;
 		return !infeasible(items[j].condC ~ items[k].condC);
 	}
-	foreach(b; 1 .. 3) { // (each branch in program order, except for the computations of quantum values and the pure classical ones, which only depend on their arguments, the uncomputations, which the backend places after the last uses, and the splits and merges of nested conditionals, which only route the values that their branches use; only the statements that can run on the same path)
+	bool inOrder(size_t k) { return !items[k].isPure && items[k].op != opForget && ![opCSplit, opQSplit, opCMerge, opQMerge, "qfree_call", "qfree_call_rev", "mfree_call", "mfree_call_rev"].canFind(base(items[k].op)); } // (not the computations of quantum values and the pure classical ones, which only depend on their arguments, nor the uncomputations, which the backend places after the last uses, nor the splits and merges of nested conditionals, which only route the values that their branches use)
+	foreach(b; 1 .. 3) { // (each branch in program order, see `inOrder`; only the statements that can run on the same path)
 		size_t[] last; // (the statements so far without a later one that runs on all of their paths)
 		foreach(k; 0 .. n) {
-			if(branchOf(k) != b && branchOf(k) != 3 || items[k].isPure || items[k].op == opForget || [opCSplit, opQSplit, opCMerge, opQMerge, "qfree_call", "qfree_call_rev", "mfree_call", "mfree_call_rev"].canFind(base(items[k].op))) continue;
+			if(branchOf(k) != b && branchOf(k) != 3 || !inOrder(k)) continue;
 			size_t[] next;
 			foreach(j; last) {
 				if(!samePath(j, k)) {
@@ -9681,6 +9908,16 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 				if(items[j].region != items[k].region || !items[k].condC.all!(c => items[j].condC.canFind!(d => d.reg is c.reg && d.value == c.value))) next ~= j;
 			}
 			last = next ~ k;
+		}
+	}
+	auto unreachable = new size_t[](n); // (for the allocations and deallocations of error values, on paths that abort before them: the last statement before them that runs on all of their paths, e.g., the `abort`; they come after it where the other constraints allow it, so that a run ends with the abort)
+	foreach(k, ref s; items) {
+		unreachable[k] = none;
+		if(s.op != "qfree_call[qbuiltin.error]" && s.op != "qfree_call_rev[qbuiltin.error]") continue;
+		foreach_reverse(j; 0 .. k) {
+			if(!inOrder(j) || !items[j].condC.all!(c => s.condC.canFind!(d => d.reg is c.reg && d.value == c.value))) continue;
+			unreachable[k] = j;
+			break;
 		}
 	}
 	bool viaParts = false; // (the reads of `carriedReads` come after their splits, which they need not come before, as they can read the parts of their paths, see `carriedRewrite`)
@@ -9724,20 +9961,26 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		}
 		return splitOfPartMemo[merged][k] = result;
 	}
-	bool pending(size_t k) { // (in the split of an enclosing conditional whose interleaving follows, see `ItePartialReturn`)
-		foreach(p; cw.pendingSplits) if(p[0] <= k && k < p[1]) return true;
+	bool pending(size_t k) { // (in the splits, the branches or the merges of an enclosing conditional whose interleaving with the code after it follows, see `ItePartialReturn`, which orders this statement after the uncomputations that need what it consumes, e.g., the split of `x` by the condition of the paths that abort after `x:=H(x)` for `forget(t)` after `if n>4 { assert(false); } else { x:=H(x); if !c { t:=dup(x); } else { assert(false); } } if !c {} else { assert(false); }`)
+		foreach(p; cw.pendingSplits) if(p[0] <= k) return true;
 		return false;
 	}
 	MapX!(QReg, size_t[]) placeMemo;
-	size_t[] places(QReg r, int depth) { // (the statements after which the backend uncomputes `r`: its definition, its uses, and the uncomputations of the forgotten values computed from it)
+	size_t[] places(QReg r, int depth) { // (the statements after which the backend uncomputes `r`: its definition, its uses, and the uncomputations of the forgotten values computed from it; each of them once, as the places of a value that several of those values are computed from would otherwise be repeated for each of them, and so multiply along a chain of conditionals, e.g., `if a=1 { return f(w); }` again and again before conditionals that update components of `w`)
 		if(r in placeMemo) return placeMemo.get(r, null);
 		size_t[] result;
+		auto listed = new bool[](n);
+		void add(size_t k) {
+			if(listed[k]) return;
+			listed[k] = true;
+			result ~= k;
+		}
 		auto p = item(prodAt(r));
-		if(p != none) result ~= p;
+		if(p != none) add(p);
 		placeMemo[r] = result;
 		foreach(j; readers.get(r, null)) {
-			result ~= j;
-			if(depth < 300) foreach(w; items[j].qRet) if(w && w in forgetItem) result ~= places(w, depth + 1);
+			add(j);
+			if(depth < 300) foreach(w; items[j].qRet) if(w && w in forgetItem) foreach(k; places(w, depth + 1)) add(k);
 		}
 		placeMemo[r] = result;
 		return result;
@@ -9794,7 +10037,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 						if(ck != none && ck < i0) {
 							unavailable = true;
 							auto s = splitOfPart(ck);
-							if(s == outer || s == outerMerged && pending(ck)) deferred = true;
+							if(s == outer || (s == none || s == outerMerged) && pending(ck)) deferred = true;
 							else if(s != none && s != outerMerged) {
 								c = s;
 								split = !reaches(c, k => P.canFind(k));
@@ -9955,15 +10198,26 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			}
 		}
 		foreach(i, pr; partReads) if(!decided[i]) decide(i, reaches(pr[0], k => k == pr[1]));
-		auto indegree = new size_t[](n);
-		foreach(k; 0 .. n) foreach(l; edges[k]) indegree[l]++;
-		auto ready = redBlackTree!size_t(iota(n).filter!(k => !indegree[k]).array);
-		order = null;
-		while(!ready.empty) { // (in the original order where the constraints allow it)
-			auto k = ready.front;
-			ready.removeFront();
-			order ~= k;
-			foreach(l; edges[k]) if(!--indegree[l]) ready.insert(l);
+		foreach(afterAborts; [true, false]) { // (see `unreachable`)
+			auto indegree = new size_t[](n);
+			auto later = new size_t[][](afterAborts ? n : 0);
+			foreach(k; 0 .. n) {
+				foreach(l; edges[k]) indegree[l]++;
+				if(afterAborts && unreachable[k] != none) {
+					later[unreachable[k]] ~= k;
+					indegree[k]++;
+				}
+			}
+			auto ready = redBlackTree!size_t(iota(n).filter!(k => !indegree[k]).array);
+			order = null;
+			while(!ready.empty) { // (in the original order where the constraints allow it)
+				auto k = ready.front;
+				ready.removeFront();
+				order ~= k;
+				foreach(l; edges[k]) if(!--indegree[l]) ready.insert(l);
+				if(afterAborts) foreach(l; later[k]) if(!--indegree[l]) ready.insert(l);
+			}
+			if(order.length == n) break;
 		}
 		if(order.length == n) break;
 	}
@@ -10533,6 +10787,29 @@ class Writer {
 
 	string allocName(string prefix) {
 		return format("%s.%s", prefix, lambdaCtr++);
+	}
+
+	// The top-level variables whose uses the code generator has seen. The value of a table of constants is computed by a
+	// function `silq_global.m.x` without parameters, which is written once; `name` is `null` for the other variables, whose
+	// uses stand for copies of their initializers, see `ScopeWriter.globalValue`.
+	static struct Global {
+		string name;
+		Expression type; // (of the value that the function returns: the type of the first use)
+	}
+	MapSX!(ast_decl.Declaration,Global) globals;
+
+	string globalName(ast_decl.VarDecl vd, ast_scope.TopScope tsc) {
+		auto name = "silq_global." ~ tsc.moduleName ~ "." ~ mangleName(vd.name);
+		if(name in byDirectName) {
+			for(size_t i = 0; ; i++) {
+				auto cand = format("%s.%d", name, i);
+				if(cand in byDirectName) continue;
+				name = cand;
+				break;
+			}
+		}
+		byDirectName[name] = null;
+		return name;
 	}
 
 	string[] dump(ast_decl.FunctionDef[] rootF) {

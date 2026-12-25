@@ -1,0 +1,29 @@
+// args: --run
+
+def f(w:!ℕ[],k:!ℕ,o:!ℕ[]){
+	n:=k;
+	while n≠0{ n=n-1; }
+	x:=o;
+	if w.length≠0{ x~=vector(n+1,0)~vector(w.length-1,1); }
+	return (x,vector(x.length,2));
+}
+def g(m:!ℕ){
+	n:=1;
+	while n≠0{ n=n-1; }
+	q:=vector(2,0:𝔹);
+	if m≠0{ q~=vector(n+1,1:𝔹)~vector(m-1,0:𝔹); }
+	return (q.length,measure(q));
+}
+def h(m:!ℕ,o:!ℕ[]){
+	n:=1;
+	while n≠0{ n=n-1; }
+	x:=(o,o);
+	if m≠0{ y:=vector(n+1,0)~vector(m-1,1); x=(o~y,y~o); }
+	return x;
+}
+
+def main(){
+	r:=(f([1,2],1,[]),f([],1,[5]),g(0),g(2),h(0,[3]),h(2,[3]));
+	assert(r==(([0,1],[2,2]),([5],[2]),(2,[0,0]),(4,[0,0,1,0]),([3],[3]),([3,0,1],[0,1,3])));
+	return r;
+}

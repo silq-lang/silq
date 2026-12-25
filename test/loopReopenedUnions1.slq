@@ -1,0 +1,44 @@
+// args: --run
+
+def refill(v:!ℕ[],k:!ℕ){
+	(n,s):=(k,0);
+	while v.length≠0{
+		v=v[0..v.length-1];
+		while n≠0{ v~=vector(n,n); n=n-1; }
+		s+=v.length;
+	}
+	return (v,n,s);
+}
+def lengths(v:!ℕ[],k:!ℕ){
+	(n,u):=(k,[]:!ℕ[]);
+	while v.length≠0{
+		v=v[0..v.length-1];
+		while n≠0{ v~=vector(n,n); n=n-1; u~=vector(v.length,v.length div 2); }
+	}
+	return (u,n);
+}
+def qubits(v:!ℕ[],k:!ℕ){
+	(n,s):=(k,0);
+	while v.length≠0{
+		v=v[0..v.length-1];
+		x:=vector(v.length,0:𝔹);
+		while n≠0{ x~=vector(n,1:𝔹); n=n-1; }
+		s+=measure(x).length;
+	}
+	return (s,n);
+}
+def halves(k:!ℕ){
+	(n,v,u):=(k,[]:!ℕ[],[]:!ℕ[]);
+	repeat 2{
+		v=vector(n,1);
+		while n≠0{ v~=vector(n,2); n=n div 2; }
+		u~=v;
+	}
+	return (u,v,n);
+}
+
+def main(){
+	r:=(refill([4],2),refill([4,5],1),lengths([4],2),qubits([1,2,3],2),halves(3));
+	assert(r==(([],0,6),([],0,3),([1,1,1,1,1],0),(6,0),([1,1,1,2,2,2,2],[],0)));
+	return r;
+}

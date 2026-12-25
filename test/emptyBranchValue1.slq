@@ -1,0 +1,21 @@
+// args: --run
+
+def branch(m:!ℕ){ v:=[1]:!ℕ[]; if m>0 { v=[]:!ℕ[]; } return v; }
+def branches(m:!ℕ){ v:=[1]:!ℕ[]; if m>0 { v=[]:!ℕ[]; } else { v=[2,3]:!ℕ[]; } return v; }
+def loop(m:!ℕ){ v:=[1]:!ℕ[]; for i in 0..m { v=[]:!ℕ[]; } return v; }
+def returns(m:!ℕ){ if m>0 { return []:!ℕ[]; } return [1]:!ℕ[]; }
+def expression(m:!ℕ){ return if m>0 then []:!ℕ[] else [1]:!ℕ[]; }
+def negated(m:!ℕ){ return if m=0 then []:!ℕ[] else [1]:!ℕ[]; }
+def nested(m:!ℕ){ v:=vector(m,5); w:=vector(2,[1,2]); if m=0 { w=[]; } return (v,w); }
+def component(m:!ℕ){ t:=([1]:!ℕ[],2); if m>0 { t[0]=[]:!ℕ[]; } u:=t[0]~[7]; return (t,u,t[0].length); }
+def counted(m:!ℕ){ v:=[1]:!ℕ[]; while v.length>0&&m>0 { v=[]:!ℕ[]; } x:=vector(v.length,0:𝔹); return (v,measure(x)); }
+
+def main(){
+	r:=(branch(2),branch(0),branches(2),branches(0),loop(2),loop(0),returns(1),returns(0));
+	assert(r==([],[1],[],[2,3],[],[1],[],[1]));
+	s:=(expression(1),expression(0),negated(0),negated(1),nested(0),nested(1));
+	assert(s==([],[1],[],[1],([],[]),([5],[[1,2],[1,2]])));
+	t:=(component(0),component(1),counted(0),counted(1));
+	assert(t==((([1],2),[1,7],1),(([],2),[7],0),([1],[0]),([],[])));
+	return (r,s,t);
+}

@@ -1,0 +1,68 @@
+// args: --run
+
+def dropLast(){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } v=v[0..v.length sub 1]; v=dup(v); return v; }
+def lengthAfter(){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } v=v[1..v.length sub 1]; return vector(v.length,1); }
+def pop(){
+	v:=[1,2,3]:!ℕ[];
+	s:=0;
+	while v.length>0 {
+		s+=v[0];
+		v=v[1..v.length];
+		s+=vector(v.length,1).length;
+	}
+	return s;
+}
+def call(){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } v=vector(v.length sub 1,v[0]); v=dup(v); return v; }
+def generic(){
+	def id[n:!ℕ](v:!ℕ^n):!ℕ^n ⇒ v;
+	v:=[1,2,3]:!ℕ[];
+	for i in 0..1 { v~=[4]; }
+	v=id(v[0..v.length sub 1]);
+	v=dup(v);
+	return v;
+}
+def pair(){ n:=2; m:=1; for i in 0..1 { n+=1; m+=1; } (n,m)=(vector(m,n),vector(n,m)); return (dup(n),dup(m)); }
+def width(){ n:=2; for i in 0..1 { n+=1; } n=5:!uint[n]; n=dup(n); return n+n; }
+def component(){ v:=[[1,2],[3]]:!ℕ[][]; for i in 0..1 { v~=[[4,5,6]]; } v[2]=v[2][0..v[2].length sub 1]; w:=dup(v[2]); return (v,w); }
+def append(){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } v~=vector(v.length,1); v=dup(v); return v; }
+def appendComponent(){ t:=([1]:!ℕ[],[1]:!ℕ[]); for i in 0..1 { t[1]~=[i]; } t[1]~=vector(t[1].length,2); return t; }
+def closure(){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } def f(){ v=v[0..v.length sub 1]; v~=vector(v.length,7); return v; } return f(); }
+def branch(c:!𝔹){ v:=[1,2,3]:!ℕ[]; for i in 0..1 { v~=[4]; } if c { v=v[0..v.length sub 1]; } else { v=v~v; } v=dup(v); return v; }
+def others(){
+	v:=[1,2,3]:!ℕ[];
+	for i in 0..1 { v~=[4]; }
+	x:=vector(v.length,0:𝔹);
+	v=v[1..v.length];
+	x[0]:=H(x[0]);
+	x[0]:=H(x[0]);
+	y:=vector(v.length,1:𝔹);
+	return (measure(x),measure(y),v);
+}
+def nested(k:!ℕ){
+	(n,m,u):=(k,2:!ℕ,[]:!ℕ[]);
+	for i in 0..2{
+		def f(){ u~=[2]; return u; }
+		u:=f();
+		while n≠0{ (u,m)=(vector(u.length+m,1),0); n=n-1; }
+	}
+	return (u,m,n);
+}
+def suffixes(v:!ℕ[],k:!ℕ){
+	(n,m):=(v.length,k);
+	while n≠0{
+		v=v[0..n];
+		n=n-1;
+		while m≠0{ (v,n)=(v[n..v.length],0); m=m-1; }
+	}
+	return (v,n,m);
+}
+
+def main(){
+	r:=(dropLast(),lengthAfter(),pop(),call(),generic(),pair(),width());
+	assert(r==([1,2,3],[1,1],9,[1,1,1],[1,2,3],([3,3],[2,2,2]),2));
+	s:=(component(),append(),appendComponent(),closure(),branch(true),branch(false),others());
+	assert(s==(([[1,2],[3],[4,5]],[4,5]),[1,2,3,4,1,1,1,1],([1],[1,0,2,2]),[1,2,3,7,7,7],[1,2,3],[1,2,3,4,1,2,3,4],([0,0,0,0],[1,1,1],[2,3,4])));
+	t:=(nested(1),nested(0),suffixes([1,2,3],1),suffixes([1,2,3],0));
+	assert(t==(([1,1,1,2],0,0),([2,2],2,0),([3],0,0),([1],0,0)));
+	return (r,s,t);
+}

@@ -1,0 +1,24 @@
+// args: --run
+
+def fromNat(x:int[3])qfree{ z:=3 sub x; y:=z div 2; return (x,z,y); }
+def signed(x:int[4],y:int[4])qfree{ z:=x sub y; return (x,y,z); }
+def unsigned(x:uint[3])qfree{ z:=x sub 1; return (x,z); }
+
+def main(){
+	x:=measure(fromNat(-4:int[3]));
+	assert((x[0] as !ℤ,x[1] as !ℕ,x[2] as !ℕ)==(-4,7,3));
+	y:=measure(signed(7:int[4],-8:int[4]));
+	assert((y[0] as !ℤ,y[1] as !ℤ,y[2] as !ℕ)==(7,-8,15));
+	z:=measure(unsigned(6:uint[3]));
+	assert((z[0] as !ℕ,z[1] as !ℕ)==(6,5));
+	a:=-4:!int[3];
+	b:=0:int[3];
+	for i in 0..3 { b[i]:=H(b[i]); }
+	c:=3 sub b;
+	d:=c div 2;
+	e:=3 sub a;
+	(k,l,m,n):=measure(b,c,d,e);
+	k:=k as !ℤ; l:=l as !ℕ; m:=m as !ℕ; n:=n as !ℕ;
+	assert(l==3-k&&m==l div 2&&n==7);
+	return (x,y,z);
+}

@@ -1,0 +1,76 @@
+// args: --run
+
+def f[n:!ℕ](x:⋃[m:!ℕ]. !ℕ^(n+m)) ⇒ x;
+def g[n:!ℕ](x:⋃[m:!ℕ]. 𝔹^(n+m)) ⇒ x;
+def scaled[n:!ℕ](x:⋃[m:!ℕ]. !ℕ^(n·m)) ⇒ x;
+def scaledQubits[n:!ℕ](x:⋃[m:!ℕ]. 𝔹^(n·m)) ⇒ x;
+def total(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+m)) ⇒ t;
+def totalQubits(t:⋃[n:!ℕ][m:!ℕ]. 𝔹^(n+m)) ⇒ t;
+def twice(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+n+m)) ⇒ t;
+def pair[n:!ℕ](x:⋃[m:!ℕ]. !ℕ^(n+m)×!ℕ^m) ⇒ x;
+def swap[n:!ℕ](x:⋃[m:!ℕ]. !ℕ^(n·m)×!ℕ^n){ (a,b):=x; return (b,a); }
+def ones(k:!ℕ):!ℕ[] ⇒ vector(k,1);
+def qubits(k:!ℕ):𝔹[] ⇒ vector(k,1:𝔹);
+def result[n:!ℕ](k:!ℕ):⋃[m:!ℕ]. !ℕ^(n+m) ⇒ vector(n+k,k);
+def curried[n:!ℕ](k:!ℕ)(x:⋃[m:!ℕ]. !ℕ^(n+m)):⋃[m:!ℕ]. !ℕ^(n+m) ⇒ x~vector(k,k);
+def nonempty(x:⋃[m:!ℕ]. !ℕ^(m+1)):⋃[m:!ℕ]. !ℕ^(m+1) ⇒ x;
+def both(x:!ℕ[]) ⇒ x~x;
+def apply(h:!ℕ[]!→!ℕ[],x:!ℕ[]) ⇒ h(x);
+def branches[n:!ℕ](x:!ℕ[],b:!𝔹):⋃[m:!ℕ]. !ℕ^(n+m){
+	if b{ return vector(n,1); }
+	return vector(n,2)~x;
+}
+
+def arguments(){
+	x:=g[0]((0,1):𝔹^2);
+	y:=g[1]((0,1):𝔹^2);
+	z:=scaledQubits[0](vector(0,0:𝔹));
+	return (f[0]([1,2]),f[1]([1,2]),scaled[0]([]:!ℕ^0),scaled[2]([1,2,3,4]),measure(x,y,z));
+}
+def arrays(){
+	x:=totalQubits(qubits(3));
+	y:=totalQubits(qubits(0));
+	return (total(ones(3)),total(ones(0)),total(ones(1)~ones(2)),twice([2,3]),twice(ones(3)),measure(x,y));
+}
+def tuples(){
+	(a,b):=pair[0]([1,2],[3,4]);
+	return (a~b,swap[0]([]:!ℕ^0,[]:!ℕ^0),swap[1]([5,6],[7]));
+}
+def results(){
+	x:=result[0](2);
+	n:=x.length;
+	if n=2{ x=result[0](1); }
+	return (x,result[0](3)~[7],result[0](3).length,result[0](3)[1],result[1](1));
+}
+def functions(){
+	h:=f[0];
+	k:=[curried[0](1),curried[0](2)];
+	return (h([1,2]),apply(h,[3]),apply(f[0],[4,5]),apply(curried[0](2),[1]),k[1]([9]));
+}
+def lengths(){
+	n:=3;
+	t:=(both(nonempty(vector(n+1,2))),both(f[0]([3,1]:!ℕ[])),2);
+	t[0]=t[0][0..t[0].length sub 1];
+	t[1]=t[1][1..t[1].length];
+	return t;
+}
+def merged(u:!ℕ[],w:!ℕ[]){
+	(a,b):=(u,w);
+	if a.length≠0{ (a,b)=(w~w,scaled[0]([]:!ℕ^0)); }else{ (a,b)=(scaled[0]([]:!ℕ^0),a); }
+	return (a,b,vector(b.length,1));
+}
+def loops(){
+	x:=branches[0]([1,2],false);
+	if x.length=2{ x~=[3]; }else{ x=[]; }
+	i:=0;
+	while i<2{ x~=branches[0]([i],i=0); i+=1; }
+	return x;
+}
+
+def main(){
+	r:=(arguments(),arrays(),tuples());
+	assert(r==(([1,2],[1,2],[],[1,2,3,4],([0,1],[0,1],[])),([1,1,1],[],[1,1,1],[2,3],[1,1,1],([1,1,1],[])),([1,2,3,4],([],[]),([7],[5,6]))));
+	s:=(results(),functions(),lengths(),merged([1],[2]),merged([],[2]),loops());
+	assert(s==(([1],[3,3,3,7],3,3,[1,1]),([1,2],[3],[4,5],[1,2,2],[9,2,2]),([2,2,2,2,2,2,2],[1,3,1],2),([2,2],[],[]),([],[],[]),[1,2,3,1]));
+	return (r,s);
+}

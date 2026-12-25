@@ -1,0 +1,65 @@
+// args: --run
+
+def after(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if !c{ if n==2{ assert(false); } x:=H(x); if n==4{ assert(false); } t:=dup(x); } else { t:=dup(x); }
+	forget(t);
+	return x;
+}
+def nested(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if n>1||c{
+		if !c{ if n==2{ assert(false); } x:=H(x); if c{ assert(false); } t:=dup(x); }
+		else { t:=dup(x); }
+	}else{ assert(false); }
+	forget(t);
+	return x;
+}
+def changes(const c:!𝔹,const d:!𝔹,const n:!ℕ,y:𝔹)mfree:𝔹{
+	if c||!d{ assert(false); }
+	if n==3{
+		if d&&c{ y:=X(y); assert(false); }
+		if c{ assert(false); }
+		t:=dup(y);
+	}else{ t:=dup(y); }
+	forget(t);
+	return y;
+}
+def lastAborts(const c:!𝔹,const d:!𝔹,const n:!ℕ,y:𝔹)mfree:𝔹{
+	if d{ if c{ assert(false); } }else{ assert(false); }
+	if n==5{ t:=dup(y); }
+	else { if n<3{ assert(false); } y:=H(y); if d{ t:=dup(y); }else{ assert(false); } }
+	forget(t);
+	return y;
+}
+def three(const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if n>0{
+		if n==2{ assert(false); }
+		x:=H(x);
+		if n==3{ assert(false); }
+		y:=H(y);
+		if n==4{ assert(false); }
+		(t,u):=dup(x,y);
+	}else{ (t,u):=dup(x,y); }
+	forget(t);
+	forget(u);
+	return (x,y);
+}
+
+def main(){
+	x:=after(false,1,H(0:𝔹));
+	x:=reverse(after)(false,1,x);
+	x:=after(true,2,x);
+	x:=nested(false,3,x);
+	x:=reverse(nested)(false,3,x);
+	x:=nested(true,0,x);
+	x:=changes(false,true,3,x);
+	x:=reverse(changes)(false,true,4,x);
+	x:=lastAborts(false,true,3,x);
+	x:=reverse(lastAborts)(false,true,3,x);
+	x:=lastAborts(false,true,5,x);
+	(x,y):=three(1,x,H(1:𝔹));
+	(x,y):=reverse(three)(1,(x,y));
+	(x,y):=three(0,x,y);
+	r:=measure(H(x),H(y));
+	assert(r==(0,1));
+	return r;
+}

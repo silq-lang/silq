@@ -18,7 +18,9 @@ def qassert(cond: B): unit {
 	forget(cond=1);
 }
 def qubit_to_int[n:!N](v: B) lifted: int[n] {
-	// Is -0.5 the only int[0] value?
+	if __eq_N(n, 0) {
+		return 0:int[n]; // TODO: is -0.5 the only int[0] value?
+	}
 	return ([dup(v)] ~ vector(n sub 1, 0)) as int[n];
 }
 def qubit_to_uint[n:!N](v: B) lifted: uint[n] {
@@ -26,6 +28,12 @@ def qubit_to_uint[n:!N](v: B) lifted: uint[n] {
 		return 0:uint[n];
 	}
 	return ([dup(v)] ~ vector(n sub 1, 0)) as uint[n];
+}
+def max_int(n: !N) lifted: !Z { // the largest value of `int[n]`
+	return if __eq_N(n, 0) then 0 else pow2m1(__nsub_N(n, 1));
+}
+def min_int(n: !N) lifted: !Z { // the smallest value of `int[n]`
+	return if __eq_N(n, 0) then 0 else __uminus_N(pow2(__nsub_N(n, 1)));
 }
 def pow2(n: !N) lifted: !N {
 	return __pow_N(2, n);
@@ -112,6 +120,9 @@ def qint_neg[n:!N](a: B^n) @[__operator] qfree: B^n {
 
 def qint_sign_abs[n:!N](a: int[n]) qfree: B x B^n {
 	a := a as B^n;
+	if __eq_N(n, 0) {
+		return (0, a);
+	}
 	sign := dup(a[n sub 1]);
 	if sign {
 		a := qint_neg[n](a);
@@ -944,7 +955,7 @@ def __uminus_x[N:!ℕ](a: ℤstar[N]) @[__operator] lifted: ℤstar[N] ⇒ qint_
 def __uminus_X[N:!ℕ](x: !ℤstar[N]) @[__operator] lifted: !ℤstar[N] ⇒ (-(x as !ℕ)) pun !ℤstar[N];
 
 def __uminus_B(x:!𝔹)lifted:!ℤ {
-	return if x { -(1:!Z) } else { 1:!Z };
+	return if x { -(1:!Z) } else { 0:!Z };
 }
 def __uminus_N(x: !ℕ) @[__operator, extern="primitive.int.neg"] lifted: !ℤ;
 def __uminus_Z(x: !ℤ) @[__operator, extern="primitive.int.neg"] lifted: !ℤ;
@@ -956,17 +967,17 @@ def __uminus_C(x: !ℂ) @[__operator] lifted: !ℂ {
 }
 
 // ~x
-def __bitnot_b(x: 𝔹) @[__operator] lifted: 𝔹 {
-	return __not_b(x);
-}
-def __bitnot_B(x: !𝔹) @[__operator] lifted: !𝔹 {
-	return __not_B(x);
+def __bitnot_B(x: !𝔹) @[__operator] lifted: !ℤ {
+	return __bitnot_Z(x);
 }
 
 def __bitnot_s[n:!ℕ](x: int[n]) @[__operator] lifted: int[n] {
 	return qint_not[n](x as B^n) as int[n];
 }
 def __bitnot_S[n:!ℕ](x: !int[n]) @[__operator] lifted: !int[n] {
+	if __eq_N(n, 0) {
+		return 0:!int[n];
+	}
 	def impl(x: !Z, y: !int[n]) @[extern="primitive.int.sub"] qfree: !int[n];
 	return impl(-1, x);
 }
@@ -984,9 +995,6 @@ def __bitnot_N(x: !ℕ) @[__operator] lifted: !ℤ {
 def __bitnot_Z(x: !ℤ) @[__operator] lifted: !ℤ {
 	return __sub_Z(-1, x);
 }
-// def __bitnot_Q(x:!ℚ)lifted:!ℚ; // TODO?
-// def __bitnot_R(x:!ℝ)lifted:!ℝ; // TODO?
-// def __bitnot_C(x:!ℂ)lifted:!ℂ; // TODO?
 
 
 // binary operators
@@ -1487,12 +1495,15 @@ def __nsub_UB[n:!ℕ](a: !uint[n], b: !𝔹) @[__operator] lifted: !uint[n] {
 }
 
 def __nsub_bu[n:!ℕ](a: 𝔹, b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(__ge_bu[n](a, b));
 	return __sub_bu[n](a, b);
 }
 def __nsub_Bu[n:!ℕ](a: !𝔹, b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(__ge_Bu[n](a, b));
 	return __sub_Bu[n](a, b);
 }
 def __nsub_bU[n:!ℕ](a: 𝔹, b: !uint[n]) @[__operator] lifted: uint[n] {
+	qassert(__ge_bU[n](a, b));
 	return __sub_bU[n](a, b);
 }
 def __nsub_BU[n:!ℕ](a: !𝔹, b: !uint[n]) @[__operator] lifted: !uint[n] {
@@ -1919,6 +1930,7 @@ def __div_C(a: !ℂ, b: !ℂ) @[__operator] lifted: !ℂ {
 
 // a div b
 def __idiv_s[n:!ℕ](a: int[n], b: int[n]) @[__operator] lifted: int[n] {
+	qassert(neq_s0[n](b));
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(b_sign, b1) := qint_sign_abs[n](b);
 	(q, r) := qint_udivmod_qq[n, n](a1, b1);
@@ -2005,6 +2017,7 @@ def __idiv_BS[n:!ℕ](a: !𝔹, b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __idiv_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: int[n] {
+	assert(neq_N0(b));
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b);
 	if a_sign {
@@ -2031,6 +2044,7 @@ def __idiv_NS[n:!ℕ](a: !ℕ, b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __idiv_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: int[n] {
+	assert(neq_Z0(b));
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(b_sign, b1) := int_sign_abs(b);
 	(q, r) := qint_udivmod_qc[n](a1, b1);
@@ -2053,6 +2067,7 @@ def __idiv_SZ[n:!ℕ](a: !int[n], b: !ℤ) @[__operator] lifted: !int[n] {
 	return __idiv_Z(a as !Z, b) as !int[n];
 }
 def __idiv_Zs[n:!ℕ](a: !ℤ, b: int[n]) @[__operator] lifted: int[n] {
+	qassert(neq_s0[n](b));
 	(a_sign, a1) := int_sign_abs(a);
 	(b_sign, b1) := qint_sign_abs[n](b);
 	(q, r) := qint_udivmod_cq[n](a1, b1);
@@ -2076,6 +2091,7 @@ def __idiv_ZS[n:!ℕ](a: !ℤ, b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __idiv_u[n:!ℕ](a: uint[n], b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(neq_u0[n](b));
 	return qint_udivmod_qq[n, n](a as B^n, b as B^n)[0] as uint[n];
 }
 def __idiv_Uu[n:!ℕ](a: !uint[n], b: uint[n]) @[__operator] lifted: uint[n] {
@@ -2140,12 +2156,14 @@ def __idiv_BU[n:!ℕ](a: !𝔹, b: !uint[n]) @[__operator] lifted: !uint[n] {
 }
 
 def __idiv_uN[n:!ℕ](a: uint[n], b: !ℕ) @[__operator] lifted: uint[n] {
+	assert(neq_N0(b));
 	return qint_udivmod_qc[n](a as B^n, b)[0] as uint[n];
 }
 def __idiv_UN[n:!ℕ](a: !uint[n], b: !ℕ) @[__operator] lifted: !uint[n] {
 	return __idiv_N(a as !N, b) as !uint[n];
 }
 def __idiv_Nu[n:!ℕ](a: !ℕ, b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(neq_u0[n](b));
 	return qint_udivmod_cq[n](a, b as B^n)[0] as uint[n];
 }
 def __idiv_NU[n:!ℕ](a: !ℕ, b: !uint[n]) @[__operator] lifted: !uint[n] {
@@ -2153,6 +2171,7 @@ def __idiv_NU[n:!ℕ](a: !ℕ, b: !uint[n]) @[__operator] lifted: !uint[n] {
 }
 
 def __idiv_uZ[n:!ℕ](a: uint[n], b: !ℤ) @[__operator] lifted: uint[n] {
+	assert(neq_Z0(b));
 	(b_sign, b1) := int_sign_abs(b);
 	(q, r) := qint_udivmod_qc[n](a as B^n, b1);
 	if b_sign {
@@ -2197,6 +2216,7 @@ def __idiv_R(a: !ℝ, b: !ℝ) @[__operator] lifted: !ℤ {
 
 // a % b
 def __mod_s[n:!ℕ](a: int[n], b: int[n]) @[__operator] lifted: int[n] {
+	qassert(neq_s0[n](b));
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(b_sign, b1) := qint_sign_abs[n](b);
 	(q, r) := qint_udivmod_qq[n, n](a1, b1);
@@ -2264,16 +2284,20 @@ def __mod_Bs[n:!ℕ](a: !𝔹, b: int[n]) @[__operator] lifted: int[n] {
 }
 def __mod_bS[n:!ℕ](a: 𝔹, b: !int[n]) @[__operator] lifted: int[n] {
 	assert(neq_S0[n](b));
-	if __eq_SN[n](b, 1) {
-		return 0:!int[n];
+	if !a {
+		return 0:int[n];
 	}
-	return qubit_to_int[n](a);
+	return __mod_Z(1, b as !Z) as !int[n];
 }
 def __mod_BS[n:!ℕ](a: !𝔹, b: !int[n]) @[__operator] lifted: !int[n] {
 	return __mod_Z(a, b as !Z) as !int[n];
 }
 
 def __mod_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: int[n] {
+	assert(neq_N0(b));
+	if __gt_Z(b, __uminus_Z(min_int(n))) {
+		return __mod_sZ[n](a, b);
+	}
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b);
 	if qint_eqc[n](r, 0) {
@@ -2305,8 +2329,16 @@ def __mod_NS[n:!ℕ](a: !ℕ, b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __mod_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: int[n] {
-	(a_sign, a1) := qint_sign_abs[n](a);
+	assert(neq_Z0(b));
 	(b_sign, b1) := int_sign_abs(b);
+	if __gt_Z(b1, __uminus_Z(min_int(n))) { // the magnitude of `b` exceeds that of `a`, and `a + b` can wrap around to 0
+		r := a as B^n;
+		if (if b_sign then __gt_sZ[n](a, 0) else __lt_sZ[n](a, 0)) {
+			r := qint_iaddc[n](r, b);
+		}
+		return r as int[n];
+	}
+	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b1);
 	if qint_eqc[n](r, 0) {
 		adj := 0;
@@ -2330,6 +2362,7 @@ def __mod_SZ[n:!ℕ](a: !int[n], b: !ℤ) @[__operator] lifted: !int[n] {
 	return __mod_Z(a as !Z, b) as !int[n];
 }
 def __mod_Zs[n:!ℕ](a: !ℤ, b: int[n]) @[__operator] lifted: int[n] {
+	qassert(neq_s0[n](b));
 	(a_sign, a1) := int_sign_abs(a);
 	(b_sign, b1) := qint_sign_abs[n](b);
 	(q, r) := qint_udivmod_cq[n](a1, b1);
@@ -2362,6 +2395,7 @@ def __mod_ZS[n:!ℕ](a: !ℤ, b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __mod_u[n:!ℕ](a: uint[n], b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(neq_u0[n](b));
 	return qint_udivmod_qq[n, n](a as B^n, b as B^n)[1] as uint[n];
 }
 def __mod_Uu[n:!ℕ](a: !uint[n], b: uint[n]) @[__operator] lifted: uint[n] {
@@ -2416,12 +2450,14 @@ def __mod_BU[n:!ℕ](a: !𝔹, b: !uint[n]) @[__operator] lifted: !uint[n] {
 }
 
 def __mod_uN[n:!ℕ](a: uint[n], b: !ℕ) @[__operator] lifted: uint[n] {
+	assert(neq_N0(b));
 	return qint_udivmod_qc[n](a as B^n, b)[1] as uint[n];
 }
 def __mod_UN[n:!ℕ](a: !uint[n], b: !ℕ) @[__operator] lifted: !uint[n] {
 	return __mod_N(a as !N, b) as !uint[n];
 }
 def __mod_Nu[n:!ℕ](a: !ℕ, b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(neq_u0[n](b));
 	return qint_udivmod_cq[n](a, b as B^n)[1] as uint[n];
 }
 def __mod_NU[n:!ℕ](a: !ℕ, b: !uint[n]) @[__operator] lifted: !uint[n] {
@@ -2431,6 +2467,7 @@ def __mod_NU[n:!ℕ](a: !ℕ, b: !uint[n]) @[__operator] lifted: !uint[n] {
 //def __mod_uZ[n:!ℕ](a:uint[n],b:!ℤ)lifted:uint[n];
 //def __mod_UZ[n:!ℕ](a:!uint[n],b:!ℤ)lifted:!uint[n];
 def __mod_Zu[n:!ℕ](a: !ℤ, b: uint[n]) @[__operator] lifted: uint[n] {
+	qassert(neq_u0[n](b));
 	(a_sign, a1) := int_sign_abs(a);
 	(q, r) := qint_udivmod_cq[n](a1, b as B^n);
 	if a_sign {
@@ -2586,25 +2623,25 @@ def __pow_BN(a: !𝔹, b: !ℕ) @[__operator] lifted: !𝔹 {
 
 def __pow_NB(a: !ℕ, b: !𝔹) @[__operator] lifted: !ℕ {
 	if !b {
-		return 0;
+		return 1;
 	}
 	return a;
 }
 def __pow_ZB(a: !ℤ, b: !𝔹) @[__operator] lifted: !ℤ {
 	if !b {
-		return 0;
+		return 1;
 	}
 	return a;
 }
 def __pow_QB(a: !ℚ, b: !𝔹) @[__operator] lifted: !ℚ {
 	if !b {
-		return 0;
+		return 1;
 	}
 	return a;
 }
 def __pow_RB(a: !ℝ, b: !𝔹) @[__operator] lifted: !ℝ {
 	if !b {
-		return 0;
+		return 1;
 	}
 	return a;
 }
@@ -2962,15 +2999,27 @@ def __andb_S[n:!ℕ](a: !int[n], b: !int[n]) @[__operator] lifted: !int[n] {
 }
 
 def __andb_sb[n:!ℕ](a: int[n], b: 𝔹) @[__operator] lifted: int[n] {
+	if __eq_N(n, 0) {
+		return 0:int[n];
+	}
 	return qubit_to_int[n](__andb_b(a[0], b));
 }
 def __andb_Sb[n:!ℕ](a: !int[n], b: 𝔹) @[__operator] lifted: int[n] {
+	if __eq_N(n, 0) {
+		return 0:int[n];
+	}
 	return qubit_to_int[n](__andb_Bb(a[0], b));
 }
 def __andb_sB[n:!ℕ](a: int[n], b: !𝔹) @[__operator] lifted: int[n] {
+	if __eq_N(n, 0) {
+		return 0:int[n];
+	}
 	return qubit_to_int[n](__andb_bB(a[0], b));
 }
 def __andb_SB[n:!ℕ](a: !int[n], b: !𝔹) @[__operator] lifted: !int[n] {
+	if __eq_N(n, 0) {
+		return 0:!int[n];
+	}
 	if !b {
 		return 0:!int[n];
 	}
@@ -3020,15 +3069,27 @@ def __andb_U[n:!ℕ](a: !uint[n], b: !uint[n]) @[__operator] lifted: !uint[n] {
 }
 
 def __andb_ub[n:!ℕ](a: uint[n], b: 𝔹) @[__operator] lifted: uint[n] {
+	if __eq_N(n, 0) {
+		return 0:uint[n];
+	}
 	return qubit_to_uint[n](__andb_b(a[0], b));
 }
 def __andb_Ub[n:!ℕ](a: !uint[n], b: 𝔹) @[__operator] lifted: uint[n] {
+	if __eq_N(n, 0) {
+		return 0:uint[n];
+	}
 	return qubit_to_uint[n](__andb_Bb(a[0], b));
 }
 def __andb_uB[n:!ℕ](a: uint[n], b: !𝔹) @[__operator] lifted: uint[n] {
+	if __eq_N(n, 0) {
+		return 0:uint[n];
+	}
 	return qubit_to_uint[n](__andb_bB(a[0], b));
 }
 def __andb_UB[n:!ℕ](a: !uint[n], b: !𝔹) @[__operator] lifted: !uint[n] {
+	if __eq_N(n, 0) {
+		return 0:!uint[n];
+	}
 	if !b {
 		return 0:!uint[n];
 	}
@@ -3179,7 +3240,7 @@ def __lt_bN(a: 𝔹, b: !ℕ) @[__operator] lifted: 𝔹 {
 	if __lt_N(b, 1) {
 		return 0;
 	}
-	return dup(a);
+	return __not_b(a);
 }
 def __lt_Zb(a: !ℤ, b: 𝔹) @[__operator] lifted: 𝔹 {
 	if __lt_Z(a, 0) {
@@ -3188,7 +3249,7 @@ def __lt_Zb(a: !ℤ, b: 𝔹) @[__operator] lifted: 𝔹 {
 	if __gt_Z(a, 0) {
 		return 0;
 	}
-	return __not_b(b);
+	return dup(b);
 }
 def __lt_bZ(a: 𝔹, b: !ℤ) @[__operator] lifted: 𝔹 {
 	if __lt_Z(b, 1) {
@@ -3197,7 +3258,7 @@ def __lt_bZ(a: 𝔹, b: !ℤ) @[__operator] lifted: 𝔹 {
 	if __gt_Z(b, 1) {
 		return 1;
 	}
-	return dup(a);
+	return __not_b(a);
 }
 def __lt_Qb(a: !ℚ, b: 𝔹) @[__operator] lifted: 𝔹 {
 	return __lt_Zb(floor_Q(a), b);
@@ -3213,22 +3274,34 @@ def __lt_bR(a: 𝔹, b: !ℝ) @[__operator] lifted: 𝔹 {
 }
 
 def __lt_s[n:!ℕ](a: int[n], b: int[n]) @[__operator] lifted: 𝔹 {
+	if __eq_N(n, 0) {
+		return 0;
+	}
 	return qint_sltq[n](a as B^n, b as B^n);
 }
 def __lt_Ss[n:!ℕ](a: !int[n], b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__le_sS[n](b, a));
 }
 def __lt_sS[n:!ℕ](a: int[n], b: !int[n]) @[__operator] lifted: 𝔹 {
-	return __lt_sZ_unchecked[n](a, b as !Z);
+	return __lt_sZ[n](a, b as !Z);
 }
 def __lt_S[n:!ℕ](a: !int[n], b: !int[n]) @[__operator] lifted: !𝔹 {
 	return __lt_Z(a as !Z, b as !Z);
 }
 
 def __lt_sb[n:!ℕ](a: int[n], b: 𝔹) @[__operator] lifted: 𝔹 {
+	if __le_N(n, 1) { // all values are less than 1
+		if b {
+			return 1;
+		}
+		return __lt_sZ[n](a, 0);
+	}
 	return __lt_s[n](a, qubit_to_int[n](b));
 }
 def __lt_bs[n:!ℕ](a: 𝔹, b: int[n]) @[__operator] lifted: 𝔹 {
+	if __le_N(n, 1) { // no value is greater than 0
+		return 0;
+	}
 	return __lt_s[n](qubit_to_int[n](a), b);
 }
 def __lt_Sb[n:!ℕ](a: !int[n], b: 𝔹) @[__operator] lifted: 𝔹 {
@@ -3254,21 +3327,16 @@ def __lt_Ns[n:!ℕ](a: !ℕ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__le_sN[n](b, a));
 }
 def __lt_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: 𝔹 {
-	p := pow2(__nsub_N(n, 1));
-	if __ge_N(b, p) {
-		return 1;
-	}
-	return __lt_sZ_unchecked[n](a, b);
+	return __lt_sZ[n](a, b);
 }
 def __lt_Zs[n:!ℕ](a: !ℤ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__le_sZ[n](b, a));
 }
 def __lt_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: 𝔹 {
-	p := pow2(__nsub_N(n, 1));
-	if __lt_Z(b, __uminus_Z(p)) {
+	if __le_Z(b, min_int(n)) {
 		return 0;
 	}
-	if __ge_Z(b, p) {
+	if __gt_Z(b, max_int(n)) {
 		return 1;
 	}
 	return __lt_sZ_unchecked[n](a, b);
@@ -3328,9 +3396,15 @@ def __lt_U[n:!ℕ](a: !uint[n], b: !uint[n]) @[__operator] lifted: !𝔹 {
 }
 
 def __lt_ub[n:!ℕ](a: uint[n], b: 𝔹) @[__operator] lifted: 𝔹 {
+	if __eq_N(n, 0) {
+		return dup(b);
+	}
 	return __lt_u[n](a, qubit_to_uint[n](b));
 }
 def __lt_bu[n:!ℕ](a: 𝔹, b: uint[n]) @[__operator] lifted: 𝔹 {
+	if __eq_N(n, 0) {
+		return 0;
+	}
 	return __lt_u[n](qubit_to_uint[n](a), b);
 }
 def __lt_Ub[n:!ℕ](a: !uint[n], b: 𝔹) @[__operator] lifted: 𝔹 {
@@ -3500,7 +3574,7 @@ def __le_Ss[n:!ℕ](a: !int[n], b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__lt_sS[n](b, a));
 }
 def __le_sS[n:!ℕ](a: int[n], b: !int[n]) @[__operator] lifted: 𝔹 {
-	return __le_sZ_unchecked[n](a, b as !Z);
+	return __le_sZ[n](a, b as !Z);
 }
 def __le_S[n:!ℕ](a: !int[n], b: !int[n]) @[__operator] lifted: !𝔹 {
 	return __not_B(__lt_S[n](b, a));
@@ -3535,20 +3609,16 @@ def __le_Ns[n:!ℕ](a: !ℕ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__lt_sN[n](b, a));
 }
 def __le_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: 𝔹 {
-	if __ge_N(b, pow2m1(__nsub_N(n, 1))) {
-		return 1;
-	}
-	return __le_sZ_unchecked(a, b);
+	return __le_sZ[n](a, b);
 }
 def __le_Zs[n:!ℕ](a: !ℤ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return X(__lt_sZ[n](b, a));
 }
 def __le_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: 𝔹 {
-	p := pow2(__nsub_N(n, 1));
-	if __lt_Z(b, __uminus_Z(p)) {
+	if __lt_Z(b, min_int(n)) {
 		return 0;
 	}
-	if __ge_Z(b, __nsub_Z_unchecked(p, 1)) {
+	if __ge_Z(b, max_int(n)) {
 		return 1;
 	}
 	return __le_sZ_unchecked(a, b);
@@ -3601,7 +3671,7 @@ def __le_Uu[n:!ℕ](a: !uint[n], b: uint[n]) @[__operator] lifted: 𝔹 {
 	return X(__lt_uU[n](b, a));
 }
 def __le_uU[n:!ℕ](a: uint[n], b: !uint[n]) @[__operator] lifted: 𝔹 {
-	return __le_uZ_unchecked[n](a, b as !N);
+	return __le_uN[n](a, b as !N);
 }
 def __le_U[n:!ℕ](a: !uint[n], b: !uint[n]) @[__operator] lifted: !𝔹 {
 	return __not_B(__lt_U[n](b, a));
@@ -4381,9 +4451,21 @@ def __eq_S[n:!ℕ](a: !int[n], b: !int[n]) @[__operator] lifted: !𝔹 {
 }
 
 def __eq_sb[n:!ℕ](a: int[n], b: 𝔹) @[__operator] lifted: 𝔹 {
+	if __le_N(n, 1) { // no value is 1
+		if b {
+			return 0;
+		}
+		return __eq_sZ[n](a, 0);
+	}
 	return __eq_s[n](a, qubit_to_int[n](b));
 }
 def __eq_bs[n:!ℕ](a: 𝔹, b: int[n]) @[__operator] lifted: 𝔹 {
+	if __le_N(n, 1) { // no value is 1
+		if a {
+			return 0;
+		}
+		return __eq_sZ[n](b, 0);
+	}
 	return __eq_s[n](qubit_to_int[n](a), b);
 }
 def __eq_Sb[n:!ℕ](a: !int[n], b: 𝔹) @[__operator] lifted: 𝔹 {
@@ -4409,21 +4491,16 @@ def __eq_Ns[n:!ℕ](a: !ℕ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return __eq_sN[n](b, a);
 }
 def __eq_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: 𝔹 {
-	p := pow2(__nsub_N(n, 1));
-	if __ge_Z(b, p) {
-		return 0;
-	}
-	return __eq_sZ_unchecked[n](a, b);
+	return __eq_sZ[n](a, b);
 }
 def __eq_Zs[n:!ℕ](a: !ℤ, b: int[n]) @[__operator] lifted: 𝔹 {
 	return __eq_sZ[n](b, a);
 }
 def __eq_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: 𝔹 {
-	p := pow2(__nsub_N(n, 1));
-	if __lt_Z(b, __uminus_Z(p)) {
+	if __lt_Z(b, min_int(n)) {
 		return 0;
 	}
-	if __ge_Z(b, p) {
+	if __gt_Z(b, max_int(n)) {
 		return 0;
 	}
 	return __eq_sZ_unchecked[n](a, b);
@@ -4507,9 +4584,15 @@ def __eq_U[n:!ℕ](a: !uint[n], b: !uint[n]) @[__operator] lifted: !𝔹 {
 }
 
 def __eq_ub[n:!ℕ](a: uint[n], b: 𝔹) @[__operator] lifted: 𝔹 {
+	if __eq_N(n, 0) {
+		return __not_b(b);
+	}
 	return __eq_u[n](a, qubit_to_uint[n](b));
 }
 def __eq_bu[n:!ℕ](a: 𝔹, b: uint[n]) @[__operator] lifted: 𝔹 {
+	if __eq_N(n, 0) {
+		return __not_b(a);
+	}
 	return __eq_u[n](qubit_to_uint[n](a), b);
 }
 def __eq_Ub[n:!ℕ](a: !uint[n], b: 𝔹) @[__operator] lifted: 𝔹 {
@@ -4651,6 +4734,8 @@ def __eq_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_
 def __eq_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __eq_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __eq_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __eq_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __eq_UR(a coerce !uint[ℤmodBits(N)], b);
+def __eq_CM[N:!ℕ](a: !ℂ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __eq_CU(a, b coerce !uint[ℤmodBits(N)]);
+def __eq_MC[N:!ℕ](a: !ℤmod[N], b: !ℂ) @[__operator] lifted: 𝔹 ⇒ __eq_UC(a coerce !uint[ℤmodBits(N)], b);
 
 
 def __eq_N(a: !ℕ, b: !ℕ) @[__operator, extern="primitive.int.eq"] lifted: !𝔹;
@@ -4965,6 +5050,8 @@ def __neq_QM[N:!ℕ](a: !ℚ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __ne
 def __neq_MQ[N:!ℕ](a: !ℤmod[N], b: !ℚ) @[__operator] lifted: 𝔹 ⇒ __neq_UQ(a coerce !uint[ℤmodBits(N)], b);
 def __neq_RM[N:!ℕ](a: !ℝ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_RU(a, b coerce !uint[ℤmodBits(N)]);
 def __neq_MR[N:!ℕ](a: !ℤmod[N], b: !ℝ) @[__operator] lifted: 𝔹 ⇒ __neq_UR(a coerce !uint[ℤmodBits(N)], b);
+def __neq_CM[N:!ℕ](a: !ℂ, b: !ℤmod[N]) @[__operator] lifted: 𝔹 ⇒ __neq_CU(a, b coerce !uint[ℤmodBits(N)]);
+def __neq_MC[N:!ℕ](a: !ℤmod[N], b: !ℂ) @[__operator] lifted: 𝔹 ⇒ __neq_UC(a coerce !uint[ℤmodBits(N)], b);
 
 
 def __neq_N(a: !ℕ, b: !ℕ) @[__operator] lifted: !𝔹 {

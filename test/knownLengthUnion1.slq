@@ -1,0 +1,61 @@
+// args: --run
+
+def even(x:⋃[m:!ℕ]. !ℕ^(2·m)) ⇒ x;
+def nonempty(x:⋃[m:!ℕ]. !ℕ^(m+1)) ⇒ x;
+def evenQubits(x:⋃[m:!ℕ]. 𝔹^(2·m)) ⇒ x;
+def f(u:!ℕ[],n:!ℕ){
+	v:=u;
+	m:=0;
+	(v,m)=(even(u~u),m);
+	if n≠0{ v~=vector(m div 2,3); }
+	return (v,m);
+}
+def g(u:!ℕ[],n:!ℕ){
+	v:=u;
+	m:=0;
+	(v,m)=(nonempty(u~[1]),m);
+	if n≠0{ v~=vector(m,3); }
+	return (v,m);
+}
+def h(n:!ℕ){
+	m:=0;
+	(v,k):=(evenQubits(vector(2,1:𝔹)),m);
+	if n≠0{ v~=vector(k div 2,0:𝔹); }
+	return (measure(v),k);
+}
+def unused(){
+	u:=[]:!ℕ[];
+	w:=[]:!ℕ[];
+	v:=[];
+	v~=([]:!ℕ[]);
+	o:=[]:!ℕ[];
+	m:=3;
+	if u.length≠0{
+		if w.length≠0{
+			t:=v; t=[][0..t.length];
+			t~=vector(t.length,1);
+			o~=t;
+			o~=[2];
+			o~=[3,4];
+		}else{
+			o~=vector(m,0);
+			o~=[5];
+			o~=[6];
+		}
+	}
+	return o;
+}
+def typeVariable(){
+	x:=vector(1,0:𝔹);
+	k:=0;
+	do{ n:=1; a:=𝔹^n; z:=x coerce a; x:=z; x[0]:=X(x[0]); q:=measure(1:𝔹); k+=1; }while k<3;
+	w:=vector(n,1:𝔹) coerce a;
+	forget(w=vector(n,1:𝔹));
+	return measure(x);
+}
+
+def main(){
+	r:=(f([1,2],1),f([3],0),g([1,2],1),g([],0),h(1),unused(),typeVariable());
+	assert(r==(([1,2,1,2],0),([3,3],0),([1,2,1],0),([1],0),([1,1],0),[],[1]));
+	return r;
+}

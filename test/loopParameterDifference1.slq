@@ -1,0 +1,59 @@
+// args: --run
+
+def qubits(m:!ℕ,k:!ℕ){
+	n:=k;
+	s:=0;
+	if m≠0{
+		w:=vector(m-1,1:𝔹);
+		while n≠0{ s+=measure(dup(w)).length; n=n-1; }
+		forget(w=vector(m-1,1:𝔹));
+	}
+	return s;
+}
+def flip[n:!ℕ](x:𝔹^n)mfree{ for i in 0..n{ x[i]:=X(x[i]); } return x; }
+def changed(m:!ℕ,k:!ℕ){
+	n:=k;
+	r:=[]:𝔹[];
+	if m≠0{
+		w:=vector(m-1,1:𝔹);
+		while n≠0{ w:=flip(w); n=n-1; }
+		r~=w;
+	}
+	return measure(r);
+}
+def widths(m:!ℕ,k:!ℕ){
+	n:=k;
+	s:=0;
+	if m≠0{
+		w:=1:uint[m-1];
+		while n≠0{ s+=measure(dup(w)) as !ℕ; n=n-1; }
+		forget(w=1:uint[m-1]);
+	}
+	return s;
+}
+def both(u:!ℕ[],k:!ℕ){
+	n:=k;
+	(v,w):=(u,u);
+	s:=0;
+	if u.length≠0{
+		(v,w)=(u[0..u.length-1],vector(u.length-1,2));
+		while n≠0{ t:=(v,w); s+=t[0].length+t[1].length; n=n-1; }
+	}
+	return (v,w,s);
+}
+def result(m:!ℕ,k:!ℕ){
+	n:=k;
+	r:=vector(m,0);
+	if m≠0{
+		w:=vector(m-1,1);
+		while n≠0{ w[0]+=1; n=n-1; }
+		r=w~[7];
+	}
+	return r;
+}
+
+def main(){
+	r:=(qubits(3,2),qubits(0,2),changed(3,1),changed(0,1),widths(3,2),widths(0,2),both([1,2,3],2),both([],2),result(3,2),result(0,2));
+	assert(r==(4,0,[0,0],[],2,0,([1,2],[2,2],8),([],[],0),[3,1,7],[]));
+	return r;
+}

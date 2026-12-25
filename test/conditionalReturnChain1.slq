@@ -1,0 +1,79 @@
+// args: --run
+
+Row:=int[8]^4;
+State:=Row×Row×Row;
+SAME:=-1:!int[8];
+def seen(const w:State,const slot:int[8])lifted:State×int[8]{ return (dup(w),slot+1); }
+def turned(const w:State,const slot:int[8])lifted:State{ return dup(w); }
+def kept(const w:State,const slot:int[8],const anyway:int[8])lifted:State×int[8]{ return (dup(w),slot+anyway); }
+def chased(const w:State,const slot:int[8],const state:int[8])lifted:State×int[8]{ return (dup(w),slot+state); }
+def heard(const pl:Row,const sound:int[8],const th:int[8][],const slot:int[8])lifted:Row{
+	p:=dup(pl);
+	p[0]=sound+th[0]+slot;
+	return p;
+}
+def slotOf(const things:int[8][],const reference:int[8])lifted:int[8]{ return things[1]+reference; }
+def variant(const pl:Row,const sound:int[8])lifted:Row×int[8]{ return (dup(pl),sound+1); }
+def act(const w:State,const slot:int[8])lifted:State×int[8]{
+	kind:=w[1][0];
+	state:=w[1][1];
+	action:=w[2][2];
+	if action=1{ return seen(w,slot); }
+	if action=2{ return (turned(w,slot),SAME); }
+	if action=3{ return kept(w,slot,10:int[8]); }
+	if action=4{ return kept(w,slot,40:int[8]); }
+	if action=5{ return (turned(w,slot),SAME); }
+	if action=6{ return (turned(w,slot),SAME); }
+	if action=7{ return chased(w,slot,state); }
+	(pl,th,se):=dup(w);
+	if action=8||action=9||action=10{
+		pl=heard(pl,if action=8 then 1:int[8] else if action=9 then 2:int[8] else 3:int[8],th,slot);
+		return chased((pl,th,se):State,slot,state);
+	}
+	if action=11||(action=12&&slotOf(th,th[2])>=0){
+		(pl,th,se)=turned((pl,th,se):State,slot);
+		return ((heard(pl,if action=11 then 4:int[8] else 5:int[8],th,slot),th,se):State,SAME);
+	}
+	if action=13||action=14||action=15{
+		if action≠13{ pl=heard(pl,if action=14 then 6:int[8] else 7:int[8],th,slot); }
+		return (turned((pl,th,se):State,slot),SAME);
+	}
+	if action=16{
+		pl=heard(pl,8:int[8],th,slot);
+	}else if action=17{
+		th[2]&=~(2:int[8]);
+	}else if action=18{
+		pl=heard(pl,kind,th,slot);
+	}else if action=19{
+		pl=heard(pl,9:int[8],th,slot);
+	}else if action=20{
+		pl=heard(pl,if th[1]<-50 then 10:int[8] else 11:int[8],th,slot);
+	}else if action=21{
+		if kind≠0{
+			(p,sound):=variant(pl,kind);
+			pl=heard(p,sound,th,slot);
+		}
+	}
+	return ((pl,th,se):State,SAME);
+}
+def run(a:!ℕ){
+	w:=((1,2,3,4):Row,(5,6,7,8):Row,(9:int[8],10:int[8],a as !int[8],12:int[8])):State;
+	(n,r):=act(w,1:int[8]);
+	forget(w);
+	((pl,th,se),k):=measure(n,r);
+	assert(th[0]==5&&th[1]==6&&th[3]==8&&se[0]==9&&se[1]==10&&se[2]==a&&se[3]==12);
+	return (pl[0] as !ℤ,pl[1] as !ℤ,pl[2] as !ℤ,pl[3] as !ℤ,th[2] as !ℤ,k as !ℤ);
+}
+def main(){
+	assert(run(1)==(1,2,3,4,7,2));
+	assert(run(4)==(1,2,3,4,7,41));
+	assert(run(7)==(1,2,3,4,7,7));
+	assert(run(8)==(7,2,3,4,7,7));
+	assert(run(12)==(11,2,3,4,7,-1));
+	assert(run(14)==(12,2,3,4,7,-1));
+	assert(run(17)==(1,2,3,4,5,-1));
+	assert(run(20)==(17,2,3,4,7,-1));
+	assert(run(21)==(12,2,3,4,7,-1));
+	assert(run(22)==(1,2,3,4,7,-1));
+	return run(8);
+}

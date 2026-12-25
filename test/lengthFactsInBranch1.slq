@@ -1,0 +1,39 @@
+// args: --run
+
+def last[n:!ℕ](x:𝔹^n,y:𝔹^n)lifted:𝔹{
+	if n=0 { return false; }
+	r:=last(x[0..n-1],y[0..n-1]);
+	return if x[n-1]=y[n-1] then r else y[n-1];
+}
+
+def difference(const n:!ℕ,const k:!ℕ){
+	if n<k { return 0; }
+	y:=vector(n-k,1:𝔹);
+	z:=dup(y);
+	return measure(y,z)[0].length;
+}
+
+def inLoop(const n:!ℕ){
+	s:=0;
+	for i in 0..n {
+		if i>0 {
+			y:=vector(i-1,1:𝔹);
+			z:=[y,dup(y)];
+			s+=measure(z)[1].length;
+		}
+	}
+	return s;
+}
+
+def bits(const n:!ℕ){
+	if n=0 { return 0:!ℕ; }
+	x:=0:uint[n-1];
+	y:=dup(x);
+	return n+(measure(x,y)[1] as !ℕ);
+}
+
+def main(){
+	r:=(measure(last((0,1):𝔹^2,(1,1):𝔹^2),last((0,0):𝔹^2,(0,1):𝔹^2)),difference(1,2),difference(2,2),difference(5,2),inLoop(0),inLoop(4),bits(0),bits(1),bits(3));
+	assert(r==((1,1),0,0,3,0,3,0,1,3));
+	return r;
+}

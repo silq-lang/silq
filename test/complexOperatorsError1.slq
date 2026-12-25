@@ -1,0 +1,20 @@
+
+def compare(a:!ℂ,b:!int[8],c:!uint[4],d:!ℤmod[5]){
+	x:=a<b; /// error
+	y:=c≤a; /// error
+	z:=a>d; /// error
+	w:=d≥a; /// error
+	v:=[a]<[b]; /// error
+	return (a=b,a≠c);
+}
+def modulo(a:!ℂ,b:!ℕ){
+	x:=a%a; /// error
+	y:=a%b; /// error
+	return b%a; /// error
+}
+def complement(a:!ℚ,b:!ℝ,c:!ℂ,d:!ℤ){
+	x:=~a; /// error
+	y:=~b; /// error
+	z:=~c; /// error
+	return ~d;
+}

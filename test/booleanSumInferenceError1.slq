@@ -1,0 +1,12 @@
+
+def one(x:⋃[b:!𝔹]. !ℕ^(1+b)) ⇒ x;
+def bit(x:⋃[b:!𝔹]. !ℕ^b) ⇒ x;
+def two(x:⋃[b:!𝔹][c:!𝔹]. !ℕ^((1+b)+c)) ⇒ x;
+def twice(x:⋃[b:!𝔹]. !ℕ^(2·b)) ⇒ x;
+
+def sums(a:!𝔹,b:!𝔹){
+	return (one(vector((1+a)+b,1:!ℕ)), /// error
+	        bit(vector(a+b,1:!ℕ)), /// error
+	        two(vector(4,1:!ℕ)), /// error
+	        twice(vector(2·a+2·b,1:!ℕ))); /// error
+}

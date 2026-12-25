@@ -1,0 +1,60 @@
+// args: --run
+
+offsets:=([
+	1,-2,3,-4,5,-6,7,-8,
+	9,-10,11,-12,13,-14,15,-16,
+	17,-18,19,-2147483648,2147483647,
+]:!int[32][]);
+masks:=([
+	18446744073709551615,2,3,4,5,6,7,8,
+	9,10,11,12,13,14,15,16,
+	17,18,
+]:!uint[64][]);
+few:=([1,2,3]:!uint[8][]);
+flags:=(0,1,1,0,1,0,0,1,1,1,0,0,1,0,1,0,1,1):!𝔹^18;
+pairs:=([(1,-1),(2,-2),(3,-3),(4,-4),(5,-5),(6,-6),(7,-7),(8,-8),(9,-9)]:(!uint[8]×!int[8])[]);
+counts:=([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]:!ℕ[]);
+whole:=([-1,2,-3,4,-5,6,-7,8,-9,10,-11,12,-13,14,-15,16,-17,18]:!ℤ[]);
+halves:=([-0.5,1.5,-2.5,3.5,-4.5,5.5,-6.5,7.5,-8.5,9.5,-10.5,11.5,-12.5,13.5,-14.5,15.5,-16.5]:!ℝ[]);
+rows:=([[1,2,3],[4,5,6],[7,8,9],[10,11,12],[13,14,15],[16,17,-18]]:!int[8][][]);
+wide:=([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,-17]:!int[5000][]);
+levels:=([
+	1,2,3,0,1,2,3,0,
+	3,2,1,0,3,2,1,0,
+	2,1,3,1,
+]:!uint[2][]);
+
+def offset(const i:!ℕ)lifted:!int[32]{ return offsets[i]; }
+def mask(const i:!ℕ)lifted:!uint[64]{ return masks[i]; }
+def either(const i:!ℕ)lifted:!int[32]{
+	if i<4{ return offsets[i]+offsets[i+1]; }
+	return offsets[19]-offsets[i];
+}
+def level(const i:uint[5])lifted:uint[2]{ return levels[i]; }
+
+def main(){
+	assert(offset(3)==-4&&offset(19)==-2147483648&&offset(20)==2147483647);
+	assert(either(3)==1&&either(7)==-2147483640);
+	assert(mask(0)==18446744073709551615&&mask(17)==18);
+	assert(offsets[19]==-2147483648&&offsets.length==21&&few[1]==2);
+	t:=0:!ℕ;
+	for k in 0..18{ if flags[k]{ t+=1; } }
+	s:=0:!ℕ;
+	for k in 0..17{ s+=counts[k]; }
+	z:=0:!ℤ;
+	for k in 0..18{ z+=whole[k]; }
+	assert(t==10&&s==153&&z==9&&whole[16]==-17);
+	assert(pairs[8]==(9,-9)&&pairs.length==9);
+	assert(halves[16]==-16.5&&halves[1]==1.5&&floor(halves[3]·2)==7);
+	assert(rows[5][2]==-18&&rows[0][1]==2&&rows.length==6);
+	assert(wide[16]==-17&&wide[15]==16);
+	i:=18:uint[5];
+	a:=level(i);
+	j:=H(0:𝔹);
+	k:=(dup(j),0:𝔹,0:𝔹,0:𝔹,j) as uint[5];
+	b:=levels[k];
+	c:=levels[k]+levels[i];
+	(ma,mi,mk,mb,mc):=measure(a,i,k,b,c);
+	assert(ma==3&&mi==18&&(mk==0||mk==17)&&mb==1&&mc==0);
+	return (t,s,z,ma,mb,mc);
+}

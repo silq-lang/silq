@@ -1,0 +1,54 @@
+// args: --run
+
+def forgetAfter(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if !c { x:=H(x); if n>4 { assert(false); } else { t:=dup(x); } } else { t:=dup(x); }
+	forget(t);
+	return x;
+}
+
+def readsMerged(const c:!𝔹,const n:!ℕ,x:𝔹,y:𝔹)mfree:𝔹×𝔹{
+	if !c { x:=H(x); if n>4 { assert(false); } t:=dup(x); } else { t:=dup(x); }
+	u:=dup(x);
+	if t&&u { y:=X(y); }
+	forget(t);
+	forget(u);
+	return (x,y);
+}
+
+def abortConsumes(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if !c { x:=H(x); if n>4 { x:=H(x); assert(false); } t:=dup(x); } else { t:=dup(x); }
+	if n<9 { } else { assert(false); }
+	forget(t);
+	return x;
+}
+
+def abortBefore(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if !c { if n>4 { assert(false); } x:=H(x); t:=dup(x); } else { t:=dup(x); if n>5 { assert(false); } }
+	forget(t);
+	return x;
+}
+
+def bothAbort(const c:!𝔹,const n:!ℕ,x:𝔹)mfree:𝔹{
+	if !c { x:=H(x); if n>4 { assert(false); } t:=dup(x); if n>5 { assert(false); } }
+	else { if n>6 { assert(false); } t:=dup(x); }
+	if n<9 { forget(t); } else { assert(false); }
+	return x;
+}
+
+def main(){
+	x:=forgetAfter(false,3,H(0:𝔹));
+	x:=forgetAfter(true,3,H(x));
+	x:=reverse(forgetAfter)(true,3,x);
+	(x,y):=readsMerged(false,3,x,1:𝔹);
+	(x,y):=reverse(readsMerged)(false,3,(x,y));
+	x:=abortConsumes(true,3,x);
+	x:=reverse(abortConsumes)(true,3,x);
+	x:=abortBefore(false,3,x);
+	x:=abortBefore(false,3,x);
+	x:=bothAbort(true,3,x);
+	x:=bothAbort(false,3,x);
+	x:=reverse(bothAbort)(false,3,x);
+	r:=measure(H(x),y);
+	assert(r==(0,1));
+	return r;
+}

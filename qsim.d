@@ -1561,10 +1561,7 @@ struct QState{
 				if(isℤmodTy(type)&&isℤmodTy(ntype)){
 					return makeℤmod(ntype,mixin(op~` zmodval`));
 				}
-				if(type==Bool(true)){
-					static if(op=="~") return makeBool(!bval);
-					else return makeInteger(mixin(op~` ℤ(cast(int)bval)`));
-				}
+				if(type==Bool(true)) return makeInteger(mixin(op~` ℤ(cast(int)bval)`)); // (also `~`, whose result is an integer, see `ast.semantic_.bitNotType`)
 			}else static if(op=="!"){
 				if(type==ℂ(true)) return makeBool(mixin(op~` cval`));
 				if(type==ℝ(true)) return makeBool(mixin(op~` fval`));
@@ -1638,7 +1635,9 @@ struct QState{
 			static if(op=="sub"){
 				enforce(this.ge(r).neqZImpl,"result of sub is negative");
 				if(isNumericTy(ntype)==NumericType.Bool) return this.gt(r);
-				return this-r;
+				auto difference=this-r;
+				if(auto intTy=isFixedIntTy(ntype)) if(!intTy.isSigned&&difference.tag==Tag.intval) return makeUint(ntype,BitInt!false(difference.intval.nbits,difference.intval.val)); // (e.g., `7`, not `-1`, for `3 sub x` with `x=-4:int[3]`, a `uint[3]`)
+				return difference;
 			}else static if(op=="^^"){
 				auto t1=type,t2=r.type;
 				if(t1==Bool(true)&&isSubtype(t2,ℕt(true))) return makeBool(asBoolean||!r.asBoolean);
@@ -1649,7 +1648,6 @@ struct QState{
 					enforce(p>=0||neqZImpl,"division by zero");
 					return makeRational(pow(asℚ(),p));
 				}
-				if(t1==Bool(true)) return makeBool(asBoolean||r.asBoolean);
 				if(t1==ℂ(true)){
 					if(r.isℤ){
 						auto res=C(1),cur=cval,exp=r.asℤ();
@@ -1667,6 +1665,7 @@ struct QState{
 					return makeℤmod(type,zmodval^^r.asℤ());
 				}
 				if(t1==ℝ(true)&&t2==ℝ(true)){
+					enforce(fval!=0||r.fval>=0,"division by zero");
 					auto res=fval^^r.fval;
 					enforce(!isNaN(res),text("cannot take `",fval,"` to the power of `",r.fval,"`"));
 					return makeReal(res);
@@ -1751,6 +1750,8 @@ struct QState{
 						if(type==ℝ(true)) return makeReal(mixin(`fval `~op~` r.fval`));
 					static if(is(typeof(mixin(`qval `~op~` r.qval`))))
 						if(type==ℚt(true)) return makeRational(mixin(`qval `~op~` r.qval`));
+					static if(op=="&") if(type==ℤt(true)) return makeInteger(bitAnd(zval,r.zval));
+					static if(op=="^") if(type==ℤt(true)) return makeInteger(bitXor(zval,r.zval));
 					static if(is(typeof(mixin(`zval `~op~` r.zval`))))
 						if(type==ℤt(true)) return makeInteger(mixin(`zval `~op~` r.zval`));
 					static if(is(typeof(mixin(`intval `~op~` r.intval`))))
@@ -3123,6 +3124,7 @@ QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,b
 
 Expression classicalArrayExp(QState.Value v,Expression type=null){ // (a classical array or tuple of integers as an expression, e.g., `[2,3]` for `t` in `𝔹^t[0]`, see `closeType`; `type`: the static type of the value, which the expression has where it is the type of an aggregate, as the value can have the type of the argument that it was passed as, e.g., `!ℕ^2` for `t:!ℕ×!ℤ`, which no longer holds after `t[1]=-1`)
 	if(v.tag!=QState.Value.Tag.array_||!v.type||!v.isClassical()) return null;
+	if(cast(UnionTy)v.type&&v.array_.length==2) return classicalArrayExp(v.array_[1],cast(UnionTy)type?null:type); // (the member, see `Interpreter.convertUnion`)
 	import ast.type:freeIdentifiers;
 	bool open=false;
 	if(type) foreach(id;type.freeIdentifiers){ open=true; break; } // (not with the variables that it mentions, whose values the value has)
@@ -3209,6 +3211,52 @@ QState.Value lookupMeaning(QState)(ref QState qstate,Declaration meaning,bool co
 		if(!fd.isNested()||name !in qstate.vars)
 			return qstate.makeFunction(fd,sc,constLookup);
 	return qstate.readLocal(name,constLookup);
+}
+
+static if(language==silq)
+struct ClassicalBorrows{ // (the `const` reads of classical arrays, vectors and tuples whose value an expression still uses when a later operand consumes the variable: the value refers to the elements of the variable, which its new owner can change, so the read copies them, as one of a quantum variable, see `Identifier.consumedDuringBorrow`, which the analysis only records for those, e.g., the first `w` of `f(w,w)` with `def f(const a:!ℕ[],b:!ℕ[]){ b[0]=9; return (a[0],b); }`)
+	private Identifier[] held; // (of the operands before the current one, also of the enclosing expressions)
+	private static SetX!FunctionDef recorded;
+	static void record(FunctionDef fd){
+		if(fd in recorded) return;
+		recorded.insert(fd);
+		ClassicalBorrows().visit(fd.body_);
+	}
+	private void consume(Declaration decl){
+		foreach(read;held) if(read.meaning&&read.meaning.getId==decl.getId) read.consumedDuringBorrow=true;
+	}
+	private void hold(Expression e){ // (the variables to whose elements the value of `e` refers)
+		if(!e||!e.type||!e.type.isClassical()||!cast(ArrayTy)e.type&&!cast(VectorTy)e.type&&!e.type.isTupleTy()&&!cast(UnionTy)e.type&&!cast(Identifier)e.type) return;
+		if(auto id=cast(Identifier)e){ if(id.constLookup) held~=id; }
+		else if(auto idx=cast(IndexExp)e){ if(idx.constLookup) hold(idx.e); }
+		else if(auto sl=cast(SliceExp)e){ if(sl.constLookup) hold(sl.e); }
+		else if(auto tpl=cast(TupleExp)e){ foreach(x;tpl.e) hold(x); }
+		else if(auto vec=cast(VectorExp)e){ foreach(x;vec.e) hold(x); }
+		else if(auto ce=cast(CatExp)e){ hold(ce.e1); hold(ce.e2); }
+		else if(auto tae=cast(TypeAnnotationExp)e) hold(tae.e);
+		else if(auto oe=cast(OpenExp)e) hold(oe.e);
+		else if(auto let=cast(LetExp)e) hold(let.e);
+		else if(auto ite=cast(IteExp)e) foreach(b;[ite.then,ite.othw]) if(b&&b.s.length) hold(b.s[$-1]);
+	}
+	private void visit(Expression e){
+		if(!e) return;
+		if(auto id=cast(Identifier)e){
+			if(!id.constLookup&&!id.implicitDup&&id.meaning) consume(id.meaning);
+			return;
+		}
+		auto le=cast(LambdaExp)e;
+		if(auto fd=le?le.fd:cast(FunctionDef)e){ // (its body is visited when it runs)
+			if(fd.fscope_) foreach(decl;fd.capturedDecls) if(fd.isConsumedCapture(decl)) consume(decl);
+			return;
+		}
+		auto numHeld=held.length;
+		scope(exit) held=held[0..numHeld];
+		auto branches=!!cast(IteExp)e; // (only one of them runs)
+		foreach(x;e.components){
+			visit(x);
+			if(!branches) hold(x);
+		}
+	}
 }
 
 struct Interpreter(QState){
@@ -3343,6 +3391,7 @@ struct Interpreter(QState){
 			if(consumeArg) return value;
 			return value.dup(qstate).consumeOnRead();
 		}
+		static if(language==silq) if(from&&!bindings.length&&from!=type&&closesWithCalls(type)&&from.getQuantum()==type&&isClosedForm(value.type,from)) type=value.type.getQuantum(); // (likewise, e.g., `!uint[g()]` to `uint[g()]` for `0:uint[g()]`)
 		//if(type.subexpressions.any!(e=>!!cast(VariadicTy)e)) type=closedType(type);
 		auto stype=type;
 		type=evalType(closedType(bind(type,bindings)));
@@ -3362,7 +3411,10 @@ struct Interpreter(QState){
 				if(value.tag==QState.Value.Tag.array_)
 					enforce(qstate.makeInteger(ℤ(value.array_.length)).compare!"=="(self.runExp(intTy.bits)).neqZImpl,"length mismatch for conversion to fixed-size integer");
 			}
-			if(type==ℕt(true)) enforce(value.compare!">="(qstate.makeInteger(ℤ(0))).neqZImpl,"negative value not representable as a natural number");
+			if(type==ℕt(true)){
+				if(value.type==ℂ(true)) value=value.convertTo(ℝ(true));
+				enforce(value.compare!">="(qstate.makeInteger(ℤ(0))).neqZImpl,"negative value not representable as a natural number");
+			}
 			return value.convertTo(type);
 		}
 		if(isSubtype(value.type,type)&&!mentionsUnion(type)&&!mentionsUnion(value.type)) return default_(value,consumeArg,type,this); // (the components of union types change their representation, see `convertUnion`)
@@ -3475,6 +3527,10 @@ struct Interpreter(QState){
 		foreach(id;e.freeIdentifiers) return true;
 		return false;
 	}
+	static bool isClassicalSubtype(Expression from,Expression to){ // (of the classical versions of the types, see `convertUnion`)
+		auto cf=from.getClassical(),ct=to.getClassical();
+		return cf&&ct&&isSubtype(cf,ct);
+	}
 	static bool isPair(QState.Value v){ return v.tag==QState.Value.Tag.array_&&v.array_.length==2; }
 	static Expression witnessExp(QState.Value w){ // (the witness of a pair as an expression, see `convertUnion`)
 		if(w.tag==QState.Value.Tag.tval) return w.tval;
@@ -3523,9 +3579,9 @@ struct Interpreter(QState){
 			auto su=cast(UnionTy)stype;
 			if(ut&&w){
 				if(!su) su=ut;
-				if(isSubtype(fu.dom,su.dom)||!convert&&isSubtype(su.dom,fu.dom)){ // (the members at the same value, see `UnionTy.isSubtypeImpl`; for the representation also the other way, e.g., from the quantum version of a union to the classical version for the result of a call whose arguments are classical, whose value is classical)
+				if(isSubtype(fu.dom,su.dom)||!convert&&isClassicalSubtype(fu.dom,su.dom)){ // (the members at the same value, see `UnionTy.isSubtypeImpl`; for the representation also the other way, e.g., from the quantum version of a union to the classical version for the result of a call whose arguments are classical, whose value is classical)
 					auto ru=su.relabel(lu.name);
-					if(isSubtype(lu.cod,ru.cod)||!convert&&isSubtype(ru.cod,lu.cod)){
+					if(isSubtype(lu.cod,ru.cod)||!convert&&isClassicalSubtype(lu.cod,ru.cod)){
 						auto member=convert?convertTo(value.array_[1],ru.cod,consumeArg,checkPositiveWidth,mfrom,mbindings):unionView(value.array_[1],evalType(closedType(bind(ru.cod,mbindings))),false,ru.cod,mfrom,mbindings);
 						return QState.makeTuple(ut,[value.array_[0],member]);
 					}
@@ -3657,6 +3713,32 @@ struct Interpreter(QState){
 		}
 		if(isFixedIntTy(te)) return evalType(te);
 		return te;
+	}
+	Expression runType(Expression e){ // (the type that a vector type, an array type, a tuple type or a classical type constructs from the values of its parts, each of which is evaluated once, as the functions that a size calls can take long, e.g., `g` for `!𝔹^g()`; null if the state is unreachable)
+		Expression part(Expression e){
+			auto v=runExp(e);
+			return v.isValid?v.tval.eval():null;
+		}
+		if(auto vt=cast(VectorTy)e){
+			auto next=part(vt.next);
+			auto num=runExp(vt.num);
+			if(!next||!num.isValid) return null;
+			auto lnum=LiteralExp.makeInteger(num.asℤ());
+			lnum.loc=vt.num.loc;
+			return vectorTy(next,lnum);
+		}
+		if(auto at=cast(ArrayTy)e){
+			auto next=part(at.next);
+			return next?arrayTy(next):null;
+		}
+		if(auto tt=cast(TupleTy)e){
+			auto types=tt.types.map!(t=>part(t)).array;
+			return types.all!(t=>!!t)?tupleTy(types):null;
+		}
+		auto ct=cast(ClassicalTy)e;
+		assert(!!ct);
+		auto inner=part(ct.inner);
+		return inner?inner.getClassical():null;
 	}
 	QState.Value runExp(Expression e){
 		if(qstate.unreachable) return QState.Value.init;
@@ -3819,9 +3901,10 @@ struct Interpreter(QState){
 				enforce(fe.type.isClassical||fe.constLookup,"consuming fields is not yet supported");
 				if(isBuiltIn(fe)){
 					auto ety=unfoldTypeVariable(fe.e.type); // (the structure of the value of a type variable)
-					if(cast(ArrayTy)ety||cast(VectorTy)ety||cast(TupleTy)ety||cast(VariadicTy)ety){
+					if(cast(ArrayTy)ety||cast(VectorTy)ety||cast(TupleTy)ety||cast(VariadicTy)ety||cast(UnionTy)ety){
 						assert(fe.f.name=="length");
 						auto r=doIt(fe.e);
+						while(cast(UnionTy)r.type&&isPair(r)) r=r.array_[1]; // (the member, in a type, whose expressions are not opened, see `ast.semantic_.openOperand`)
 						enforce(r.tag==QState.Value.Tag.array_,"bad value for length lookup");
 						return qstate.makeInteger(ℤ(r.array_.length));
 					}
@@ -3863,7 +3946,7 @@ struct Interpreter(QState){
 				foreach(s;let.s.s) runStm(s,ret); // (its scope is closed after the result, which can read its witnesses)
 				enforce(!ret.state.length,"early returns from `let` statement not supported yet");
 				auto result=doIt(let.e);
-				static if(language==silq) if(result.isValid&&let.type!=let.e.type&&mentionsUnion(let.type)) result=convertTo(result,let.type,!let.e.constLookup,false,let.e.type); // (a union that keeps the values of variables of the `let` expression, see `eliminateVariables`)
+				static if(language==silq) if(result.isValid&&let.type!=let.e.type&&(mentionsUnion(let.e.type)||mentionsUnion(let.type))) result=convertTo(result,let.type,!let.e.constLookup,false,let.e.type); // (a union that keeps the values of variables of the `let` expression, see `eliminateVariables`)
 				static if(language==silq){
 					if(let.s.blscope_){
 						// the result of a `let` in a `const` context may alias block-locals;
@@ -4065,10 +4148,12 @@ struct Interpreter(QState){
 				return QState.makeTuple(e.type,values);
 			}else if(auto vec=cast(VectorExp)e){
 				auto et=vec.type.elementType;
-				assert(!!et);
-				auto values=vec.e.map!((e){
+				auto tt=et?null:vec.type.isTupleTy(); // (e.g., `[]` of type `𝟙` for the empty tuple as an array)
+				assert(et||tt&&tt.length==vec.e.length);
+				auto values=iota(vec.e.length).map!((i){
+					auto e=vec.e[i],next=et?et:tt[i];
 					auto value=doIt(e);
-					if(e.type!=et) value=convertTo(value,et,!e.constLookup,false,e.type);
+					if(e.type!=next) value=convertTo(value,next,!e.constLookup,false,e.type);
 					return value;
 				}).array;
 				return QState.makeArray(e.type,values);
@@ -4102,21 +4187,13 @@ struct Interpreter(QState){
 				auto r=convertTo(doIt(tae.e),tae.type,consume,consume,tae.e.type,null,statedType(tae.e)); // (the witnesses of unions also from the type that the program states for the operand, see `convertUnion`)
 				//if(tae.constLookup) r=r.consumeOnRead();
 				return r;
-			} else if(cast(VectorTy)e||cast(ArrayTy)e||cast(TupleTy)e||cast(VariadicTy)e||cast(ClassicalTy)e||cast(ProductTy)e||cast(UnionTy)e){
+			} else if(cast(VectorTy)e||cast(ArrayTy)e||cast(TupleTy)e||cast(ClassicalTy)e){
+				auto type=runType(e);
+				return type?qstate.typeValue(type):QState.Value.init;
+			} else if(cast(VariadicTy)e||cast(ProductTy)e||cast(UnionTy)e){
 				auto r=qstate.typeValue(closedType(e)); // (before its components run, as they can consume variables that it mentions, e.g., `𝔹^move(n)`)
-				if(auto te=cast(VectorTy)e){
+				if(auto te=cast(VariadicTy)e){
 					runExp(te.next);
-					runExp(te.num);
-				}else if(auto te=cast(ArrayTy)e){
-					runExp(te.next);
-				}else if(auto te=cast(TupleTy)e){
-					foreach(sub; te.types) {
-						runExp(sub);
-					}
-				}else if(auto te=cast(VariadicTy)e){
-					runExp(te.next);
-				}else if(auto te=cast(ClassicalTy)e){
-					runExp(te.inner);
 				}else if(auto te=cast(ProductTy)e){
 					foreach(p; te.params) {
 						runExp(p.dtype);
@@ -4758,14 +4835,19 @@ struct Interpreter(QState){
 			auto ae=cast(AAssignExp)e;
 			assert(!!ae);
 			auto ass=getAssignable!false(ae.e1,ae.replacements);
+			void assignOperand(){ // (a copy of the operand, which the statement only reads, e.g., of `y` for `x[0]||=y`)
+				auto rhs=runExp(ae.e2);
+				if(rhs.isValid&&!rhs.isClassical()&&ae.e2.constLookup&&!ae.e2.implicitDup) rhs=rhs.dup(qstate);
+				ass.assign(qstate,rhs);
+			}
 			if(cast(OrElseAssignExp)e&&ae.e1.type.isClassical()){
 				auto lhs=ass.read(qstate);
 				enforce(lhs.isClassical(),"unexpected quantum condition");
-				if(!lhs.neqZImpl) ass.assign(qstate,runExp(ae.e2));
+				if(!lhs.neqZImpl) assignOperand();
 			}else if(cast(AndThenAssignExp)e&&ae.e1.type.isClassical()){
 				auto lhs=ass.read(qstate);
 				enforce(lhs.isClassical(),"unexpected quantum condition");
-				if(lhs.neqZImpl) ass.assign(qstate,runExp(ae.e2));
+				if(lhs.neqZImpl) assignOperand();
 			}else{
 				auto lhs=ass.read(qstate),rhs=runExp(ae.e2);
 				ass.assign(qstate,perform(lhs,rhs));
@@ -4899,7 +4981,7 @@ struct Interpreter(QState){
 	void convertOnLoopEntry(CompoundExp bdy){ // (the variables from outside whose types the loop weakens at its start, with their static types before the loop for the witnesses of unions, see `ast.semantic_.recordLoopEntryConversions`)
 			static if(language==silq) if(auto bs=cast(BlockScope)bdy.blscope_) foreach(c;bs.entryConversions){
 				auto name=c[0].getName;
-				if(name !in qstate.vars||!mentionsUnion(c[2])) continue; // (other weakenings keep the representation, as the call of the lowered loop, e.g., of `-1e9:!ℤ` for `!ℝ`)
+				if(name !in qstate.vars||!mentionsUnion(c[1])&&!mentionsUnion(c[2])) continue; // (other weakenings keep the representation, as the call of the lowered loop, e.g., of `-1e9:!ℤ` for `!ℝ`)
 				qstate.vars[name]=convertTo(qstate.vars[name],c[2],true,false,c[1]).toVar(qstate,false);
 			}
 		}
@@ -5050,6 +5132,7 @@ struct Interpreter(QState){
 		}
 	}
 	void runFun(ref QState retState){
+		static if(language==silq) ClassicalBorrows.record(functionDef);
 		static if(language==silq) auto checksTypes=!functionDef.lowersLoop; // (the parameter types of the function of a lowered loop are the types of the values that the loop carries, which are defined before the loop: they are not evaluated again at each iteration, which would call the functions that they mention again, e.g., `f` for `const a:!ℕ^(f()[0])`)
 		else enum checksTypes=true;
 		if(checksTypes) foreach(p;functionDef.params){

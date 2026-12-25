@@ -1,0 +1,24 @@
+// args: --run
+
+def appended(v:!ℕ[],k:!ℕ){
+	n:=2:!ℕ;
+	o:=vector(n,0)~vector(n,2);
+	o~=v;
+	while n≠0{ n=n-1; }
+	n=k;
+	while n≠0{ t:=(v[0..v.length sub 1],0); o~=t[0]; n=n-1; }
+	o~=[1];
+	return o;
+}
+def main(){
+	v:=[3,4,1]:!ℕ[];
+	n:=2:!ℕ;
+	o:=vector(n,0)~vector(n,2);
+	o~=v;
+	while n≠0{ n=n-1; }
+	while n≠0{ t:=(v[0..v.length sub 1],0); o~=t[0]; }
+	o~=[1];
+	r:=(o,appended(v,0),appended(v,2));
+	assert(r==([0,0,2,2,3,4,1,1],[0,0,2,2,3,4,1,1],[0,0,2,2,3,4,1,3,4,3,4,1]));
+	return r;
+}

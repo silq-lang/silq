@@ -1,0 +1,59 @@
+// args: --run
+
+def negation()⇒(-(0:!𝔹),-(1:!𝔹));
+def powers(){
+	b:=0:!𝔹;
+	return ((3:!ℕ)^b,(-3:!ℤ)^b,(1/2:!ℚ)^b,(2.5:!ℝ)^b,(0:!𝔹)^(1/2:!ℚ),(1:!𝔹)^(2.0:!ℝ),(0:!𝔹)^(0:!ℚ));
+}
+def bitComparisons(){
+	r:=[]:!𝔹[];
+	for i in 0..2 {
+		b:=(i=1):𝔹;
+		r~=[measure((0:!ℤ)<b),measure(b<(1:!ℤ)),measure(b<(1:!ℕ)),measure((1:!ℕ)≤b),measure((1/2:!ℚ)<b),measure(b<(1/2:!ℚ))];
+	}
+	return r;
+}
+def signedRemainders(){
+	r:=[]:!ℤ[];
+	for i in 0..2 {
+		b:=(i=1):𝔹;
+		r~=[measure(b%(-3:!int[4])) as !ℤ,measure(b%(3:!int[4])) as !ℤ,measure(b%(1:!int[4])) as !ℤ];
+	}
+	return r;
+}
+def largestValue(){
+	x:=7:int[4];
+	y:=15:uint[4];
+	return measure(x≤(7:!int[4]),(7:!int[4])<x,(7:!int[4])≥x,y≤(15:!uint[4]),(15:!uint[4])<y,(15:!uint[4])≥y);
+}
+def largeDivisor(){
+	x:=-1:int[2];
+	y:=1:int[2];
+	return measure(x%(5:!ℕ),x%(7:!ℕ),y%(5:!ℕ),y%(-5:!ℤ),x%(-7:!ℤ),x%(2:!ℕ));
+}
+def widthOne(){
+	x:=-1:int[1];
+	y:=0:int[1];
+	b:=1:𝔹;
+	return measure(b<x,x<b,b=x,x≥b,b≤y,y=b,y<b);
+}
+def widthZero(){
+	x:=0:int[0];
+	y:=0:uint[0];
+	b:=1:𝔹;
+	return measure(x<0,x≤0,x=0,x<1,x>(-1),x<x,x≤b,b=y,y<b,x+b,x&b,y&b,x div 2,x%3,x sub 0);
+}
+def conversions(){
+	z:=(5:!ℤmod[7]);
+	return ((5:!ℂ)=z,z≠(5:!ℂ),z=(4:!ℂ),(7/2:!ℚ) coerce !ℕ,(2.5:!ℝ) coerce !ℕ);
+}
+
+def main(){
+	r:=(negation(),powers(),bitComparisons(),signedRemainders());
+	assert(r==((0,-1),(1,1,1,1.0,0.0,1.0,1.0),[0,1,1,0,0,1,1,0,0,1,1,0],[0,0,0,-2,1,0]));
+	s:=(largestValue(),largeDivisor(),widthOne(),widthZero());
+	assert(s==((1,0,1,1,0,1),(0,-2,1,0,-1,1),(0,1,0,0,0,0,1),(0,1,1,1,1,0,1,0,1,0,0,0,0,0,0)));
+	t:=conversions();
+	assert(t==(1,0,0,4,3));
+	return (r,s,t);
+}

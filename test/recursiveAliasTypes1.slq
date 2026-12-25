@@ -1,0 +1,19 @@
+// args: --compile
+
+def parameter(const n:!ℕ):!ℕ ⇒ if n=0 then 2 else vectors[n-1]([]);
+def vectors[n:!ℕ](x:(!𝔹^parameter(n))[]):!ℕ ⇒ x.length+2;
+
+def result(const n:!ℕ):!ℕ ⇒ if n=0 then 2 else empty(n-1).length+2;
+def empty(const n:!ℕ):(!𝔹^result(n))[] ⇒ [];
+
+def width(const n:!ℕ):!ℕ ⇒ if n=0 then 2 else integers[n-1]([]);
+def integers[n:!ℕ](x:(!uint[width(n)]×!𝔹)[]):!ℕ ⇒ x.length+2;
+
+def vec(const n:!ℕ)⇒!𝔹^(if n=0 then 2 else none(n-1).length+1);
+def none(const n:!ℕ):vec(n)[] ⇒ [];
+
+def main(){
+	r:=(parameter(3),result(3),width(3),none(3).length);
+	assert(r==(2,2,2,0));
+	return r;
+}

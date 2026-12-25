@@ -1,0 +1,28 @@
+// args: --run
+
+def integers(){ t:=(1:!int[3],1:!uint[4],1); t[0..2]=(2:!int[3],3:!uint[4]); return t; }
+def values(){ t:=(2,[3,4],1); t[0..2]=(5,[6,7]); return t; }
+def upper(){ t:=(2,[3,4],1); t[1..3]=([5,6],7); return t; }
+def changed(){ t:=(2,[3,4],1); t[0..2]=([5,6],7); return t; }
+def all(){ t:=(2,[3,4],1); t[0..3]=(1,2,[3]); return t; }
+def pair(){ t:=(2,[3,4],1); (t[0..2],t[2])=((5,[6,7]),t[0]); return t; }
+def read(){ t:=(2,[3,4],1); u:=t[0..2]; t[0..2]=(u[0]+1,[0]~u[1]); u=t[0..2]; return (t,u); }
+def loop(){ t:=(2,[3,4],1); for i in 0..2 { t[0..2]=(i,[6,i]); } return t; }
+def branch(c:!𝔹){ t:=(2,[3,4],1); if c { t[0..2]=(5,[6,7]); } return t; }
+def nested(){ t:=[(2,[3,4],1),(2,[3,4],1)]; t[1][0..2]=(5,[6,7]); return t; }
+def function(){ t:=(2,[3,4],1); t[0..2]=(λ()⇒3,[6,7]); f:=t[0]; return (f(),t[1]); }
+
+def flip(x:𝔹,y:𝔹^2)mfree{ x:=X(x); y[1]:=X(y[1]); return (x,y); }
+def qubits(){ t:=(1:𝔹,[0:𝔹,1:𝔹],0:𝔹); t[0..2]:=flip(t[0..2]); return measure(t); }
+def controlled(c:!𝔹){ q:=c:𝔹; t:=(1:𝔹,[0:𝔹,1:𝔹],0:𝔹); if q { t[0..2]:=flip(t[0..2]); } return measure(q,t); }
+def reversed_(){ t:=(1:𝔹,[0:𝔹,1:𝔹],0:𝔹); t[0..2]:=flip(t[0..2]); t[0..2]:=reverse(flip)(t[0..2]); return measure(t); }
+
+def main(){
+	r:=(integers(),values(),upper(),changed(),all(),pair(),read(),loop());
+	assert(r==((2,3,1),(5,[6,7],1),(2,[5,6],7),([5,6],7,1),(1,2,[3]),(5,[6,7],2),((3,(0,3,4),1),(3,(0,3,4))),(1,[6,1],1)));
+	s:=(branch(true),branch(false),nested(),function());
+	assert(s==((5,[6,7],1),(2,[3,4],1),[(2,[3,4],1),(5,[6,7],1)],(3,[6,7])));
+	q:=(qubits(),controlled(true),controlled(false),reversed_());
+	assert(q==((0,[0,0],0),(1,(0,[0,0],0)),(0,(1,[0,1],0)),(1,[0,1],0)));
+	return (r,s,q);
+}

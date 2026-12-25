@@ -1,0 +1,41 @@
+// args: --run
+
+def appended(n:!ℕ){
+	o:=[]:!ℕ[];
+	while n≠0 { n sub=1; }
+	o~=vector(n+1,1);
+	for i in 0..3 { z:=[1,4,3]:!ℕ[]; o~=z; }
+	return o;
+}
+def captured(){
+	w:=[0,0]:!ℕ[];
+	o:=[]:!ℕ[];
+	n:=1:!ℕ;
+	while n≠0 { n sub=1; }
+	def f(){ w=vector(n,1); return w; }
+	w:=f();
+	o~=w;
+	for i in 0..2 { z:=[1,4,3]:!ℕ[]; o~=z; }
+	return (o,w);
+}
+def pairs(const n:!ℕ,const y:!ℕ[]){
+	o:=vector(n,1)~y;
+	p:=vector(n,0:𝔹)~vector(y.length,1:𝔹);
+	i:=0;
+	do { z:=dup(y); o~=z; q:=vector(z.length,0:𝔹); p~=q; i+=1; } while i<2;
+	return (o,measure(p));
+}
+def both(const n:!ℕ,const y:!ℕ[],c:!𝔹){
+	o:=vector(n,1)~y;
+	if c { z:=dup(y); o~=z; } else { z:=[5]:!ℕ[]; o=z~o; }
+	o=dup(o);
+	return o;
+}
+
+def main(){
+	r:=(appended(2),captured(),pairs(1,[7,8]));
+	assert(r==([1,1,4,3,1,4,3,1,4,3],([1,4,3,1,4,3],[]),([1,7,8,7,8,7,8],[0,1,1,0,0,0,0])));
+	s:=(both(1,[7],true),both(1,[7],false));
+	assert(s==([1,7,7],[5,1,7]));
+	return (r,s);
+}

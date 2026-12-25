@@ -1,0 +1,46 @@
+// args: --run
+
+def f(x:⋃[n:!ℕ]. !ℕ^((2·n sub 1) sub 1)):⋃[n:!ℕ]. !ℕ^((2·n-1) sub 1) ⇒ x;
+def g(x:⋃[n:!ℕ]. !ℕ^((2·n-1) sub 1)):⋃[n:!ℕ]. !ℕ^((2·n sub 1) sub 1) ⇒ x;
+def qubits(x:⋃[n:!ℕ]. 𝔹^((2·n sub 1) sub 1)):⋃[n:!ℕ]. 𝔹^((2·n-1) sub 1) ⇒ x;
+def twice(n:!ℕ){
+	v:=[0]:!ℕ[];
+	while n≠0{
+		v=vector(n-1,1);
+		v~=vector(v.length,2);
+		n=n-1;
+	}
+	return v;
+}
+def closure(w:!ℕ[]){
+	o:=[]:!ℕ[];
+	while w.length≠0{
+		def h(){ v:=w[0..w.length-1]; v~=vector(v.length,2); return v; }
+		o~=h();
+		w=w[0..w.length-1];
+	}
+	return o;
+}
+def prefixes(w:!ℕ[]){
+	(u,v):=([]:!ℕ[],w);
+	repeat 2{
+		u=vector(v.length,0);
+		while u.length≠0{ v=w[0..u.length-1]; u=u[0..u.length-1]; }
+	}
+	return (u,v);
+}
+def both(v:!ℕ[]) ⇒ v~v;
+def doubled(w:!ℕ[],k:!ℕ){
+	(v,u,n):=([]:!ℕ[],[]:!ℕ[],0:!ℕ);
+	repeat 2{
+		(v,n)=(w[0..w.length sub 1],k);
+		while n≠0{ u=both(v); n=n-1; (v,w)=(u[0..u.length sub 1],[4,5,6]); }
+	}
+	return (v,u,w);
+}
+
+def main(){
+	r:=(f([]),f([1,2]),g([3,4]),measure(qubits(vector(4,1:𝔹))),twice(3),closure([1,2]),prefixes([1,2]),doubled([7,8],1),doubled([7,8,9],2));
+	assert(r==([],[1,2],[3,4],[1,1,1,1],[],[1,2],([],[]),([4,5,4],[4,5,4,5],[4,5,6]),([4,5,4,4,5],[4,5,4,4,5,4],[4,5,6])));
+	return r;
+}

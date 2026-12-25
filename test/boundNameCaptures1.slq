@@ -1,0 +1,36 @@
+// args: --run
+
+def zeros(k:!ℕ)(n:!ℕ):!ℕ^(k+n) ⇒ vector(k+n,0);
+def functions(){
+	n:=1:!ℕ;
+	r:=[]:!ℕ[];
+	repeat 2{
+		n=n+1;
+		f:=zeros(n);
+		m:=0:!ℕ;
+		while m<2{ f=dup(f); r~=f(1); m+=1; }
+	}
+	return r.length;
+}
+def vectors(){
+	v:=[2,3]:!ℕ[];
+	n:=2:!ℕ;
+	s:=[]:!ℕ[];
+	while n≠0{
+		w:=v;
+		while w.length≠0{
+			q:=vector(n+w.length,1:𝔹);
+			(a,b):=measure(q,dup(q));
+			s~=[a.length,b.length];
+			w=w[1..w.length];
+		}
+		n=n-1;
+	}
+	return s;
+}
+
+def main(){
+	r:=(functions(),vectors());
+	assert(r==(14,[4,4,3,3,3,3,2,2]));
+	return r;
+}

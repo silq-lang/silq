@@ -1,0 +1,28 @@
+// args: --run
+
+def first[n:!ℕ,m:!ℕ](v:!ℕ^n,w:!ℕ^(n+m)) ⇒ (n,m);
+def second[n:!ℕ,m:!ℕ](w:!ℕ^(n+m),v:!ℕ^n) ⇒ (n,m);
+def matrix[n:!ℕ,m:!ℕ](a:(!ℕ^(n+m))^n) ⇒ (n,m);
+def arrays(a:!ℕ[],b:!ℕ[],c:!ℕ[]) ⇒ (first(b,a~b~c),second(a~b~c,b),first(b~c,a~b~c~a),first([1,1],a~[2,3]~c));
+def multiples(v:!ℕ[]) ⇒ (second(v~v,v),second(v~v~v,v),second(v~v~v,v~v),second(v~v,v~v));
+def constants() ⇒ (first([1,2],[1,2,3,4,5]),second([1,2,3,4,5],[1,2]),matrix([[1,2,3],[4,5,6]]));
+def related(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(m+n)×!ℕ^n) ⇒ t;
+def related2(u:!ℕ[],v:!ℕ[],w:!ℕ[]) ⇒ related((u~v~w,v));
+def total(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+m)) ⇒ t;
+def total2(u:!ℕ[],v:!ℕ[],w:!ℕ[]) ⇒ total(u~v~w);
+def longer(t:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+m+1)) ⇒ t;
+def nonempty(t:⋃[n:!ℕ]. !ℕ^(n+1)) ⇒ t;
+def views(u:!ℕ[],v:!ℕ[]) ⇒ nonempty(longer(u~v~[1]));
+def scaled(o:⋃[n:!ℕ][m:!ℕ]. !ℕ^(n+n+m)){
+	p:=o;
+	p~=[1];
+	return p;
+}
+def qubits[n:!ℕ,m:!ℕ](x:𝔹^(n+m),y:𝔹^n) ⇒ measure(x,y);
+def main(){
+	r:=(arrays([1],[1,2],[1,2,3]),constants(),multiples([1,2]));
+	assert(r==([(2,4),(2,4),(5,2),(2,4)],[(2,3),(2,3),(2,1)],[(2,2),(2,4),(4,2),(4,0)]));
+	s:=(related2([1],[2,3],[4]),total2([1],[2,3],[4]),scaled([2,3]),views([],[5,6]),views([4],[5,6]),qubits((0,1,0,1):𝔹^4,(1,1):𝔹^2));
+	assert(s==(([1,2,3,4],[2,3]),[1,2,3,4],[2,3,1],[5,6,1],[4,5,6,1],([0,1,0,1],[1,1])));
+	return (r,s);
+}

@@ -1,0 +1,47 @@
+// args: --run
+
+def one(x:⋃[b:!𝔹]. !ℕ^(1+b)) ⇒ x;
+def two(x:⋃[b:!𝔹][c:!𝔹]. !ℕ^((1+b)+c)) ⇒ x;
+def rest(x:⋃[b:!𝔹][c:!ℕ]. 𝔹^((1+b)+c)) ⇒ x;
+def twice(x:⋃[b:!𝔹][c:!ℕ]. !ℕ^(2·b+c)) ⇒ x;
+
+def sums(a:!𝔹,b:!𝔹,k:!ℕ,l:!ℕ){
+	r:=(one(vector(1+a,1:!ℕ)).length,
+	    two(vector((b+a)+1,1:!ℕ)).length,
+	    two(vector(3,1:!ℕ)).length,
+	    twice(vector(k+2·a,1:!ℕ)).length,
+	    twice(vector(k+l,1:!ℕ)).length);
+	return (r,measure(rest(vector((b+k)+1,1:𝔹))),measure(rest(vector((k+l)+1,1:𝔹))),measure(rest(vector(3,1:𝔹))));
+}
+def loop(n:!ℕ){
+	m:=0;
+	o:=[]:!ℕ[];
+	i:=0;
+	do {
+		while m≠0 { z:=vector(m,i); o~=z; m-=1; m=m coerce !ℕ; }
+		m=n;
+		i+=1;
+	} while i<3;
+	return o;
+}
+def appends(n:!ℕ){
+	m:=0;
+	o:=[]:!ℕ[];
+	k:=0;
+	while m≠0||k<3 { z:=vector(m,k); m=if k<2 then n else 0; o~=z; k+=1; }
+	return o;
+}
+def choose(a:!𝔹,k:!ℕ,x:!ℕ[]){
+	v:=vector(k+a,1:!ℕ);
+	if x.length≠0 { v~=x; }
+	if k≠0 { v~=x~x; }
+	return v;
+}
+
+def main(){
+	r:=(sums(true,true,2,1),sums(false,true,0,3),loop(2),appends(2),choose(true,1,[2]),choose(false,0,[]));
+	assert(r==((((2,3,3,4,3),[1,1,1,1],[1,1,1,1],[1,1,1]),
+	            ((1,2,3,0,3),[1,1],[1,1,1,1],[1,1,1]),
+	            [1,1,1,2,2,2],[1,1,2,2],[1,1,2,2,2],[])));
+	return r;
+}

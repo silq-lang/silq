@@ -1,0 +1,29 @@
+// args: --run
+
+def f(const a:!ℕ[],b:!ℕ[]){ b[0]=9; return (a[0],b); }
+def g(b:!ℕ[]){ b[0]=9; return b; }
+def h(b:!ℕ[]){ b[0]=1; b[1]=5; return b[0]; }
+def k(const a:!ℕ[],n:!ℕ)⇒(a[0],n);
+def pair(const p:!ℕ[]×!ℕ,b:!ℕ[]){ b[0]=9; return (p[0][0],b); }
+def nested(const a:!ℕ[],b:!ℕ[][]){ b[0][0]=9; return (a[0],b); }
+def second(b:!ℕ[]){ b[0]=9; return b[1]; }
+
+def call(){ w:=[1,2]:!ℕ[]; return f(w,w); }
+def compare(){ w:=[1,2]:!ℕ[]; return w==g(w); }
+def argument(){ w:=[1,2]:!ℕ[]; return k(w,second(w)); }
+def index(){ w:=[1,2]:!ℕ[]; return w[h(w)]; }
+def slice(){ w:=[1,2]:!ℕ[]; return f(w[0..2],w); }
+def tuple(){ w:=[1,2]:!ℕ[]; return pair((w,1),w); }
+def component(){ w:=[[1,2],[3]]:!ℕ[][]; return nested(w[0],w); }
+def vector(){ w:=[1,2]:!ℕ^2; return f(w,w); }
+def letIn(){ w:=[1,2]:!ℕ[]; return f(w,let v:=g(w) in v); }
+def branch(c:!𝔹){ w:=[1,2]:!ℕ[]; return f(w,if c then g(w) else w); }
+def reversed(){ w:=[1,2]:!ℕ[]; return g(w)==w; }
+
+def main(){
+	r:=(call(),compare(),argument(),index(),slice(),tuple());
+	assert(r==((1,[9,2]),false,(1,2),2,(1,[9,2]),(1,[9,2])));
+	s:=(component(),vector(),letIn(),branch(true),branch(false),reversed());
+	assert(s==((1,[[9,2],[3]]),(1,[9,2]),(1,[9,2]),(1,[9,2]),(1,[9,2]),false));
+	return (r,s);
+}

@@ -1,0 +1,47 @@
+// args: --run
+
+def twice(v:!ℕ[]) ⇒ v~v;
+def join(v:!ℕ[],w:!ℕ[]) ⇒ v~w~w;
+def double(const v:𝔹[])lifted ⇒ v~v;
+def halves(v:!ℕ[]) ⇒ (v[0..v.length div 2],v[v.length div 2..v.length]);
+
+def one(c:!𝔹){
+	v:=[2,0,2]:!ℕ[];
+	if c { v=[1,2,3,4]; }
+	w:=twice(v[0..v.length sub 1]);
+	w=dup(w);
+	return (w,vector(w.length,1));
+}
+def two(c:!𝔹){
+	v:=[2,0,2]:!ℕ[];
+	w:=[5]:!ℕ[];
+	if c { v=[1,2,3,4]; w=[]; }
+	x:=join(w[0..w.length],v[0..v.length sub 1]);
+	x=dup(x);
+	return x;
+}
+def qubits(c:!𝔹){
+	v:=vector(3,1:𝔹):𝔹[];
+	if c { v~=[0:𝔹]; }
+	w:=double(v[1..v.length]);
+	x:=dup(w);
+	return (measure(v,w,x)[1..3],c);
+}
+def nested(c:!𝔹){
+	v:=[1,2,3,4,5]:!ℕ[];
+	if c { v=[7,8,9]; }
+	(a,b):=halves(v[1..v.length]);
+	a=dup(a);
+	b=dup(b);
+	return (a,b,twice(twice(v[0..v.length sub 2])).length);
+}
+
+def main(){
+	r:=(one(false),one(true),two(false),two(true));
+	assert(r==(([2,0,2,0],[1,1,1,1]),([1,2,3,1,2,3],[1,1,1,1,1,1]),[5,2,0,2,0],[1,2,3,1,2,3]));
+	s:=(nested(false),nested(true));
+	assert(s==(([2,3],[4,5],12),([8],[9],4)));
+	q:=(qubits(false),qubits(true));
+	assert(q==((([1,1,1,1],[1,1,1,1]),false),(([1,1,0,1,1,0],[1,1,0,1,1,0]),true)));
+	return (r,s,q);
+}
