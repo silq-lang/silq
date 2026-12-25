@@ -1,0 +1,67 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def both[n:!ℕ,m:!ℕ](const x:𝔹^n,const y:𝔹^m)qfree:!ℕ{ return 10·n+m; }
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ for i in 0..n { x[i]:=X(x[i]); } return x; }
+
+def twice(const d:!𝔹,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	for i in 0..4 { y:=y~vector(1,1:𝔹); if d { a+=len(y); a+=len(y); } }
+	return (a,measure(y));
+}
+def nested(const d:!𝔹,const c:!𝔹,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	z:=vector(1,0:𝔹);
+	for i in 0..3 {
+		y:=y~vector(1,0:𝔹);
+		z:=z~vector(2,1:𝔹);
+		if d {
+			a+=len(y);
+			a+=both(z,y);
+			if c { a+=len(y); a+=len(z); }
+		}
+		a+=both(y,z);
+	}
+	return (a,measure(y,z));
+}
+def updated(const d:!𝔹,s:!ℕ){
+	a:=0;
+	y:=vector(s,1:𝔹);
+	i:=0;
+	while i<3 {
+		y:=y~vector(1,0:𝔹);
+		n:=y.length;
+		if d {
+			a+=n;
+			a+=len(y);
+			y:=flip(y);
+			n+=1;
+			a+=n·len(y);
+		} else { a+=100·len(y); a+=len(y); }
+		i+=1;
+	}
+	return (a,measure(y));
+}
+def repeated(const d:!𝔹){
+	a:=0;
+	y:=vector(1,1:𝔹);
+	repeat 2 {
+		y:=y~vector(1,0:𝔹);
+		if d { repeat 2 { a+=len(y); a+=len(y); } a+=len(y); }
+	}
+	return (a,measure(y));
+}
+
+def main(){
+	r:=((twice(true,1),twice(false,0)),
+	    (nested(true,true,1),nested(true,false,0),nested(false,true,0)),
+	    (updated(true,1),updated(false,0)),
+	    (repeated(true),repeated(false)));
+	assert(r==(((28,[1,1,1,1,1]),(0,[1,1,1,1])),
+	           ((297,([1,0,0,0],[0,1,1,1,1,1,1])),(237,([0,0,0],[0,1,1,1,1,1,1])),(75,([0,0,0],[0,1,1,1,1,1,1]))),
+	           ((56,[0,1,0,1]),(606,[0,0,0])),
+	           ((25,[1,0,0]),(0,[1,0,0]))));
+	return r;
+}

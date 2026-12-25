@@ -2524,8 +2524,14 @@ class QCGen {
 			q2 = null;
 		}
 		if(!q1 && !q2) return null;
-		if(!q1) return q2;
-		if(!q2) return q1;
+		if(!q1) {
+			if(n1 is ctx.intZero) return q2;
+			q1 = allocUnit(); // (items without qubits, which the type of the result has as well, e.g., for `[vector(0,0:𝔹)]~ys` with `ys:𝔹[][]`)
+		}
+		if(!q2) {
+			if(n2 is ctx.intZero) return q1;
+			q2 = allocUnit();
+		}
 		auto r = new QReg();
 		writeQOp(opCat, [r], [n1, t1, n2, t2], [], [q1, q2]);
 		return r;
@@ -3755,14 +3761,37 @@ class ScopeWriter {
 			foreach(d; (b ? bs1 : bs0).mergedVars) if(auto r = part(b ? if1 : if0, d)) feeds[r] = unit;
 			auto routes = AbortRoutes(code, rg[0], rg[1]);
 			auto versions = parts.map!(ps => routes.versions(ps[b])).array;
-			foreach_reverse(k; rg[0] .. rg[1]) {
-				if(!code[k].qRet.any!(r => r && r in feeds)) continue;
-				foreach(r; chain(code[k].qcArgs, code[k].qiArgs)) if(r) feeds[r] = unit;
-				foreach(c; code[k].condQ) if(c.reg) feeds[c.reg] = unit;
-				foreach(j, rs; versions) { // (reads of the versions of the branches after their last changes)
-					if(reads(code[k], rs)) readInstead(code[k], rs, merged[j]);
+			MapX!(QReg, Unit) later; // (the registers whose computations come after the merges, as they read the merged versions: the statements that use them come after the merges as well, so that they and the values that they read are also computed from the merged versions, e.g., the inverse of the transformation for `with { t:=f(z); } do { if t { y:=X(y); } }`, which reads `z` again)
+			bool changed;
+			static QReg[] inputs(ref IrStatement s) { return s.qcArgs ~ s.qiArgs ~ s.condQ.map!(c => c.reg).array; }
+			void results(size_t k) {
+				foreach(r; code[k].qRet) if(r && r !in later) {
+					later[r] = unit;
+					changed = true;
 				}
 			}
+			void operands(size_t k) {
+				foreach(r; inputs(code[k])) if(r && r !in feeds) {
+					feeds[r] = unit;
+					changed = true;
+				}
+				bool readsMerged = false;
+				foreach(j, rs; versions) { // (reads of the versions of the branches after their last changes)
+					if(!reads(code[k], rs)) continue;
+					readInstead(code[k], rs, merged[j]);
+					readsMerged = true;
+				}
+				if(readsMerged) results(k);
+			}
+			do {
+				changed = false;
+				foreach_reverse(k; rg[0] .. rg[1]) if(code[k].qRet.any!(r => r && r in feeds)) operands(k);
+				foreach(k; rg[0] .. rg[1]) {
+					if(!inputs(code[k]).any!(r => r && r in later)) continue;
+					operands(k);
+					results(k);
+				}
+			} while(changed);
 		}
 		return outers;
 	}
@@ -5611,6 +5640,7 @@ class ScopeWriter {
 			auto r = subsc.genMeasure(ci.retType, v);
 			auto f = subfuncPack("silq_cfunc", subsc, [r], []);
 
+			if(r is ctx.intZero) r = new CReg(); // (the function returns the constant `0` for `uint[0]`, see `genMeasureUnit`)
 			ccg.writeCOp(opCallAsClassicalIndirect, [r], [f]);
 			if(newFunctionVar) {
 				QReg[] qcArgs;

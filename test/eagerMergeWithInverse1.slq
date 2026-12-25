@@ -1,0 +1,57 @@
+// args: --run
+
+def parity[n:!ℕ](const x:𝔹^n)qfree:𝔹{
+	r:=0:𝔹;
+	for i in 0..n { r⊕=x[i]; }
+	return r;
+}
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{
+	for i in 0..n { x[i]:=X(x[i]); }
+	return x;
+}
+
+def single(c:!𝔹,n:!ℕ){
+	ys:=[]:𝔹[];
+	y:=0:𝔹;
+	z:=H(0:𝔹);
+	if c {
+		z:=X(z);
+		if n<3 { with { t:=parity([z]); } do { if t { y:=X(y); } } } else { z:=X(z); }
+		ys~=[y];
+		y:=1:𝔹;
+	}
+	return measure(H(z),y);
+}
+def vectors(c:!𝔹,n:!ℕ){
+	ys:=[]:𝔹[][];
+	y:=vector(1,0:𝔹);
+	z:=vector(1,0:𝔹);
+	z[0]:=H(z[0]);
+	if c {
+		if n<3 { with { t:=parity(z); } do { if t { y:=flip(y); } } } else { z:=flip(z); }
+		ys~=[y];
+		y:=vector(0,0:𝔹);
+	}
+	z[0]:=H(z[0]);
+	return measure(y,z);
+}
+def longer(c:!𝔹,n:!ℕ){
+	ys:=[]:𝔹[][];
+	y:=vector(2,0:𝔹);
+	z:=vector(1,0:𝔹);
+	z[0]:=H(z[0]);
+	if c {
+		z:=z~vector(1,1:𝔹);
+		if n<3 { with { t:=parity(z); u:=X(dup(t)); } do { if u { y:=flip(y); } } } else { z:=flip(z); }
+		ys~=[y];
+		y:=vector(1,1:𝔹);
+	}
+	z[0]:=H(z[0]);
+	return measure(y,z);
+}
+
+def main(){
+	r:=(single(true,1),single(true,4),single(false,1),vectors(true,1),vectors(true,4),longer(true,1),longer(true,4),longer(false,2));
+	assert(r==((0,1),(0,1),(0,0),([],[0]),([],[0]),([1],[0,1]),([1],[0,0]),([0,0],[0])));
+	return r;
+}

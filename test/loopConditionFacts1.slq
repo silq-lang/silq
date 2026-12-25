@@ -1,0 +1,51 @@
+// args: --run
+
+def two(const x:𝔹^2)qfree:!ℕ ⇒ 2;
+def flip2(x:𝔹^2):𝔹^2{ x[0]:=X(x[0]); return x; }
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{
+	for i in 0..n { x[i]:=X(x[i]); }
+	return x;
+}
+
+def counted(s:!ℕ){
+	y:=vector(1,0:𝔹);
+	a:=0;
+	for i in 0..s {
+		y:=y~vector(1,1:𝔹);
+		if y.length=2 { a+=two(y); }
+	}
+	return (a,measure(y));
+}
+def updated(s:!ℕ){
+	y:=vector(1,0:𝔹);
+	q:=1:𝔹;
+	k:=0;
+	for i in 0..s {
+		k=(k+1)%3;
+		m:=measure(y);
+		y:=vector(k,0:𝔹);
+		if k=2 { y:=flip2(y); }
+		if q { y:=flip(y); }
+	}
+	return measure(y,q);
+}
+def compared(s:!ℕ){
+	y:=vector(1,1:𝔹);
+	z:=vector(1,0:𝔹);
+	q:=1:𝔹;
+	k:=0;
+	for i in 0..s {
+		k=(3·k+1)%5;
+		m:=measure(z);
+		z:=vector(k,0:𝔹);
+		if z.length=y.length { z:=flip(z):𝔹^y.length; }
+		if q { z:=flip(z); }
+		y:=y~vector(1,1:𝔹);
+	}
+	return measure(y,z,q);
+}
+def main(){
+	r:=(counted(3),updated(2),updated(4),compared(1),compared(4));
+	assert(r==((2,[0,1,1,1]),([0,1],1),([1],1),([1,1],[0],1),([1,1,1,1,1],[],1)));
+	return r;
+}

@@ -1,0 +1,67 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def both[n:!ℕ,m:!ℕ](const x:𝔹^n,const y:𝔹^m)qfree:!ℕ{ return 10·n+m; }
+def join[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(n+m){ return x~y; }
+def bits[n:!ℕ](x:𝔹^n):uint[n] ⇒ x as uint[n];
+
+def single(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(2,0:𝔹);
+	a:=0;
+	i:=0;
+	do {
+		a+=len(z);
+		u:=bits(y);
+		y:=(u as 𝔹[])~vector(1,0:𝔹);
+		i+=1;
+	} while i<s;
+	z:=z~vector(1,1:𝔹);
+	return (a,measure(u,y,z));
+}
+def nested(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,0:𝔹);
+	a:=0;
+	i:=0;
+	while i<s {
+		if i≠1 {
+			j:=0;
+			do {
+				a+=len(z);
+				u:=bits(y);
+				y:=u as 𝔹[];
+				j+=1;
+			} while j<2;
+			z:=z~vector(1,1:𝔹);
+		}
+		i+=1;
+	}
+	return (a,measure(y,z));
+}
+def joined(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	a:=0;
+	i:=0;
+	do {
+		z:=join(z,y);
+		u:=bits(z);
+		z:=u as 𝔹[];
+		j:=0;
+		do {
+			a+=both(y,z);
+			y:=y~vector(1,0:𝔹);
+			j+=1;
+		} while j<i;
+		i+=1;
+	} while i<s;
+	return (a,measure(y,z));
+}
+
+def main(){
+	r:=(single(2),single(0),nested(3),joined(1),joined(2));
+	assert(r==((4,(3,[1,1,0,0],[0,0,1])),(2,(0,[0],[0,0,1])),(6,([1,1,1],[0,1,1])),
+	           (12,([1,0],[1,1])),(59,([1,1,0,0],[1,1,1,1,1,0]))));
+	return r;
+}

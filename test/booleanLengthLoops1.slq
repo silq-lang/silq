@@ -1,0 +1,45 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+
+def ranges(s:!ℕ){
+	z:=vector(s,1:𝔹);
+	for i in 0..2 { z:=z~vector(i,0:𝔹); }
+	a:=0;
+	for i in 0..2 { z:=vector(i,1:𝔹)~z; a+=len(z); }
+	return (a,measure(z));
+}
+def measured(s:!ℕ,q:𝔹){
+	z:=vector(1,0:𝔹);
+	repeat s { m:=measure(dup(q)); z:=z~vector(m,1:𝔹); }
+	return (z.length,measure(z,q));
+}
+def paired(s:!ℕ,b:!𝔹){
+	z:=(vector(1,1:!𝔹),vector(2,0:!𝔹));
+	i:=0;
+	while i<s {
+		m:=measure(1:𝔹);
+		c:=measure(0:𝔹);
+		z=(vector(m,0:!𝔹)~z[0]~vector(b,1:!𝔹),z[1]~vector(c,1:!𝔹));
+		i+=1;
+	}
+	return z;
+}
+def counted(s:!ℕ){
+	z:=vector(1,1:!𝔹);
+	i:=0;
+	do { m:=measure(1:𝔹); z=vector(m,0:!𝔹)~z~vector(m,1:!𝔹); i+=1; } while i<s;
+	return z;
+}
+def recursive(s:!ℕ){
+	if s=0 { return [0:!𝔹]; }
+	m:=measure(1:𝔹);
+	return recursive(s-1)~vector(m,1:!𝔹);
+}
+
+def main(){
+	r:=(ranges(1),ranges(0),measured(3,1:𝔹),measured(2,0:𝔹),paired(2,true),paired(1,false),counted(2),recursive(3));
+	assert(r==((5,[1,1,0]),(3,[1,0]),(4,([0,1,1,1],1)),(1,([0],0)),
+	           ([0,0,1,1,1],[0,0]),([0,1],[0,0]),[0,0,1,1,1],[0,1,1,1]));
+	return r;
+}

@@ -1,0 +1,80 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{
+	for i in 0..n { x[i]:=X(x[i]); }
+	return x;
+}
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,0:𝔹); }
+
+def condition(s:!ℕ,c:!𝔹){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	q:=1:𝔹;
+	for i in 0..s {
+		z:=grow(z,2);
+		if c { if z.length>3 { m:=measure(y); y:=vector(2,0:𝔹); } }
+		if q { y:=flip(y); }
+	}
+	return measure(y,z,q);
+}
+def merged(s:!ℕ,c:!𝔹){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	q:=1:𝔹;
+	for i in 0..s {
+		if c { z:=grow(z,1); }
+		z:=grow(z,1);
+		m:=measure(y);
+		y:=vector(z.length,0:𝔹);
+		if q { y:=flip(y); }
+	}
+	return measure(y,z,q);
+}
+def nested(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	q:=1:𝔹;
+	for i in 0..s {
+		k:=0;
+		do { z:=grow(z,1); k+=1; } while k<2;
+		m:=measure(y);
+		y:=vector(1,0:𝔹);
+		for j in 0..z.length { if q { y:=flip(y); } }
+	}
+	return measure(y,z,q);
+}
+def controlled(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	q:=1:𝔹;
+	for i in 0..s {
+		z:=grow(z,2);
+		m:=measure(y);
+		y:=vector(1,0:𝔹);
+		if q {
+			y:=flip(y);
+			for j in 0..z.length { y[0]:=X(y[0]); }
+		}
+	}
+	return measure(y,z,q);
+}
+def counted(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	q:=1:𝔹;
+	i:=0;
+	do {
+		z:=grow(z,2);
+		if z.length>3 { m:=measure(y); y:=vector(1,0:𝔹); }
+		if q { y:=flip(y); }
+		i+=1;
+	} while i<s&&z.length<7;
+	return measure(y,z,q);
+}
+
+def main(){
+	r:=(condition(3,true),condition(2,false),merged(2,true),merged(3,false),nested(2),controlled(3),counted(2),counted(5));
+	assert(r==(([1,1],[1,0,0,0,0,0,0],1),([1,1],[1,0,0,0,0],1),([1,1,1,1,1],[1,0,0,0,0],1),([1,1,1,1],[1,0,0,0],1),
+	           ([1],[1,0,0,0,0],1),([0],[1,0,0,0,0,0,0],1),([1],[1,0,0,0,0],1),([1],[1,0,0,0,0,0,0],1)));
+	return r;
+}

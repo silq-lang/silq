@@ -1,0 +1,65 @@
+// args: --run
+
+def bits[n:!ℕ](x:𝔹^n):uint[n] ⇒ x as uint[n];
+def signed[n:!ℕ](x:𝔹^n):int[n] ⇒ x as int[n];
+
+def repeated(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	i:=0;
+	do {
+		u:=bits(y);
+		y:=u as 𝔹[];
+		i+=1;
+	} while i<s;
+	return measure(u,y);
+}
+def growing(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	i:=0;
+	do {
+		u:=signed(y);
+		y:=vector(1,0:𝔹)~(u as 𝔹[]);
+		i+=1;
+	} while i<s;
+	return measure(u,y);
+}
+def paired(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	i:=0;
+	do {
+		u:=(bits(y),signed(y));
+		y:=(u[0] as 𝔹[])~(u[1] as 𝔹[]);
+		i+=1;
+	} while i<s;
+	return measure(u,y);
+}
+def vectors(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	i:=0;
+	do {
+		u:=vector(2,bits(y));
+		y:=(u[0] as 𝔹[])~vector(1,0:𝔹);
+		i+=1;
+	} while i<s;
+	return measure(u,y);
+}
+def nested(s:!ℕ){
+	y:=vector(1,1:𝔹);
+	i:=0;
+	do {
+		j:=0;
+		do {
+			u:=bits(y);
+			y:=(u as 𝔹[])~vector(1,1:𝔹);
+			j+=1;
+		} while j<i;
+		i+=1;
+	} while i<s;
+	return measure(u,y);
+}
+
+def main(){
+	r:=(repeated(2),growing(2),paired(1),vectors(2),nested(2));
+	assert(r==((3,[1,1]),(-2,[0,0,1,1]),((1,-1),[1,1]),([3,3],[1,1,0,0]),(3,[1,1,1])));
+	return r;
+}

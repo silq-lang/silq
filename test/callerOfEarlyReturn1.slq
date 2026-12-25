@@ -1,0 +1,40 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ return x; }
+def last[n:!ℕ](xs:𝔹[]^(n+1)):𝔹[]^n×𝔹[]{
+	(r:𝔹[]^n)~(l:𝔹[]^1):=xs;
+	(x,):=l;
+	return (r,x);
+}
+
+def f(d:!𝔹,s:!ℕ){
+	y:=vector(s,1:𝔹);
+	ys:=[]:𝔹[][];
+	w:=[]:!𝔹[];
+	w~=[y.length%2=1];
+	if d {
+		i:=0;
+		while i<s {
+			l:=ys.length;
+			if l>0 { (ys,t):=last[l-1](ys coerce 𝔹[]^l); y:=y~t; }
+			j:=0;
+			do {
+				y:=flip(y);
+				if i>0 { return (measure(y),measure(ys),w); }
+				j+=1;
+			} while j<2;
+			ys~=[y];
+			y:=vector(i+1,0:𝔹);
+			i+=1;
+		}
+	}
+	k:=0;
+	do { k+=1; } while k<2;
+	return (measure(y),measure(ys),w);
+}
+
+def main(){
+	r:=(f(true,1),f(false,2),f(true,3));
+	assert(r==(([0],[[1]],[1]),([1,1],[],[0]),([0,1,1,1],[],[1])));
+	return r;
+}

@@ -1,0 +1,7 @@
+// args: --run
+
+def f(n:!ℕ,x:𝔹[]){
+	y:=x coerce ⋃[k:!ℕ]. 𝔹^(n+k); /// run_error
+	return measure(y);
+}
+def main(){ return f(3,vector(1,1:𝔹)); }

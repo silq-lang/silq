@@ -1,0 +1,46 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n{ return dup(x); }
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def pair[n:!ℕ,m:!ℕ](const x:𝔹^n,const y:𝔹^m)qfree:𝔹^(n+m){ return dup(x)~dup(y); }
+
+def merged(c:!𝔹,s:!ℕ){
+	z:=vector(s,1:𝔹);
+	if c { z:=z~vector(1,0:𝔹); }
+	a:=0;
+	with { t:=copy(z); } do { a+=len(t); }
+	return (a,measure(z));
+}
+def swapped(c:!𝔹){
+	y:=vector(1,0:𝔹);
+	z:=vector(2,1:𝔹);
+	if c { (y,z):=(z,y); }
+	a:=0;
+	with { t:=pair(y,z); u:=copy(t); } do { a+=10·len(t)+len(u); a+=100·len(y); }
+	return (a,measure(y,z));
+}
+def loop(c:!𝔹,k:!ℕ){
+	z:=vector(1,1:𝔹);
+	a:=0;
+	for i in 0..k {
+		if c { z:=z~vector(i,0:𝔹); }
+		with { t:=copy(z); } do {
+			with { u:=copy(t); } do { a+=len(u); }
+			if len(t)=2 { a+=10; }
+		}
+	}
+	return (a,measure(z));
+}
+def controlled(c:!𝔹){
+	z:=vector(1,1:𝔹);
+	q:=0:𝔹;
+	if c { z:=z~vector(1,1:𝔹); }
+	with { t:=copy(z); } do { if t[0] { q:=X(q); } }
+	return measure(q,z);
+}
+
+def main(){
+	r:=(merged(true,2),merged(false,0),swapped(true),swapped(false),loop(true,3),loop(false,2),controlled(true));
+	assert(r==((3,[1,1,0]),(0,[]),(233,([1,1],[0])),(133,([0],[1,1])),(17,[1,0,0,0]),(2,[1]),(1,[1,1])));
+	return r;
+}

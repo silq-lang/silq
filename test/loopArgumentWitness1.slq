@@ -1,0 +1,65 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def both[n:!ℕ,m:!ℕ](const x:𝔹^n,const y:𝔹^m)qfree:!ℕ{ return 10·n+m; }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,0:𝔹); }
+def join[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(n+m){ return x~y; }
+
+def grown(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	a:=0;
+	for i in 0..3 { y:=grow(y,i); a+=len(y); }
+	return (a,measure(y));
+}
+def appended(s:!ℕ,c:!𝔹){
+	y:=vector(s,1:𝔹);
+	a:=0;
+	for i in 0..3 {
+		k:=i+1;
+		y:=y~vector(k,0:𝔹);
+		if c { a+=len(y); } else { a+=2·len(y); }
+	}
+	return (a,measure(y));
+}
+def nested(s:!ℕ,n:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,1:𝔹);
+	a:=0;
+	for i in 0..2 {
+		y:=grow(y,i%3);
+		z:=grow(z,n%3);
+		repeat n { a+=both(y,z); }
+	}
+	return (a,measure(y,z));
+}
+def counted(s:!ℕ){
+	y:=vector(s,1:𝔹);
+	z:=vector(1,0:𝔹);
+	a:=0;
+	i:=0;
+	while i<3 {
+		y:=grow(y,i);
+		z:=z~vector(i,1:𝔹);
+		if i>0 { a+=both(z,y); a+=len(y)·i; }
+		i+=1;
+	}
+	return (a,measure(y,z));
+}
+
+def joined(s:!ℕ){
+	z:=vector(1+s,1:𝔹);
+	i:=0;
+	do {
+		z:=join(z,vector(1,1:𝔹));
+		z[0]:=X(z[0]);
+		i+=1;
+	} while i<s;
+	return measure(z);
+}
+
+def main(){
+	r:=(grown(2),grown(0),appended(1,true),appended(0,false),nested(1,2),nested(0,1),counted(1),joined(2));
+	assert(r==((10,[1,1,0,0,0]),(4,[0,0,0]),(13,[1,0,0,0,0,0,0]),(20,[0,0,0,0,0,0]),
+	           (76,([1,0],[1,0,0,0,0])),(15,([0],[1,0,0])),(76,([1,0,0,0],[0,1,1,1])),[1,1,1,1,1]));
+	return r;
+}

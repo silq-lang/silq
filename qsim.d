@@ -3646,6 +3646,16 @@ struct Interpreter(QState){
 		}
 		return changed?QState.makeTuple(tupleTy(values.map!(v=>v.type).array),values):arg;
 	}
+	QState.Value catOperand(QState.Value v,Expression e,Expression type){ // (the value `v` of the operand `e` of a concatenation of type `type` whose elements have union types, with the witnesses of the static types, as in hqir.d, see `convertUnion`, e.g., `[y]` with `y:𝔹^(n%3)` in `ys~[y]` with `ys:(⋃[n:!ℕ]. 𝔹^(n%3))[]`)
+		static Expression elementType(Expression type){
+			if(auto at=cast(ArrayTy)type) return at.next;
+			if(auto vt=cast(VectorTy)type) return vt.next;
+			return null;
+		}
+		auto next=type?elementType(type):null;
+		if(!next||!mentionsUnion(next)||!v.isValid||e.type&&elementType(e.type)==next) return v;
+		return convertTo(v,arrayTy(next),!e.constLookup,false,e.type,null,statedType(e));
+	}
 	void unionViewAssigned(Expression lhs,AAssignExp.Replacement[] replacements){ // (the components of union types of an updated variable, e.g., after `a[i]=x` for `a:(⋃[n:!ℕ]. !ℕ^(n+1))^2` and `x:!ℕ^3`, see `unionView`)
 		if(auto sl=cast(SliceExp)lhs) lhs=sl.e;
 		while(auto idx=cast(IndexExp)lhs) lhs=idx.e;
@@ -3920,7 +3930,13 @@ struct Interpreter(QState){
 			if(auto de=cast(IDivExp)e) return doIt(de.e1).opBinary!"div"(doIt(de.e2));
 			if(auto me=cast(ModExp)e) return doIt(me.e1)%doIt(me.e2);
 			if(auto pe=cast(PowExp)e) return doIt(pe.e1)^^doIt(pe.e2);
-			if(auto ce=cast(CatExp)e) return doIt(ce.e1)~doIt(ce.e2);
+			if(auto ce=cast(CatExp)e){
+				static if(language==silq) if(mentionsUnion(ce.type)){
+					auto l=catOperand(doIt(ce.e1),ce.e1,ce.type),r=catOperand(doIt(ce.e2),ce.e2,ce.type);
+					return l~r;
+				}
+				return doIt(ce.e1)~doIt(ce.e2);
+			}
 			if(auto ce=cast(BitOrExp)e) return doIt(ce.e1)|doIt(ce.e2);
 			if(auto ce=cast(BitXorExp)e) return doIt(ce.e1)^doIt(ce.e2);
 			if(auto ce=cast(BitAndExp)e) return doIt(ce.e1)&doIt(ce.e2);
@@ -4941,6 +4957,12 @@ struct Interpreter(QState){
 		}
 	pragma(inline,false) void runStmCatAssignExp(CatAssignExp ce,ref QState retState){
 			auto lhs=ce.e1,rhs=runExp(ce.e2);
+			static if(language==silq){
+				auto type=lhs.type;
+				import ast.semantic_:typeForDecl;
+				if(auto id=cast(Identifier)lhs) foreach(r;ce.replacements) if(id.meaning is r.previous) type=typeForDecl(r.new_); // (its elements can have another type, e.g., `!𝔹[]` after `ys~=[z]` with `z:!𝔹[]`)
+				rhs=catOperand(rhs,ce.e2,type);
+			}
 			catAssignTo(lhs,rhs,ce.replacements);
 		}
 	pragma(inline,false) void runStmIteExp(IteExp ite,ref QState retState){

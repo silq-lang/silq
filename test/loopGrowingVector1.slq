@@ -1,0 +1,26 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def both[n:!ℕ,m:!ℕ](const x:𝔹^n,const y:𝔹^m)qfree:!ℕ{ return 10·n+m; }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,1:𝔹); }
+
+def counted(s:!ℕ){
+	y:=vector(0,0:𝔹);
+	z:=vector(s,0:𝔹);
+	a:=0;
+	repeat s { a+=both(y,z); y:=grow(y,s); }
+	return (a,measure(y,z));
+}
+def conditional(s:!ℕ){
+	y:=vector(0,0:𝔹);
+	z:=vector(1,1:𝔹);
+	a:=0;
+	if s>1 { for i in 0..s { t:=dup(y); a+=both(t,z)+i; y:=grow(y,1); } }
+	return (a,measure(y,z));
+}
+
+def main(){
+	r:=(counted(2),counted(0),conditional(2),conditional(1));
+	assert(r==((24,([1,1,1,1],[0,0])),(0,([],[])),(13,([1,1],[1])),(0,([],[1]))));
+	return r;
+}

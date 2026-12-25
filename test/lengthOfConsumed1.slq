@@ -1,0 +1,62 @@
+// args: --run
+
+def split[n:!ℕ,m:!ℕ](x:𝔹^(n+m)):𝔹^n×𝔹^m{
+	(a:𝔹^n)~(b:𝔹^m):=x;
+	return (a,b);
+}
+def two(x:𝔹^2):𝔹^2{ x[0]:=X(x[0]); return x; }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,0:𝔹); }
+
+def merged(c:!𝔹,s:!ℕ){
+	z:=vector(s,1:𝔹);
+	if c { z:=z~vector(1,0:𝔹); }
+	if z.length>1 {
+		(a,b):=split[1,z.length-1](z);
+		z:=b~a;
+	}
+	return measure(z);
+}
+def statement(c:!𝔹){
+	z:=vector(3,1:𝔹);
+	if c { z:=z~vector(1,0:𝔹); }
+	z:=grow[z.length](z,1);
+	(a,b):=split[z.length-1,1](z);
+	return measure(b,a);
+}
+def returned(c:!𝔹){
+	z:=vector(1,1:𝔹);
+	if c { z:=z~vector(1,1:𝔹); }
+	return grow[z.length](z,1);
+}
+def compared(c:!𝔹){
+	z:=vector(1,1:𝔹);
+	if c { z:=vector(1,0:𝔹)~z; }
+	if z.length=2 { z:=two(z); } else { z:=grow(z,2); }
+	return measure(z);
+}
+def rotated(s:!ℕ){
+	z:=vector(1,1:𝔹);
+	a:=0;
+	i:=0;
+	do {
+		if z.length>1 {
+			(l,h):=split[1,z.length-1](z);
+			z:=h~l;
+		} else {
+			m:=measure(z);
+			if m[0] { a+=1; }
+			z:=vector(3,0:𝔹);
+			z[0]:=X(z[0]);
+		}
+		i+=1;
+	} while i<s;
+	return (a,measure(z));
+}
+
+def main(){
+	r:=(merged(true,1),merged(true,2),merged(false,1),statement(true),statement(false),
+	    measure(returned(true)),measure(returned(false)),compared(true),compared(false),rotated(1),rotated(3));
+	assert(r==([0,1],[1,0,1],[1],([0],[1,1,1,0]),([0],[1,1,1]),
+	           [1,1,0],[1,0],[1,1],[1,0,0],(1,[1,0,0]),(1,[0,1,0])));
+	return r;
+}

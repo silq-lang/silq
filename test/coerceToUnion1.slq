@@ -1,0 +1,33 @@
+// args: --run
+
+def shifted(n:!ℕ,x:𝔹[]){
+	y:=x coerce ⋃[k:!ℕ]. 𝔹^(n+k);
+	return measure(y);
+}
+def nonempty(x:𝔹[]){
+	y:=x coerce ⋃[k:!ℕ]. 𝔹^(k+1);
+	y[0]:=X(y[0]);
+	return measure(y);
+}
+def layers(n:!ℕ,x:!𝔹[]) ⇒ x coerce ⋃[k:!ℕ][m:!ℕ]. !𝔹^((n+k)+m);
+def grown(s:!ℕ){
+	y:=vector(1,0:𝔹);
+	i:=0;
+	do {
+		y:=y~vector(1,1:𝔹);
+		repeat i%3 {
+			k:=1+0;
+			y:=y~vector(k,0:𝔹);
+			j:=0;
+			do { j+=1; } while j<i;
+		}
+		i+=1;
+	} while i<s;
+	return measure(y);
+}
+
+def main(){
+	r:=(shifted(1,vector(3,1:𝔹)),shifted(2,vector(2,1:𝔹)),nonempty(vector(2,0:𝔹)),layers(1,vector(3,1:!𝔹)),grown(1),grown(3));
+	assert(r==([1,1,1],[1,1],[1,0],[1,1,1],[0,1],[0,1,1,0,1,0,0]));
+	return r;
+}

@@ -1,0 +1,29 @@
+// args: --run
+
+def bits[n:!ℕ](x:𝔹^n):uint[n] ⇒ x as uint[n];
+def signed[n:!ℕ](x:𝔹^n):int[n] ⇒ x as int[n];
+def same[n:!ℕ](x:uint[n]):uint[n] ⇒ x;
+
+def converted(s:!ℕ){
+	z:=vector(0,1:𝔹);
+	u:=bits(z);
+	z:=(u as 𝔹[])~vector(s,1:𝔹);
+	return measure(z);
+}
+def measured(){
+	z:=vector(0,1:𝔹);
+	u:=bits(z);
+	return measure(u);
+}
+def constant(s:!ℕ){
+	z:=vector(0,1:!𝔹);
+	u:=bits(z);
+	v:=signed(z);
+	return (u+s,v,same(0:!uint[0]));
+}
+
+def main(){
+	r:=(converted(2),measured(),constant(3));
+	assert(r==([1,1],0,(0,0,0)));
+	return r;
+}

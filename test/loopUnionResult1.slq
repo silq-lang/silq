@@ -1,0 +1,40 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{
+	for i in 0..n { x[i]:=X(x[i]); }
+	return x;
+}
+
+def shifted(s:!ℕ){
+	n:=1:!ℕ;
+	y:=vector(s,0:𝔹);
+	z:=vector(1,1:𝔹);
+	i:=0;
+	do {
+		z:=z~y;
+		y:=vector(n%3,0:𝔹);
+		repeat 1 { y:=flip(y); n+=s; }
+		i+=1;
+	} while i<3;
+	return measure(y,z);
+}
+def replaced(s:!ℕ){
+	n:=s;
+	y:=vector(s,0:𝔹);
+	a:=0;
+	i:=0;
+	do {
+		a+=measure(y).length;
+		y:=vector(n·n%5,1:𝔹);
+		n+=1;
+		if n%2=0 { y:=flip(y); }
+		i+=1;
+	} while i<s;
+	return (a,measure(y));
+}
+
+def main(){
+	r:=(shifted(1),shifted(2),replaced(2),replaced(3));
+	assert(r==(([],[1,0,1,1,1]),([1,1],[1,0,0,1]),(6,[0,0,0,0]),(8,[])));
+	return r;
+}

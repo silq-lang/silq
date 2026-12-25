@@ -1,0 +1,47 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n{ return dup(x); }
+
+def appended(k:!ℕ){
+	y:=vector(1,0:𝔹);
+	z:=vector(1,1:𝔹);
+	i:=0;
+	while i<k {
+		y:=y~z;
+		z:=vector(0,0:𝔹);
+		t:=copy(z);
+		forget(t=copy(z));
+		i+=1;
+	}
+	return measure(y,z);
+}
+def measured(n:!ℕ){
+	y:=vector(1,1:𝔹);
+	s:=0;
+	i:=0;
+	do {
+		m:=measure(y);
+		s+=m.length;
+		y:=vector(0,0:𝔹);
+		if n<3 { l:=measure(y); s+=10·(l.length+1); y:=vector(i%3,1:𝔹); }
+		i+=1;
+	} while i<n;
+	return (s,measure(y));
+}
+def repeated(n:!ℕ){
+	y:=vector(1,1:𝔹);
+	x:=0:𝔹;
+	s:=0;
+	repeat n {
+		s+=measure(y).length;
+		y:=vector(0,1:𝔹);
+		if s<2 { s+=measure(y).length+1; y:=vector(2,1:𝔹); x:=X(x); }
+	}
+	return (s,measure(x,y));
+}
+
+def main(){
+	r:=(appended(2),appended(0),measured(2),measured(4),repeated(1),repeated(3));
+	assert(r==(([0,1],[]),([0],[1]),(21,[1]),(1,[]),(2,(1,[1,1])),(4,(1,[]))));
+	return r;
+}

@@ -1,0 +1,26 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def grow[n:!ℕ](x:𝔹^n,k:!ℕ):𝔹^(n+k){ return x~vector(k,1:𝔹); }
+def first(x:⋃[b:!𝔹][n:!ℕ]. !ℕ^(b+n)) ⇒ x;
+def last(x:⋃[n:!ℕ][b:!𝔹]. !ℕ^(n+b)) ⇒ x;
+
+def sums(a:!𝔹,k:!ℕ,l:!ℕ){
+	x:=vector((a+k)+l,1:!ℕ);
+	y:=vector(k+l,2:!ℕ);
+	return (first(x),last(x),first(y),last(y));
+}
+def uncomputed(s:!ℕ){
+	y:=vector(0,0:𝔹);
+	x:=1:𝔹;
+	a:=0;
+	i:=0;
+	while i<s { u:=dup(x); forget(u=x); y:=grow(y,i); a+=len(y); i+=1; }
+	return (a,measure(x,y));
+}
+
+def main(){
+	r:=(sums(true,1,0),sums(false,2,1),uncomputed(3),uncomputed(0));
+	assert(r==(([1,1],[1,1],[2],[2]),([1,1,1],[1,1,1],[2,2,2],[2,2,2]),(4,(1,[1,1,1])),(0,(1,[]))));
+	return r;
+}

@@ -1,0 +1,31 @@
+// args: --run
+
+def len[n:!ℕ](const x:𝔹^n)qfree:!ℕ{ return n; }
+def join[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m):𝔹^(n+m){ return x~y; }
+
+def appended(s:!ℕ){
+	z:=vector(3,1:𝔹);
+	y:=vector(2,0:𝔹);
+	a:=0;
+	for i in 0..s {
+		if z.length>2 { z:=join(z,y); a+=len(z); }
+	}
+	return (a,measure(y,z));
+}
+def nested(s:!ℕ,d:!𝔹){
+	z:=vector(2,1:𝔹);
+	a:=0;
+	for i in 0..s {
+		if z.length>i {
+			if d { z:=z~vector(i,0:𝔹); a+=len(z); } else { a+=2·len(z); }
+			a+=len(z);
+		}
+	}
+	return (a,measure(z));
+}
+
+def main(){
+	r:=(appended(2),appended(0),nested(3,true),nested(2,false));
+	assert(r==((12,([0,0],[1,1,1,0,0,0,0])),(0,([0,0],[1,1,1])),(20,[1,1,0,0,0]),(12,[1,1])));
+	return r;
+}

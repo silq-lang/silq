@@ -1,0 +1,49 @@
+// args: --check --run
+
+def id(v:!ℕ[]) ⇒ v;
+def zeros(v:!ℕ[]) ⇒ vector(v.length,0:𝔹);
+def tail(v:!ℕ[]):!ℕ[]{ if v.length=0 { return v; } return v[1..v.length]; }
+def long(x:⋃[m:!ℕ]. !ℕ^(2+m)) ⇒ x;
+def even[n:!ℕ](x:⋃[m:!ℕ]. !ℕ^(n·m)) ⇒ x;
+def pair(v:!ℕ[],w:!ℕ[]) ⇒ (vector(v.length,1:𝔹),vector(w.length,0:𝔹));
+
+def called(){
+	w:=[1,3,0]:!ℕ[];
+	u:=zeros(long(w~[1,2]));
+	(a,b):=pair(long([1,2]~w),even[2](w~w));
+	return (measure(u),measure(a,b),id(even[2](w~w)));
+}
+def ofLong(w:!ℕ[]){
+	x:=w~w;
+	u:=id(long([1,2]~x));
+	return u;
+}
+def ofTail(w:!ℕ[]){
+	x:=w~w;
+	u:=id(tail(x~x));
+	return u;
+}
+def branches(c:!𝔹,w:!ℕ[]){
+	if c {
+		x:=tail(w);
+		u:=id(tail(x~x));
+	} else { u:=id(long(w~[7,8])); }
+	return u;
+}
+def loop(n:!ℕ){
+	x:=[1,2]:!ℕ[];
+	u:=id(tail(x~x));
+	for i in 0..n { x~=[i]; u=id(tail(u~x)); }
+	return (u,x);
+}
+
+def main(){
+	r:=ofLong([1,2]);
+	s:=ofTail([1,2]);
+	(p,q):=measure(vector(r.length,1:𝔹),vector(s.length,0:𝔹));
+	t:=(called(),(r,p),(s,q),branches(true,[1,2,3]),branches(false,[1]),loop(2));
+	assert(t==(([0,0,0,0,0],([1,1,1,1,1],[0,0,0,0,0,0]),[1,3,0,1,3,0]),
+	           ([1,2,1,2,1,2],[1,1,1,1,1,1]),([2,1,2,1,2,1,2],[0,0,0,0,0,0,0]),
+	           [3,2,3],[1,7,8],([2,1,2,0,1,2,0,1],[1,2,0,1])));
+	return t;
+}

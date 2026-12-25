@@ -1,0 +1,43 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n):𝔹^n{ for i in 0..n { x[i]:=X(x[i]); } return x; }
+def parity[n:!ℕ](const x:𝔹^n)qfree:𝔹{ r:=0:𝔹; for i in 0..n { r⊕=x[i]; } return r; }
+
+def called(c:!𝔹,q:𝔹){
+	z:=vector(1,0:𝔹);
+	if c { z:=z~vector(1,1:𝔹); }
+	if q { z:=flip(z); }
+	return measure(q,z);
+}
+def component(c:!𝔹,q:𝔹,p:𝔹){
+	z:=vector(1,0:𝔹);
+	if c { z:=z~vector(2,1:𝔹); }
+	if q { z[0]:=X(z[0]); if p { for i in 0..z.length { z[i]:=X(z[i]); } } }
+	return measure(q,p,z);
+}
+def both(c:!𝔹,q:𝔹){
+	y:=vector(1,0:𝔹);
+	z:=vector(2,1:𝔹);
+	if c { y:=y~vector(1,1:𝔹); }
+	if !c { z:=z~vector(1,0:𝔹); }
+	if q { y:=flip(y); } else { z:=flip(z); }
+	return measure(q,y,z);
+}
+def loop(k:!ℕ,q:𝔹){
+	z:=vector(1,0:𝔹);
+	y:=vector(2,1:𝔹);
+	for i in 0..k {
+		if q { z:=flip(z); }
+		z:=z~vector(1,0:𝔹);
+		if parity(y) { z:=flip(z); } else { y[0]:=X(y[0]); }
+	}
+	return measure(q,y,z);
+}
+
+def main(){
+	r:=(called(true,1:𝔹),called(false,0:𝔹),component(true,1:𝔹,1:𝔹),component(false,1:𝔹,0:𝔹),
+	    both(true,1:𝔹),both(false,0:𝔹),loop(2,1:𝔹),loop(3,0:𝔹));
+	assert(r==((1,[1,0]),(0,[0]),(1,1,[0,0,0]),(1,0,[1]),
+	           (1,[1,0],[1,1]),(0,[0],[0,0,1]),(1,[0,1],[1,0,1]),(0,[0,1],[0,0,0,1])));
+	return r;
+}

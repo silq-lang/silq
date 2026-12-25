@@ -1,0 +1,37 @@
+// args: --run
+
+def appended(s:!ℕ,n:!ℕ){
+	ys:=[]:(⋃[n:!ℕ]. 𝔹^(s+n%3))[];
+	y:=vector(s+n%3,1:𝔹);
+	ys~=[dup(y)];
+	return measure(ys,y);
+}
+def concatenated(s:!ℕ,n:!ℕ,k:!ℕ){
+	ys:=[]:(⋃[n:!ℕ]. 𝔹^(s+n%3))[];
+	ys:=ys~[vector(s+n%3,1:𝔹)];
+	ys:=[vector(s+k%3,0:𝔹)]~ys;
+	return measure(ys);
+}
+def paired(s:!ℕ,n:!ℕ){
+	ys:=[]:(!ℕ×⋃[n:!ℕ]. !𝔹^(s+n%3))[];
+	ys~=[(3,vector(s+n%3,1:!𝔹))];
+	return ys~[(4,vector(s,0:!𝔹)):!ℕ×!𝔹[]];
+}
+def nested(s:!ℕ,n:!ℕ){
+	y:=vector(s+n%3,1:!𝔹);
+	ys:=[[y]]:(⋃[n:!ℕ]. !𝔹^(s+n%3))[][];
+	ys[0]~=[y];
+	return ys;
+}
+def widened(s:!ℕ,n:!ℕ,k:!ℕ){
+	ys:=[]:(⋃[n:!ℕ]. !𝔹^(s+n%3))[];
+	zs:=[vector(s+n%3,1:!𝔹),vector(s+k%3,0:!𝔹)];
+	ys~=zs;
+	return ys;
+}
+
+def main(){
+	r:=(appended(1,1),concatenated(1,1,2),paired(1,1),nested(1,1),widened(1,1,2));
+	assert(r==(([[1,1]],[1,1]),[[0,0,0],[1,1]],[(3,[1,1]),(4,[0])],[[[1,1],[1,1]]],[[1,1],[0,0,0]]));
+	return r;
+}

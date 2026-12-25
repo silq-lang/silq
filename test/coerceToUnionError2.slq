@@ -1,0 +1,4 @@
+def f(n:!ℕ,x:𝔹[]){
+	y:=x coerce ⋃[k:!ℕ]. 𝔹^(n·k); /// error
+	return y;
+}

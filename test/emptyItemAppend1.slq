@@ -1,0 +1,38 @@
+// args: --run
+
+def appended(n:!ℕ){
+	ys:=[vector(1,1:𝔹)]:𝔹[][];
+	ys~=[vector(0,1:𝔹)];
+	ys~=[vector(n,1:𝔹)];
+	return measure(ys);
+}
+def prepended(){
+	ys:=[vector(2,1:𝔹)]:𝔹[][];
+	ys:=[vector(0,1:𝔹),vector(0,0:𝔹)]~ys;
+	return measure(ys);
+}
+def loop(n:!ℕ){
+	ys:=[]:𝔹[][];
+	for i in 0..n {
+		ys~=[vector((i+1)%2,1:𝔹)];
+		if i=1 { ys~=[vector(0,1:𝔹)]; }
+	}
+	return measure(ys);
+}
+def updated(){
+	ys:=[vector(1,1:𝔹)]:𝔹[][];
+	ys:=ys~[vector(0,1:𝔹)];
+	ys[1]:=ys[1]~vector(2,1:𝔹);
+	return measure(ys);
+}
+def paired(n:!ℕ){
+	ys:=[(vector(1,0:𝔹),vector(n,1:𝔹))]:(𝔹[]×𝔹[])[];
+	ys~=[(vector(0,1:𝔹),vector(0,1:𝔹))];
+	return measure(ys);
+}
+
+def main(){
+	r:=(appended(0),appended(2),prepended(),loop(3),updated(),paired(2));
+	assert(r==([[1],[],[]],[[1],[],[1,1]],[[],[],[1,1]],[[1],[],[],[1]],[[1],[1,1]],[([0],[1,1]),([],[])]));
+	return r;
+}
