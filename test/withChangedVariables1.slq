@@ -1,0 +1,47 @@
+// args: --run
+
+def condition(y:𝔹){
+	x:=0:!ℕ;
+	with{
+		if x==0{ x+=1; y:=H(y); }
+	}do{ if x==1{ y:=Z(y); } }
+	return (x,y);
+}
+def range(n:!ℕ,y:𝔹^4){
+	with{
+		for i in n..3{ y[i]:=H(y[i]); n+=1; }
+	}do{ for i in 0..4{ y[i]:=Z(y[i]); } y[n]:=X(y[n]); }
+	return (n,y);
+}
+def loop(n:!ℕ,y:𝔹^4){
+	i:=0:!ℕ; xs:=[1,2]:!ℕ^2;
+	with{
+		while i<n{ y[i]:=H(y[i]); i+=1; xs[0]=i; }
+	}do{ y[xs[0]]:=X(y[xs[0]]); y[0]:=Z(y[0]); }
+	return (i,xs,y);
+}
+def assigned(c:!𝔹,y:𝔹^2){
+	(a,b):=(0:!ℕ,1:!ℕ);
+	with{
+		if c{ (a,b)=(b,a); y[a]:=H(y[a]); }
+	}do{ y[a]:=Z(y[a]); y[b]:=X(y[b]); }
+	return ((a,b),y);
+}
+def redefined(c:!𝔹,y:𝔹^2){
+	x:=0:!ℕ;
+	with{
+		if c{ a:=x; x:=a+1; y[x]:=H(y[x]); }
+	}do{ y[x]:=Z(y[x]); }
+	return (x,y);
+}
+def main(){
+	o:=[0,0,0,0]:𝔹^4;
+	(x,y):=condition(0:𝔹);
+	(n,z):=range(1,dup(o));
+	(i,xs,w):=loop(2,o);
+	(ab,u):=assigned(true,[0,0]:𝔹^2);
+	(k,v):=redefined(true,[0,0]:𝔹^2);
+	r:=((x,measure(y)),(n,measure(z)),(i,xs,measure(w)),(ab,measure(u)),(k,measure(v)));
+	assert(r==((0,1),(1,[0,1,1,1]),(0,[1,2],[1,0,1,0]),((0,1),[1,1]),(0,[0,1])));
+	return r;
+}

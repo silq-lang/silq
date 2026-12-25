@@ -1,0 +1,52 @@
+// args: --run
+
+def logarithm(n:!ℕ,y:𝔹^4)mfree{
+	k:=0:!ℕ;
+	while 2^k<n{ k+=1; }
+	y[k%4]:=H(y[k%4]);
+	return y;
+}
+def digits(n:!ℕ,y:𝔹^4)mfree{
+	m:=n; k:=0:!ℕ; ds:=[]:!ℕ[];
+	do{
+		d:=m%2;
+		ds~=[d];
+		m=m div 2;
+		k+=1;
+	}while m>0;
+	for i in 0..4{ if i<ds.length{ if ds[i]==1{ y[i]:=H(y[i]); } } }
+	return (k,y);
+}
+def assigned(c:!𝔹,y:𝔹^4)mfree{
+	(a,b):=(0:!ℕ,1:!ℕ);
+	y[a]:=H(y[a]);
+	if c{ (a,b)=(b,a); y[a]:=H(y[a]); }
+	a=a+2;
+	y[a]:=H(y[a]);
+	return y;
+}
+def transformation(n:!ℕ,y:𝔹^4){
+	with{
+		k:=0:!ℕ;
+		while 2^k<n{ k+=1; }
+		y[k%4]:=H(y[k%4]);
+		k=0;
+		do{ k+=1; }while k*k<n;
+		y[k%4]:=H(y[k%4]);
+	}do{ for i in 0..4{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def main(){
+	y:=logarithm(5,[0,0,0,0]:𝔹^4);
+	y[3]:=Z(y[3]);
+	logarithm(5,z):=y;
+	(k,w):=digits(5,[0,0,0,0]:𝔹^4);
+	for i in 0..4{ w[i]:=Z(w[i]); }
+	digits(5,u):=(k,w);
+	v:=assigned(true,[0,0,0,0]:𝔹^4);
+	for i in 0..4{ v[i]:=Z(v[i]); }
+	assigned(true,t):=v;
+	r:=(measure(z),measure(u),measure(t),measure(transformation(4,[0,0,0,0]:𝔹^4)));
+	assert(r==([0,0,0,1],[1,0,1,0],[1,1,0,1],[0,0,0,0]));
+	return r;
+}

@@ -1,0 +1,35 @@
+// args: --run
+
+def loop(x:!𝔹^3,j:!ℕ,y:𝔹^3){
+	with{
+		for i in 0..3{ a:=x[j]; if a{ y[i]:=H(y[i]); } }
+	}do{ for i in 0..3{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def local(y:𝔹^3){
+	with{
+		x:=[1,0]:!𝔹^2; k:=1:!ℕ;
+		repeat 2{ a:=x[0]; b:=x[k]; if a&&!b{ y[k]:=H(y[k]); k+=1; } if k>1{ k-=1; } }
+	}do{ y[0]:=X(y[0]); }
+	return y;
+}
+def slice(x:!𝔹^3,y:𝔹^3){
+	with{
+		i:=0:!ℕ;
+		while i<2{ xs:=x[1..3]; if xs[i]{ y[i]:=H(y[i]); } i+=1; }
+	}do{ for j in 0..3{ y[j]:=Z(y[j]); } }
+	return y;
+}
+def assigned(x:!𝔹^3,y:𝔹^3){
+	with{
+		v:=0:!𝔹;
+		v=x[1];
+		if v{ y[1]:=H(y[1]); }
+	}do{ if x[1]{ y[1]:=Z(y[1]); } }
+	return y;
+}
+def main(){
+	r:=(measure(loop([0,1,0],1,[0,0,0]:𝔹^3)),measure(loop([0,1,0],2,[0,0,0]:𝔹^3)),measure(local([0,0,0]:𝔹^3)),measure(slice([0,1,0],[0,0,0]:𝔹^3)),measure(assigned([0,1,0],[0,0,0]:𝔹^3)));
+	assert(r==([1,1,1],[0,0,0],[1,0,0],[1,0,0],[0,1,0]));
+	return r;
+}

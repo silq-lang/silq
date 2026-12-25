@@ -1,0 +1,60 @@
+// args: --run
+
+def quantumLocal(x:𝔹){
+	n:=1:!ℕ; s:=0:!ℕ;
+	for i in 0..2 {
+		if n==0 { s+=1; } else { y:=dup(x); forget(y=x); s+=1; }
+		if n==0 { s+=1; } else { y:=H(0:𝔹); s+=measure(y); }
+	}
+	return (s,x);
+}
+def bothDefine(x:𝔹){
+	n:=1:!ℕ; s:=0:!ℕ;
+	for i in 0..2 {
+		if n==0 { j:=2:!ℕ; } else { j:=5:!ℕ; }
+		s+=j;
+	}
+	return (s,x);
+}
+def types(m:!ℕ){
+	n:=1:!ℕ; y:=[]:𝔹[];
+	for i in 0..2 {
+		if n==0 { } else { k:=2:!ℕ; y~=vector(k,0:𝔹); }
+		if n==0 { m+=1; } else { k:=1:!ℕ; y~=vector(k,1:𝔹); }
+	}
+	return measure(y);
+}
+def functions(m:!ℕ){
+	n:=1:!ℕ; s:=0:!ℕ;
+	for i in 0..2 {
+		if n==0 { s+=1; } else { def g(k:!ℕ)⇒k+m; s+=g(1); }
+		if n==0 { s+=1; } else { def g(k:!ℕ)⇒k*m; s+=g(2); }
+	}
+	return s;
+}
+def whileLoop(m:!ℕ){
+	n:=1:!ℕ; s:=0:!ℕ;
+	while s<20 {
+		if n==1 { j:=5:!ℕ; s+=j; } else { s+=1; }
+		if n!=1 { s+=1; } else { j:=6:!ℕ; s+=j; }
+	}
+	return s;
+}
+def nested(m:!ℕ){
+	n:=1:!ℕ; s:=0:!ℕ;
+	for i in 0..2 {
+		repeat 2 {
+			if n==0 { s+=1; } else { j:=5:!ℕ; if m==i { l:=j; s+=l; } else { l:=2; s+=l; } }
+			if n==0 { s+=1; } else { j:=6:!ℕ; s+=j; l:=3; s+=l; }
+		}
+		j:=1; s+=j;
+	}
+	return s;
+}
+def main(){
+	(k,x):=bothDefine(0:𝔹);
+	(l,y):=quantumLocal(1:𝔹);
+	r:=(k,measure(x),l>=2,measure(y),types(1),functions(3),whileLoop(1),nested(1));
+	assert(r==(10,0,true,1,[0,0,1,0,0,1],20,22,52));
+	return r;
+}

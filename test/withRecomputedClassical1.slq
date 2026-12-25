@@ -1,0 +1,67 @@
+// args: --run
+
+def condition(y:𝔹){
+	with{
+		x:=0:!ℕ;
+		if x==0{ x+=1; y:=H(y); }
+	}do{ if x==1{ y:=Z(y); } }
+	return y;
+}
+def range(y:𝔹^4){
+	with{
+		x:=1:!ℕ;
+		for i in x..3{ y[i]:=H(y[i]); x+=1; }
+		y[x]:=H(y[x]);
+	}do{ for i in 0..4{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def swapped(y:𝔹^4){
+	with{
+		n:=0:!ℕ; m:=1:!ℕ;
+		for i in 0..3{ y[n]:=H(y[n]); a:=n; n:=m; m:=a+2; }
+	}do{ y[2]:=Z(y[2]); y[n]:=X(y[n]); }
+	return y;
+}
+def forgotten(c:!𝔹,y:𝔹^3){
+	with{
+		n:=0:!ℕ;
+		if c{ n+=1; }
+		y[n]:=H(y[n]);
+		forget(n);
+		n:=2:!ℕ;
+		y[n]:=H(y[n]);
+	}do{ for i in 0..3{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def nested(c:!𝔹,y:𝔹^3){
+	with{
+		n:=0:!ℕ;
+		if c{
+			a:=n;
+			n:=a+1;
+			if n==1{ y[n]:=H(y[n]); n+=1; }
+		}
+		y[n]:=H(y[n]);
+	}do{ for i in 0..3{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def redefined(y:𝔹^3){
+	with{
+		x:=[1,0]:!𝔹^2; n:=0:!ℕ;
+		repeat 3{
+			a:=n; n:=a+1;
+			(p,q):=x;
+			if p{ y[n%3]:=H(y[n%3]); }
+			x:=[q,p];
+		}
+		(b,d):=x;
+		x:=[1,d];
+		if x[0]&&d{ y[2]:=H(y[2]); }
+	}do{ for i in 0..3{ y[i]:=Z(y[i]); } }
+	return y;
+}
+def main(){
+	r:=(measure(condition(0:𝔹)),measure(range([0,0,0,0]:𝔹^4)),measure(swapped([0,0,0,0]:𝔹^4)),measure(forgotten(true,[0,0,0]:𝔹^3)),measure(nested(true,[0,0,0]:𝔹^3)),measure(nested(false,[0,0,0]:𝔹^3)),measure(redefined([0,0,0]:𝔹^3)));
+	assert(r==(1,[0,1,1,1],[0,0,1,1],[0,1,1],[0,1,1],[1,0,0],[1,1,1]));
+	return r;
+}

@@ -1,0 +1,53 @@
+// args: --run
+
+def bits(n:!ℕ,y:𝔹^4)mfree{
+	i:=0:!ℕ; m:=n;
+	while m>0{
+		if m%2==1{ y[i]:=H(y[i]); }
+		m=m div 2;
+		i+=1;
+	}
+	return y;
+}
+def atLeastOnce(n:!ℕ,y:𝔹^4)mfree{
+	i:=n;
+	do{
+		y[i%4]:=H(y[i%4]);
+		i+=1;
+	}while i<3;
+	return (i,y);
+}
+def nested(c:!𝔹,y:𝔹^4)mfree{
+	(a,b):=(0:!ℕ,1:!ℕ);
+	for j in 0..2{
+		if c{
+			while a<2{ y[a]:=H(y[a]); a+=1; }
+			(a,b):=(b,a);
+		}else{
+			do{ y[b]:=H(y[b]); b+=1; t:=a+b; }while t<3;
+			b=j;
+		}
+	}
+	return y;
+}
+def transformation(n:!ℕ,y:𝔹^4){
+	with{
+		i:=0:!ℕ; m:=n;
+		while m>0{ if m%2==1{ y[i]:=H(y[i]); } m=m div 2; i+=1; }
+	}do{ for j in 0..4{ y[j]:=Z(y[j]); } }
+	return y;
+}
+def main(){
+	o:=[0,0,0,0]:𝔹^4;
+	x:=bits(5,dup(o));
+	for i in 0..4{ x[i]:=Z(x[i]); }
+	bits(5,z):=x;
+	(k,w):=atLeastOnce(1,dup(o));
+	for i in 0..4{ w[i]:=Z(w[i]); }
+	atLeastOnce(1,u):=(k,w);
+	s:=nested(true,dup(o)); for i in 0..4{ s[i]:=Z(s[i]); } nested(true,t):=s;
+	v:=nested(false,o); for i in 0..4{ v[i]:=Z(v[i]); } nested(false,p):=v;
+	r:=(measure(z),measure(u),measure(t),measure(p),measure(transformation(6,[0,0,0,0]:𝔹^4)));
+	assert(r==([1,0,1,0],[0,1,1,0],[1,0,0,0],[1,0,0,0],[0,1,1,0]));
+	return r;
+}

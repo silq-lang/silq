@@ -1,0 +1,15 @@
+// args: --run
+
+def anonymous(n:!ℕ){
+	r:=(let { a:=n; while true { a+=1; } b:=(λ()⇒a+1)(); } in b);
+	return r;
+}
+def function(n:!ℕ){
+	r:=(let { a:=n; do { a+=1; } while true; def f()⇒a+1; b:=f(); } in b);
+	return r;
+}
+def branch(c:!𝔹,n:!ℕ){
+	r:=(let { a:=n; if c { while true { a+=1; } } b:=(λ()⇒a+1)(); } in b);
+	return r;
+}
+def main() ⇒ branch(false,1);
