@@ -1,0 +1,49 @@
+// args: --run
+
+def measured(const x:𝔹,y:𝔹){
+	measure(dup(x));
+	return y;
+}
+def direct(a:𝔹,b:𝔹,k:!𝔹,l:!𝔹){
+	v:=dup(a);
+	if l{
+		if k{ assert(false); }
+	}else{
+		measure(a);
+		b:=measured(v,b);
+		assert(false);
+	}
+	forget(v);
+	return (a,b);
+}
+def allocated(a:𝔹,k:!𝔹,l:!𝔹){
+	v:=dup(a);
+	if l{
+		if k{ assert(false); }
+	}else{
+		measure(a);
+		y:=measured(v,1:𝔹);
+		measure(y);
+		assert(false);
+	}
+	forget(v);
+	return a;
+}
+def indirect(a:𝔹,b:𝔹,k:!𝔹,l:!𝔹){
+	v:=dup(a);
+	u:=(0,measured);
+	if l{
+		if k{ assert(false); }
+	}else{
+		measure(a);
+		b:=u[1](v,b);
+		assert(false);
+	}
+	forget(v);
+	return (a,b);
+}
+def main(){
+	assert(measure(direct(1:𝔹,1:𝔹,false,true))==(1,1));
+	assert(measure(allocated(1:𝔹,false,true))==1);
+	assert(measure(indirect(1:𝔹,1:𝔹,false,true))==(1,1));
+}

@@ -1,0 +1,53 @@
+// args: --run
+
+def updatedTwice(c:!𝔹,n:!ℕ,y:𝔹)mfree{
+	if c{
+		y:=X(y);
+		n+=1;
+		n+=1;
+		r:=n;
+	}else{ r:=n; }
+	return (r,y);
+}
+def changedCondition(n:!ℕ,y:𝔹)mfree{
+	v:=0:!𝔹;
+	if v{ y:=X(y); }
+	else{
+		v:=X(v);
+		n+=1;
+	}
+	return (n,y);
+}
+def nestedResults(c:!𝔹,n:!ℕ,y:𝔹)mfree{
+	if c{
+		if n==1{
+			if c{ r:=n; }
+			else{
+				repeat 2{ n+=1; }
+				r:=n;
+			}
+			y:=H(y);
+		}else{
+			repeat 2{ n+=1; }
+			r:=n;
+		}
+	}else{ r:=n; }
+	return (r,y);
+}
+def main(){
+	y:=1:𝔹;
+	for c in [false,true]{
+		for n in 1..3{
+			(r,y):=updatedTwice(c,n,y);
+			assert(r==n+2*c);
+			updatedTwice(dup(c),dup(n),z):=(r,y);
+			(r,z):=changedCondition(n,z);
+			assert(r==n+1);
+			changedCondition(dup(n),y):=(r,z);
+			(r,y):=nestedResults(c,n,y);
+			nestedResults(dup(c),dup(n),z):=(r,y);
+			y:=z;
+		}
+	}
+	assert(measure(y)==1);
+}

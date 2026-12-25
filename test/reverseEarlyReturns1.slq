@@ -1,0 +1,74 @@
+// args: --run
+
+def recursive(n:!ℕ,x:𝔹^4)mfree:𝔹^4{
+	if n>=4{ return x; }
+	x[n]:=H(x[n]);
+	for i in n+1..4{
+		if x[i]&&x[n]{ phase(π/2^(i-n)); }
+	}
+	return recursive(n+1,x);
+}
+def nested(c:!𝔹,d:!𝔹,q:𝔹)mfree{
+	if c{
+		if d{ return X(q); }
+		q:=H(q);
+	}else{
+		q:=Z(q);
+		if d{ return q; }
+	}
+	return H(q);
+}
+def controlled(const c:𝔹,q:𝔹)mfree{
+	if c{ return X(q); }
+	else{
+		q:=H(q);
+		return q;
+	}
+}
+def classicalResult(n:!ℕ,q:𝔹)mfree{
+	if n==0{ return (n,q); }
+	q:=H(q);
+	(m,q):=classicalResult(n-1,q);
+	return (m+n,q);
+}
+def local(n:!ℕ,q:𝔹)mfree{
+	a:=dup(q);
+	if n==0{
+		if a{ phase(π); }
+		return q;
+	}
+	b:=X(dup(a));
+	if n==1{
+		if b{ phase(π/2); }
+		return q;
+	}
+	return Z(q);
+}
+def main(){
+	x:=[1,0,1,1]:𝔹^4;
+	x:=recursive(0,x);
+	recursive(0,y):=x;
+	assert(measure(y)==[1,0,1,1]);
+	q:=0:𝔹;
+	for c in [false,true]{
+		for d in [false,true]{
+			q:=nested(c,d,q);
+			nested(dup(c),dup(d),r):=q;
+			q:=r;
+		}
+	}
+	c:=H(0:𝔹);
+	q:=controlled(c,q);
+	controlled(c,r):=q;
+	(m,r):=classicalResult(3,r);
+	assert(m==6);
+	classicalResult(3,q):=(m,r);
+	assert(measure(H(c),q)==(0,0));
+	q:=H(0:𝔹);
+	for n in 0..3{
+		q:=local(n,q);
+		local(dup(n),r):=q;
+		q:=r;
+	}
+	assert(measure(H(q))==0);
+}

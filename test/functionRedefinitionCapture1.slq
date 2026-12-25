@@ -1,0 +1,21 @@
+def redefined(){
+	k:=();
+	v:=[1]:!ℝ^1;
+	def k(){ /// error
+		v:=v~[1];
+		return v;
+	}
+	return v;
+}
+def nested(){
+	k:=();
+	v:=[1]:!ℝ^1;
+	def k(){ /// error
+		def g(){
+			v:=v~[1];
+			return v;
+		}
+		return g();
+	}
+	return 0;
+}

@@ -1,0 +1,53 @@
+// args: --run
+
+def conditional(const c:!𝔹,y:𝔹){
+	x:=0:!𝔹;
+	if c{
+		x:=X(x);
+		y:=H(y);
+	}
+	if x{ y:=X(y); }
+	return (x,y);
+}
+def loop(const c:!𝔹,y:𝔹){
+	x:=[c,1]:!𝔹^2;
+	for i in 0..3{
+		(a,b):=x;
+		if a{ y:=H(y); }
+		x:=[b,a];
+		if x[1]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def becomesQuantum(const c:!𝔹,y:𝔹){
+	x:=[1,1,c]:!𝔹^3;
+	(a,b,d):=x;
+	b:=X(b);
+	x:=[a,b,d];
+	x[0]:=Z(x[0]);
+	return (x,y);
+}
+def parameter(x:!𝔹^3,y:𝔹){
+	(a,b,c):=x;
+	if a{ y:=X(y); }
+	x:=[c,b,a];
+	x[0]:=X(x[0]);
+	if x[1]{ y:=X(y); }
+	x[0]:=H(x[0]);
+	return (x,y);
+}
+def main(){
+	y:=H(0:𝔹);
+	for c in [false,true]{
+		(r,y):=conditional(c,y);
+		conditional(c,y):=(r,y);
+		(s,y):=loop(c,y);
+		loop(c,y):=(s,y);
+		(t,y):=becomesQuantum(c,y);
+		becomesQuantum(c,y):=(t,y);
+		x:=[c,0,1]:!𝔹^3;
+		(u,y):=parameter(x,y);
+		parameter(dup(x),y):=(u,y);
+	}
+	assert(measure(H(y))==0);
+}

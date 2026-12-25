@@ -1,0 +1,51 @@
+// args: --run
+
+def uniform(n:!ℕ)mfree:𝔹^n{
+	x:=vector(n,0:𝔹);
+	for i in 0..n{ x[i]:=H(x[i]); }
+	return x;
+}
+def pattern(const s:!𝔹[],b:!𝔹)mfree:𝔹^s.length{
+	x:=vector(s.length,b:𝔹);
+	for i in 0..s.length{
+		if s[i]{ x[i]:=H(x[i]); }
+	}
+	return x;
+}
+def extended(q:𝔹,n:!ℕ)mfree:𝔹^(n+1){
+	q:=H(q);
+	x:=uniform(n);
+	return [q]~x;
+}
+def counted(n:!ℕ)mfree:!ℕ×uint[n]{
+	x:=0:uint[n];
+	k:=n;
+	for i in 0..n{
+		x[i]:=H(x[i]);
+		k+=1;
+	}
+	return (k,x);
+}
+def conjugated(n:!ℕ,y:𝔹){
+	with{
+		x:=uniform(n);
+		if x[0]{ x[1]:=Z(x[1]); }
+	}do{
+		y:=X(y);
+	}
+	return y;
+}
+def main(){
+	x:=uniform(3);
+	uniform(3):=x;
+	s:=[1,0,1]:!𝔹[];
+	x:=pattern(s,true);
+	pattern(s,true):=x;
+	x:=extended(1:𝔹,2);
+	extended(q,2):=x;
+	assert(measure(q)==1);
+	(k,z):=counted(2);
+	counted(2):=(k,z);
+	assert(k==4);
+	assert(measure(conjugated(2,0:𝔹))==1);
+}

@@ -4816,6 +4816,10 @@ struct Interpreter(QState){
 							assert(!rft.isConst.any);
 							auto result=qstate.call(rfv,rhs,rfret,ce.loc);
 							assignMoved(result);
+						}else if(rf.separateInputs){
+							auto args=(r.constTuple?constArg.array_:[constArg])~rhs;
+							auto result=qstate.call(rfv,qstate.makeTuple(tupleTy(args.map!(a=>a.type).array),args),rfret,ce.loc);
+							assignMoved(result);
 						}else if(rf.params.length==2){
 							enforce(rft.isConst[0]!=rft.isConst[1],"reversed call not yet supported");
 							auto constLast=rft.isConst[1];

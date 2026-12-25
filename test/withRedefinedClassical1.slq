@@ -1,0 +1,46 @@
+// args: --run
+
+def swapped(c:!𝔹,y:𝔹){
+	with{
+		x:=[0,1]:!𝔹^2;
+		if c{
+			(a,b):=x;
+			if b{ y:=X(y); }
+			x:=[b,a];
+		}
+	}do{
+		if x[0]{ y:=H(y); }
+	}
+	return y;
+}
+def loop(n:!ℕ,y:𝔹){
+	with{
+		x:=0:!𝔹;
+		repeat n{
+			a:=x;
+			if a{ y:=X(y); }
+			x:=X(a);
+		}
+	}do{
+		if x{ y:=X(y); }
+	}
+	return y;
+}
+def exchanged(n:!ℕ,y:𝔹){
+	with{
+		(a,b):=(1,2);
+		repeat n{
+			(a,b):=(b,a);
+			if a==1{ y:=H(y); }
+		}
+	}do{ y:=X(y); }
+	return y;
+}
+def main(){
+	assert(measure(swapped(false,0:𝔹))==0);
+	assert(measure(swapped(true,swapped(true,1:𝔹)))==1);
+	assert(measure(loop(2,0:𝔹))==0);
+	assert(measure(loop(3,0:𝔹))==1);
+	assert(measure(exchanged(1,0:𝔹))==1);
+	assert(measure(exchanged(3,0:𝔹))==0);
+}

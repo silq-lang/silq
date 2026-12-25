@@ -1,0 +1,44 @@
+// args: --run
+
+def appended(n:!ℕ,y:𝔹){
+	with{
+		xs:=[]:!ℕ[];
+		for i in 0..n{
+			if i%2==0{ xs~=[i]; }
+			if xs.length==2{ y:=H(y); }
+		}
+	}do{
+		if xs.length==2{ y:=X(y); }
+	}
+	return y;
+}
+def vectors(n:!ℕ,y:𝔹){
+	with{
+		xs:=[1]:!ℕ^1;
+		repeat n{ xs~=[2,3]; }
+		if xs[xs.length-1]==3{ y:=H(y); }
+	}do{
+		if xs.length==5{ y:=X(y); }
+	}
+	return y;
+}
+def tuples(c:!𝔹,y:𝔹){
+	with{
+		x:=(1,true);
+		if c{
+			x~=(2,);
+			y:=X(y);
+		}
+	}do{
+		if x.length==3{ y:=H(y); }
+	}
+	return y;
+}
+def main(){
+	assert(measure(appended(3,0:𝔹))==0);
+	assert(measure(appended(1,0:𝔹))==0);
+	assert(measure(H(vectors(2,H(0:𝔹))))==1);
+	assert(measure(vectors(1,1:𝔹))==1);
+	assert(measure(H(tuples(true,0:𝔹)))==1);
+	assert(measure(tuples(false,1:𝔹))==1);
+}

@@ -1,0 +1,12 @@
+def indexed(const v:!𝔹^4,const a:uint[2],w:𝔹){
+	with{ t:=v[a]; }do{ /// error
+		if t{ w:=X(w); }
+	}
+	return w;
+}
+def duplicated(const v:!𝔹^4,const a:uint[2],w:𝔹){
+	with{ t:=dup(v[a]); }do{
+		if t{ w:=X(w); }
+	}
+	return w;
+}

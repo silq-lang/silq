@@ -1,8 +1,8 @@
 // args: --run
 
-def Hs(n:!ℕ)⇒[H(0) for i in 0..n]; /// TODO
+def Hs(n:!ℕ)⇒[H(0) for i in 0..n];
 
 def main(){
 	x:=Hs(3);
-	Hs(3):=x; /// TODO
+	Hs(3):=x;
 }

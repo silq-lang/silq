@@ -1,0 +1,22 @@
+def parameter(const x:𝔹^2,j:!ℕ){
+	(x[0],x[j]):=(x[j],x[0]); /// error
+}
+def classicalParameter(const x:!ℕ^2,i:!ℕ,j:!ℕ){
+	(x[i],x[j]):=(x[j],x[i]); /// error
+	return x;
+}
+def variable(i:!ℕ,j:!ℕ){
+	const x:=[0,1]:!𝔹^2;
+	(x[i],x[j]):=(x[j],x[i]); /// error
+	return x;
+}
+def condition(x:𝔹^3,i:!ℕ,j:!ℕ){
+	if x[0]{
+		(x[i],x[j]):=(x[j],x[i]); /// error
+	}
+	return x;
+}
+def swapped(x:𝔹^3,i:!ℕ,j:!ℕ){
+	(x[i],x[j]):=(x[j],x[i]);
+	return x;
+}

@@ -1,11 +1,11 @@
 // args: --run
 
 def h(p:𝔹,const c:𝔹)mfree{
-	if c { return p; } /// error
+	if c { return p; }
 	return p;
 }
 def main(){
 	v:=0:𝔹;
-	v:=reverse(λ(x:𝔹)mfree{ x:=h(x,(1:𝔹)); return x; })(v); /// run_error
+	v:=reverse(λ(x:𝔹)mfree{ x:=h(x,(1:𝔹)); return x; })(v);
 	return v;
 }

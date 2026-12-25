@@ -2003,7 +2003,12 @@ class CCGen {
 
 	CReg removeCond(CondC condC, CReg r) {
 		if(!r || !code.definedUnder(r, condC)) return r;
-		return cond(condC, null, r);
+		auto x = cond(condC, null, r);
+		if(!x) { // (the condition never holds, e.g., in the code after `if true { return 0; } else { … }`)
+			x = new CReg();
+			x.unreachable = true;
+		}
+		return x;
 	}
 
 	CReg boolNot(CReg a) {
@@ -3168,7 +3173,7 @@ class ScopeWriter {
 				creg = r0;
 				if(cond.isClassical) creg = ccg.removeCond(cond.ccond.invert(), ccg.removeCond(cond.ccond, creg)); // (a register of one branch may stand in for the unreachable other one)
 			}
-		}
+		} else creg = v0.creg ? v0.creg : v1.creg; // (unreachable as well)
 		QReg qreg;
 		if(!v0.hasQuantum && !v1.hasQuantum || cond.isQuantum && (!v0.hasQuantum || !v1.hasQuantum)) {
 			qreg = null;
@@ -10259,6 +10264,38 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		if(order.length == n) break;
 	}
 	assert(order.length == n, "no order of the branches of the conditional");
+	auto inserted = new IrStatement[][](n); // (before the statements)
+	Q!(CondC[], CondQ[])[QReg] partConds; // (the conditions under which they produce registers)
+	QReg restricted(size_t k, QReg r, CondC[] added) { // (the part of a register that the statement `k` consumes on the paths where the conditions `added` hold, which hold on all of its paths: the other parts do not exist)
+		CondC[] cc;
+		CondQ[] cq;
+		if(auto pc = r in partConds) {
+			cc = (*pc)[0];
+			cq = (*pc)[1];
+		} else {
+			auto p = prodAt(r);
+			if(p != none) {
+				auto s = item(p) != none ? items[item(p)] : code[p];
+				auto second = s.qRet.length == 2 && s.qRet[1] is r;
+				cc = s.condC;
+				cq = s.condQ;
+				if(base(s.op) == opCSplit) cc = cc ~ CondC(s.cArgs[0], second);
+				else if(base(s.op) == opQSplit) cq = cq ~ CondQ(s.qcArgs[0], second);
+			}
+		}
+		foreach(c; added) {
+			if(cc.canFind!(d => d.reg is c.reg)) continue;
+			auto parts = [new QReg(), new QReg()];
+			auto split = IrStatement(cc, cq, opCSplit, [], parts, [c.reg], [], [r], items[k].loc);
+			auto drop = IrStatement(cc ~ CondC(c.reg, !c.value), cq, "qfree_call_rev[qbuiltin.error]", [], [], [], [], [parts[c.value ? 0 : 1]], items[k].loc);
+			split.region = drop.region = items[k].region;
+			inserted[k] ~= [split, drop];
+			r = parts[c.value ? 1 : 0];
+			cc = cc ~ c;
+			partConds[r] = q(cc, cq);
+		}
+		return r;
+	}
 	foreach(i, cr; carriedReads) {
 		if(!carriedRewrite[i]) continue;
 		auto s = &items[cr[0]], whole = items[cr[1]].qiArgs[0];
@@ -10273,7 +10310,11 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		foreach(k; order) {
 			auto t = &items[k];
 			if(k != cr[0] && (branchOf(k) != branchOf(cr[0]) || !t.qiArgs.any!(r => r && r in qs) && !t.qcArgs.any!(r => r && r in qs) && !t.condQ.any!(c => c.reg && c.reg in qs) && !t.cArgs.any!(r => r && r in cs) && !t.condC.any!(c => c.reg && c.reg in cs))) continue;
-			foreach(c; conds) if(!t.condC.canFind!(d => d.reg is c.reg)) t.condC = t.condC ~ c;
+			auto added = conds.filter!(c => !t.condC.canFind!(d => d.reg is c.reg)).array;
+			if(added.length) {
+				t.condC = t.condC ~ added;
+				if(t.qiArgs.any!(r => r && r !in qs)) t.qiArgs = t.qiArgs.map!(r => r && r !in qs ? restricted(k, r, added) : r).array;
+			}
 			foreach(r; t.qRet) if(r) qs[r] = unit;
 			foreach(r; t.cRet) if(r) cs[r] = unit;
 		}
@@ -10286,8 +10327,17 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		s.condQ = s.condQ.dup;
 		foreach(ref c; s.condQ) if(c.reg is pr[2]) c.reg = whole;
 	}
-	foreach(j, k; order) code[i0 + j] = items[k];
-	cw.index(i0, i4);
+	if(!inserted.any!(l => l.length)) {
+		foreach(j, k; order) code[i0 + j] = items[k];
+		cw.index(i0, i4);
+		return;
+	}
+	auto rest = code[i4 .. $].dup;
+	cw.code.shrinkTo(i0);
+	foreach(k; order) foreach(s; inserted[k] ~ items[k]) cw.code.put(s);
+	foreach(s; rest) cw.code.put(s);
+	foreach(l; inserted) cw.numIndexed += l.length;
+	cw.index(i0, cw.numIndexed);
 }
 
 struct IrVariable {

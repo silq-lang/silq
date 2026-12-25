@@ -1,0 +1,40 @@
+// args: --run
+
+def returned(c:!𝔹,y:𝔹){
+	v:=1:!𝔹;
+	if v{ return y; }
+	else{
+		v:=X(v);
+		if c{ return y; }
+	}
+	v:=X(v);
+	return y;
+}
+def condition(c:!𝔹,y:𝔹){
+	v:=1:!𝔹;
+	if v{ return y; }
+	else{
+		v:=X(v);
+		if c{ return y; }
+	}
+	if v{ y:=X(y); }
+	return y;
+}
+def controlled(const z:𝔹,y:𝔹){
+	v:=1:!𝔹;
+	if v{ return y; }
+	else{
+		v:=X(v);
+		if z{ y:=X(y); }
+		else{ return y; }
+		v:=X(v);
+	}
+	v:=X(v);
+	return y;
+}
+def main(){
+	z:=0:𝔹;
+	r:=(returned(true,1:𝔹),condition(false,1:𝔹),controlled(z,1:𝔹));
+	measure(z);
+	return measure(r);
+}

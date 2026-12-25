@@ -1,0 +1,54 @@
+// args: --run
+
+def merged(){
+	q:=1:𝔹; i:=0; t:=0;
+	do{
+		q:=X(q);
+		z:=1:𝔹;
+		if q{ z:=X(z); }
+		t+=measure(z);
+		i+=1;
+	}while i<2;
+	return (t,measure(q));
+}
+def copied(){
+	r:=[]:!𝔹[]; q:=1:𝔹; i:=0;
+	do{
+		q:=X(q);
+		w:=1:𝔹;
+		z:=dup(w);
+		if q{ z:=X(z); }
+		r~=[measure(z)];
+		measure(w);
+		i+=1;
+	}while i<2;
+	return (r,measure(q));
+}
+def component(n:!ℕ){
+	r:=[]:!𝔹[]; q:=1:𝔹; i:=0;
+	do{
+		q:=X(q);
+		z:=[1]:𝔹^1;
+		if q{ if n>0{ z[0]:=X(z[0]); } }
+		r~=measure(z);
+		i+=1;
+	}while i<2;
+	return (r,measure(q));
+}
+def chained(){
+	q:=1:𝔹; i:=0; r:=[]:!𝔹[]; u:=0:𝔹;
+	do{
+		z:=0:𝔹;
+		if q{ z:=X(z); }
+		if z{ u:=X(u); }
+		r~=[measure(z)];
+		i+=1;
+	}while i<3;
+	return (r,measure(q,u),measure(z));
+}
+def main(){
+	assert(merged()==(1,1));
+	assert(copied()==([1,0],1));
+	assert(component(1)==([1,0],1));
+	assert(chained()==([1,1,1],[1,1],1));
+}
