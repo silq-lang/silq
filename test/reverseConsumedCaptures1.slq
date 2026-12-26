@@ -1,0 +1,62 @@
+// args: --run
+
+def step(q:𝔹,k:!ℕ)mfree{
+	def g(y:𝔹)mfree:𝔹{ k+=1; return rotX(k,y); }
+	return g(q);
+}
+def walk(n:!ℕ,q:𝔹,p:𝔹,k:!ℕ)mfree{
+	def go(i:!ℕ)mfree:𝔹×𝔹×!ℕ{
+		if i==0{ return (q,p,k); }
+		k+=i;
+		q:=rotX(k,q);
+		if q{ p:=X(p); }
+		(q,p):=(p,q);
+		return go(i sub 1);
+	}
+	return go(n);
+}
+def nested(n:!ℕ,q:𝔹,k:!ℕ)mfree{
+	def outer(i:!ℕ)mfree:𝔹×!ℕ{
+		if i==0{ return (q,k); }
+		def inner(j:!ℕ)mfree:𝔹×!ℕ{
+			if j==0{ return outer(i sub 1); }
+			k+=j;
+			q:=rotX(k,q);
+			return inner(j sub 1);
+		}
+		return inner(i);
+	}
+	(q,k):=outer(n);
+	q:=rotY(k,q);
+	return (q,k);
+}
+def closures(q:𝔹,p:𝔹,k:!ℕ)mfree{
+	g:=λ(n:!ℕ)mfree{ k+=n; return (rotX(k,q),k); };
+	(q,l):=g(2);
+	(p,m):=(λ()mfree{ l+=1; return (rotX(l,p),l); })();
+	return (q,p,m);
+}
+def main(){
+	y:=step(0:𝔹,3);
+	step(z,3:!ℕ):=y;
+	assert(!measure(z));
+	c:=H(0);
+	(q,p):=(dup(c),0:𝔹);
+	r:=walk(3,q,p,1);
+	walk(3,q,p,1:!ℕ):=r;
+	forget(q=c);
+	assert(!measure(p));
+	r:=nested(3,0:𝔹,1);
+	nested(3,z,1:!ℕ):=r;
+	assert(!measure(z));
+	(q,p):=(dup(c),0:𝔹);
+	r:=closures(q,p,2);
+	closures(q,p,2:!ℕ):=r;
+	forget(q=c);
+	assert(measure(p,H(c))==(0,0));
+	k:=5;
+	def g(y:𝔹)mfree:𝔹{ k+=1; return rotX(k,y); }
+	y:=g(0:𝔹);
+	g(z):=y;
+	assert(!measure(z));
+}

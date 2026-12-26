@@ -3,8 +3,8 @@
 def g(const k:!ℕ){
 	φ:=0:𝔹;
 	if k==2 { assert(false); } else {
-		def h(φ:𝔹)mfree{ return (λ()⇒φ)(); } /// error
-		φ:=reverse(h)(φ); /// run_error
+		def h(φ:𝔹)mfree{ return (λ()⇒φ)(); }
+		φ:=reverse(h)(φ);
 		return measure(φ);
 	}
 }

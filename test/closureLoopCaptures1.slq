@@ -1,0 +1,25 @@
+// args: --run
+
+def f(q:𝔹,p:𝔹,c:!ℕ){
+	ks:=[1]:!ℕ[];
+	def g(){
+		t:=dup(p);
+		for i in 0..c{ ks~=[c]; (q,p):=(p,q); }
+		return (t,q,p,ks);
+	}
+	return g();
+}
+def g(q:𝔹,p:𝔹,ks:!ℕ[],c:!ℕ){
+	h:=λ(){
+		with{ t:=dup(p); }do{ if t{ q:=X(q); } }
+		for i in 0..c%3{ ks~=[c%3]; (q,p):=(p,q); }
+		return (q,p,ks);
+	};
+	return h();
+}
+def main(){
+	(t,q,p,ks):=f(0,1,3);
+	assert(measure(t,q,p)==(1,1,0)&&ks==[1,3,3,3]);
+	(q,p,ls):=g(0,1,[5],4);
+	assert(measure(q,p)==(1,1)&&ls==[5,1]);
+}

@@ -1,0 +1,44 @@
+// args: --run
+
+def h(q:𝔹,k:!ℕ)mfree:𝔹×!ℕ⇒(X(q),k+1);
+def a(q:𝔹,k:!ℕ,m:!ℕ)mfree{
+	if k<1{ l:=m; q:=X(q); m:=l; }
+	m+=2;
+	if m<4{ q:=X(q); }
+	return rotX(m,q);
+}
+def b(q:𝔹,k:!ℕ,m:!ℕ)mfree{
+	if k==0{ (q,k):=h(q,k); }else{ q:=H(q); }
+	return (q,k);
+}
+def c(q:𝔹,k:!ℕ,m:!ℕ)mfree{
+	if k<1{ for i in 0..2{ m+=k; (t,b,d):=(q,m,k); (q,m,k):=(t,b,d); } }
+	return (q,m);
+}
+def d(q:𝔹,k:!ℕ,m:!ℕ)mfree{
+	t:=dup(m);
+	m=0;
+	forget(m=0);
+	if k==0{ (q,m):=h(q,t+3); }else{ (q,m):=h(q,k+1); }
+	(p,l):=(q,m);
+	(q,m):=(p,l);
+	return rotX(m,q);
+}
+def main(){
+	w:=H(0);
+	for k in 0..2{
+		y:=a(dup(w),k,1);
+		a(z,dup(k),1:!ℕ):=y;
+		forget(z=w);
+		y:=b(dup(w),k,1);
+		b(z,dup(k),1:!ℕ):=y;
+		forget(z=w);
+		y:=c(dup(w),k,1);
+		c(z,dup(k),1:!ℕ):=y;
+		forget(z=w);
+		y:=d(dup(w),k,1);
+		d(z,dup(k),1:!ℕ):=y;
+		forget(z=w);
+	}
+	assert(!measure(H(w)));
+}

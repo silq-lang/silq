@@ -1,0 +1,11 @@
+def main(){
+	x:=H(1);
+	def g(){
+		def h(){
+			w:=move(g);
+			return w;
+		}
+		x:=X(x); /// error
+		return x;
+	}
+}

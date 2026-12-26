@@ -1,0 +1,59 @@
+// args: --run
+
+def f(k:!ℕ,n:!ℕ){
+	def go(i:!ℕ):!ℕ{
+		if i==0{ return k; }
+		k+=1;
+		l:=go(i sub 1);
+		return l+k;
+	}
+	return go(n);
+}
+def g(q:𝔹,k:!ℕ,n:!ℕ){
+	def go(i:!ℕ):𝔹×!ℕ{
+		if i==0{ return (q,k); }
+		k+=1;
+		(q,l):=go(i sub 1);
+		return (X(q),l+k);
+	}
+	return go(n);
+}
+def h(ks:!ℕ[],n:!ℕ){
+	def go(i:!ℕ){
+		if i==0{ return ks; }
+		ks~=[7];
+		ks:=go(i sub 1);
+		return ks;
+	}
+	return go(n);
+}
+def loop(q:𝔹,k:!ℕ,n:!ℕ){
+	def go(i:!ℕ):𝔹×!ℕ{
+		if i==0{ return (q,k); }
+		k+=1;
+		for j in 0..2{
+			(q,k):=go(i sub 1);
+			q:=X(q);
+		}
+		return (q,k);
+	}
+	return go(n);
+}
+def assigned(k:!ℕ,n:!ℕ){
+	def go(i:!ℕ){
+		if i==0{ return k; }
+		k+=1;
+		for j in 0..2{ k=go(i sub 1); }
+		return k;
+	}
+	return go(n);
+}
+def main(){
+	assert(f(5,2)==20);
+	(q,k):=g(0,5,2);
+	assert(measure(q)==0&&k==20);
+	assert(h([5],2)==[5,7,7]);
+	(q,l):=loop(0,5,2);
+	assert(measure(q)==0&&l==8);
+	assert(assigned(5,2)==8);
+}

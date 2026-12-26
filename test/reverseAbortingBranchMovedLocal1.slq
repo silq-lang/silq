@@ -4,8 +4,8 @@ def g(const k:!ℕ){
 	φ:=0:𝔹;
 	if k==2 { assert(false); } else {
 		for j in 0..2 {
-			def h(ψ:𝔹)mfree{ φ:=ψ; return (λ()⇒φ)(); } /// error
-			φ:=reverse(h)(φ); /// run_error
+			def h(ψ:𝔹)mfree{ φ:=ψ; return (λ()⇒φ)(); }
+			φ:=reverse(h)(φ);
 		}
 		return measure(φ);
 	}

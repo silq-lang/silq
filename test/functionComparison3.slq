@@ -1,0 +1,17 @@
+// args: --run
+
+def negate(x:𝔹)lifted⇒!x;
+def main(){
+	x:=X;
+	forget(x=(x:𝔹)⇒X(x));
+	f:=negate;
+	forget(f=λ(x:𝔹)lifted⇒x⊕1);
+	(p,q):=(H(0:𝔹),H(0:𝔹));
+	g:=λ(x:𝔹)lifted⇒x&p&q;
+	forget(g=λ(x:𝔹)lifted⇒p&q&x);
+	(r,s):=(dup(p),dup(q));
+	h:=λ(x:𝔹)lifted{ t:=x&r; return t&s; };
+	forget(h=λ(x:𝔹)lifted⇒x&p&q);
+	forget((r,s)=(p,q));
+	assert(measure(H(p),H(q))==(0,0));
+}

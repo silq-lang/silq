@@ -1,0 +1,82 @@
+// args: --run
+
+def h(q:𝔹,k:!ℕ)mfree:𝔹×!ℕ⇒(X(q),k+1);
+def pass(t:𝔹×!ℕ)mfree:𝔹×!ℕ⇒t;
+def a(q:𝔹,c:!ℕ)mfree{
+	t:=h(q,c+1);
+	(p,l):=t;
+	return rotX(l,p);
+}
+def b(q:𝔹,c:!ℕ)mfree{
+	if c==2{ t:=(q,c+1); }else{ t:=h(q,c); }
+	t:=pass(t);
+	u:=t;
+	(p,l):=u;
+	return rotX(l,p);
+}
+def d(q:𝔹,c:!ℕ)mfree{
+	(p,l):=if c==2 then (q,c+1) else h(q,c);
+	t:=((p,l),c);
+	(s,m):=t;
+	(p,l):=pass(s);
+	return (rotX(l+m,p),m);
+}
+def e(q:𝔹,c:!ℕ)mfree{
+	t:=(q,c);
+	for i in 0..3{
+		(p,l):=t;
+		t:=(rotX(l,p),l+1);
+	}
+	return t;
+}
+def f(q:𝔹,c:!ℕ)mfree{
+	t:=[(q,c),(0:𝔹,c+1)];
+	((p,l),(u,m)):=t;
+	return ((rotX(l,p),m),rotX(m,u));
+}
+def g(q:𝔹,c:!ℕ)mfree{
+	if c==1{ return ((q,c),c+1); }
+	return (h(q,c),c);
+}
+def pair(const x:𝔹,k:!ℕ)lifted⇒(dup(x),k);
+def i(const x:𝔹,q:𝔹,c:!ℕ)mfree{
+	t:=(dup(x),c+1);
+	if t[0]{ q:=rotX(t[1],q); }
+	forget(t=(x,c+1));
+	u:=((dup(x),c),dup(x));
+	if u[0][0]&&u[1]{ q:=rotY(u[0][1],q); }
+	forget(u=((x,c),x));
+	v:=pair(x,c);
+	if v[0]{ q:=X(q); }
+	forget(v=pair(x,c));
+	return q;
+}
+def main(){
+	w:=H(0);
+	for c in 1..3{
+		y:=a(dup(w),c);
+		a(z,dup(c)):=y;
+		forget(z=w);
+		y:=b(dup(w),c);
+		b(z,dup(c)):=y;
+		forget(z=w);
+		y:=d(dup(w),c);
+		d(z,dup(c)):=y;
+		forget(z=w);
+		y:=e(dup(w),c);
+		e(z,dup(c)):=y;
+		forget(z=w);
+		y:=f(dup(w),c);
+		f(z,dup(c)):=y;
+		forget(z=w);
+		y:=g(dup(w),c);
+		g(z,dup(c)):=y;
+		forget(z=w);
+		x:=dup(w);
+		y:=i(x,dup(w),c);
+		i(x,z,dup(c)):=y;
+		forget(x=w);
+		forget(z=w);
+	}
+	assert(!measure(H(w)));
+}

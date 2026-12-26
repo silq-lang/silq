@@ -1,0 +1,44 @@
+// args: --run
+
+def f(q:𝔹,k:!ℕ)mfree{
+	def g(p:𝔹,l:!ℕ)mfree:𝔹×!ℕ{
+		(p,l):=(X(p),l);
+		return (p,l);
+	}
+	return g(q,k);
+}
+def g(q:𝔹,k:!ℕ)mfree{
+	if k==0{ t:=(q,k); }else{ t:=(X(q),k); }
+	return t;
+}
+def h(q:𝔹,c:!𝔹)mfree{
+	k:=2:!ℕ;
+	if c{ t:=((q,k),k+1); }else{ t:=((X(q),k),k); }
+	return t;
+}
+def rec(n:!ℕ,q:𝔹,k:!ℕ)mfree:𝔹×!ℕ{
+	if n==0{ return (q,k); }
+	return rec(n sub 1,X(q),k);
+}
+def r(n:!ℕ,q:𝔹,k:!ℕ)mfree{
+	(q,k):=rec(n,q,k);
+	return (q,k);
+}
+def main(){
+	c:=H(0);
+	y:=f(dup(c),1);
+	f(z,1:!ℕ):=y;
+	forget(z=c);
+	for k in 0..2{
+		y:=g(dup(c),k);
+		g(z,dup(k)):=y;
+		forget(z=c);
+		y:=h(dup(c),k==0);
+		h(z,k==0):=y;
+		forget(z=c);
+		y:=r(3,dup(c),k);
+		r(3,z,dup(k)):=y;
+		forget(z=c);
+	}
+	assert(!measure(H(c)));
+}

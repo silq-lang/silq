@@ -3503,6 +3503,11 @@ class ScopeWriter {
 				ast_decl.Declaration outer = cap.outerDecl;
 				if (recaptures) {
 					strict = false;
+					foreach(id; recaptures) if(id.meaning && id.meaning.name.id == outer.name.id) {
+						outer = id.meaning; // (the current version, see `ast.semantic_.captureChanged`)
+						if(!id.constLookup) keep = id.implicitDup; // (see `ast.scope_.CapturingScope.addCapture`)
+						break;
+					}
 				}
 				Value v;
 				if(auto comp = cast(ast_decl.ComponentCaptureDecl) cap.outerDecl) {
@@ -3513,8 +3518,13 @@ class ScopeWriter {
 						scope(exit) borrowSliced = prev;
 						v = genExpr(comp.access);
 					}
-				} else v = getVar(cap.outerDecl, keep, strict);
-				v = genSubtype(v, typeForDecl(cap.innerDecl), typeForDecl(cap.innerDecl));
+				} else v = getVar(outer, keep, strict);
+				auto from = typeForDecl(outer), to = typeForDecl(cap.innerDecl);
+				if(!cast(ast_decl.ComponentCaptureDecl) cap.outerDecl && from != to) { // (a capture that the function changes, which starts with the types of all of its values)
+					auto conv = ast_conv.typeExplicitConversion!true(from, to, ast_exp.TypeAnnotationType.annotation);
+					assert(!!conv, format("Cannot convert capture %s from %s to %s", outer.name, from, to));
+					v = genConvert(conv, v);
+				} else v = genSubtype(v, to, to);
 				caps[i] = v;
 				if(v.hasQuantum && readsCapture(i)) qtypes[i] = getQType(typeForDecl(cap.innerDecl), v); // (while the captures that it reads are available)
 				made[i] = true;
@@ -10912,7 +10922,8 @@ class Writer {
 					c.innerDecl = cap.splitInto[0];
 					assert(c.innerDecl.scope_.isNestedIn(fd.fscope_));
 					assert(c.innerDecl.splitFrom is cap);
-					assert(typeForDecl(c.innerDecl) == typeForDecl(c.outerDecl));
+					ty = typeForDecl(c.innerDecl);
+					assert(typeForDecl(c.innerDecl) == typeForDecl(c.outerDecl) || cap.name.id in fd.changedCaptures);
 				} else {
 					c.innerDecl = cap;
 				}

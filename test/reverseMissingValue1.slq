@@ -1,0 +1,15 @@
+// args: --run
+
+def main(){
+	c:=1;
+	def g(q:𝔹,k:!ℕ)mfree{
+		return (rotX(c+k,q),k+c);
+	}
+	def f(q:𝔹)mfree{
+		(q,k):=g(q,1); /// TODO
+		return rotX(k,q); /// TODO
+	}
+	y:=f(0:𝔹);
+	f(z):=y; /// TODO
+	forget(z=0);
+}

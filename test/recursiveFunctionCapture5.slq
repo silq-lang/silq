@@ -1,3 +1,4 @@
+// args: --run
 
 def main() {
 	x:=H(0);
@@ -8,7 +9,7 @@ def main() {
 		if measure(H(0)){
 			x:=H(x);
 		}
-		return foo(); /// error
+		return foo();
 	}
 	return foo();
 }

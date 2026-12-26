@@ -1,0 +1,44 @@
+// args: --run
+
+def add(ks:!ℕ[],q:𝔹)mfree{
+	ks~=[1];
+	return (rotX(ks[ks.length-1],q),ks);
+}
+def f(ks:!ℕ[],q:𝔹)mfree{
+	(q,ks):=add(ks,q);
+	q:=rotY(ks[0],q);
+	ks[0]+=3;
+	(q,ks):=add(ks,q);
+	return (rotX(ks[0],q),ks);
+}
+def g(ks:!ℕ[],q:𝔹)mfree{
+	ks~=[2];
+	for k in ks{ q:=rotX(k,q); }
+	return q;
+}
+def h(ks:!ℕ[],q:𝔹,n:!ℕ)mfree{
+	def go(i:!ℕ)mfree{
+		if i==0{ return (q,ks); }
+		ks~=[i];
+		q:=rotX(ks[ks.length-1],q);
+		return go(i sub 1);
+	}
+	(q,ks):=go(n);
+	return (rotY(ks[0],q),ks);
+}
+def main(){
+	c:=H(0);
+	y:=add([1,2],dup(c));
+	add([1,2]:!ℕ[],z):=y;
+	forget(z=c);
+	y:=f([1,2],dup(c));
+	f([1,2]:!ℕ[],z):=y;
+	forget(z=c);
+	y:=g([1,2],dup(c));
+	g([1,2]:!ℕ[],z):=y;
+	forget(z=c);
+	y:=h([1,2],dup(c),3);
+	h([1,2]:!ℕ[],z,3):=y;
+	forget(z=c);
+	assert(!measure(H(c)));
+}

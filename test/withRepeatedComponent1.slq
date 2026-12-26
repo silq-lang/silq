@@ -1,0 +1,21 @@
+// args: --run
+
+def f(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	with{ a:=[w,w]; }do{ if a[1]{ y:=X(y); } }
+	with{ a:=[x,w,x]; }do{ if a[1]&&a[2]{ y:=X(y); } }
+	return y;
+}
+def main(){
+	(x,w):=(H(0),H(0));
+	y:=f(x,w,0);
+	f(x,w,z):=y;
+	(u,v):=(dup(w),dup(x));
+	with{ a:=[u,u]; }do{ if a[1]&&x{ z:=X(z); } }
+	with{ (a,b):=([u,v,u],[v,v]); }do{ if a[2]&&b[1]{ z:=X(z); } }
+	with{ a:=[v,u,v,u]; }do{ if a[1]&&a[2]{ z:=X(z); } }
+	if w&&x{ z:=X(z); }
+	forget(u=w);
+	forget(v=x);
+	assert(!measure(z));
+	assert(measure(H(x),H(w))==(0,0));
+}

@@ -1,0 +1,39 @@
+// args: --run
+
+def f(x:𝔹,j:!ℕ,k:!ℕ)mfree{
+	for i in 0..j{ (x,j):=(rotX(j+i,x),j); }
+	return (x,j);
+}
+def g(x:𝔹,j:!ℕ,k:!ℕ)mfree{
+	if j==2{ (x,j):=(H(x),j); }
+	return (rotY(k,x),j,k);
+}
+def h(q:𝔹,j:!ℕ,k:!ℕ)mfree{
+	if k==1{
+		t:=(q,j);
+		(q,j):=t;
+	}else{
+		t:=(X(q),j);
+		u:=t;
+		(q,j):=u;
+	}
+	v:=(q,k);
+	j+=1;
+	(q,k):=v;
+	return (rotX(j,q),k);
+}
+def main(){
+	c:=H(0);
+	for k in 0..2{
+		y:=f(dup(c),2,k);
+		f(z,2:!ℕ,dup(k)):=y;
+		forget(z=c);
+		y:=g(dup(c),2,k);
+		g(z,2:!ℕ,dup(k)):=y;
+		forget(z=c);
+		y:=h(dup(c),2,k);
+		h(z,2:!ℕ,dup(k)):=y;
+		forget(z=c);
+	}
+	assert(!measure(H(c)));
+}

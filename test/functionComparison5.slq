@@ -1,0 +1,6 @@
+// args: --run
+
+def main(){
+	f:=X:𝔹!→mfree 𝔹;
+	forget(f=(x:𝔹)⇒Y(x)); /// run_error
+}

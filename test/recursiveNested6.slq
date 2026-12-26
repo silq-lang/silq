@@ -1,10 +1,11 @@
+// args: --run
 
 def main(){
 	x:=H(0:𝔹);
 	def foo(n:!ℕ):𝔹{
 		x:=H(x);
 		if n=0{ return x; }
-		return foo(n sub 1); /// TODO
+		return foo(n sub 1);
 	}
 	x:=foo(4);
 	assert(measure(x=0));

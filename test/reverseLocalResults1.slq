@@ -1,0 +1,64 @@
+// args: --run
+
+def f(n:!ℕ,q:𝔹,k:!ℕ)mfree{
+	def go(n:!ℕ,q:𝔹,k:!ℕ)mfree:𝔹×!ℕ{
+		if n==0{ return (q,k); }
+		q:=rotX(k,q);
+		(q,k):=go(n sub 1,q,k);
+		return (q,k+n);
+	}
+	(q,l):=go(n,q,k);
+	return rotY(l,q);
+}
+def g(x:𝔹,q:𝔹)mfree{
+	def flip(q:𝔹)mfree{
+		if x{ q:=X(q); }
+		return (q,2:!ℕ);
+	}
+	(q,k):=flip(q);
+	q:=rotX(k,q);
+	return (x,q,k+1);
+}
+def h(q:𝔹,m:!ℕ)mfree{
+	def a(q:𝔹,k:!ℕ)mfree{
+		if k==0{ return (q,m); }
+		return (X(q),k+m);
+	}
+	def b(q:𝔹,k:!ℕ)mfree{
+		t:=a(q,k+1);
+		(p,l):=t;
+		return ((p,l),l+1);
+	}
+	((q,i),j):=b(q,1);
+	if m<3{}else{ for s in 0..2{ (q,j):=a(q,j); } }
+	return (rotX(i,q),j);
+}
+def down(q:𝔹)mfree{
+	def go(n:!ℕ,q:𝔹)mfree:𝔹×!ℕ{
+		if n==0{ return (q,1); }
+		def inner(q:𝔹)mfree{
+			(q,l):=go(n sub 1,q);
+			return (rotX(l,q),l+n);
+		}
+		return inner(X(q));
+	}
+	(q,l):=go(3,q);
+	return (rotX(l,q),l);
+}
+def main(){
+	c:=H(0);
+	for n in 0..3{
+		y:=f(n,dup(c),1);
+		f(dup(n),z,1:!ℕ):=y;
+		forget(z=c);
+	}
+	r:=g(c,0:𝔹);
+	g(c,z):=r;
+	for m in 2..4{
+		r:=h(z,m);
+		h(z,dup(m)):=r;
+	}
+	r:=down(z);
+	down(z):=r;
+	assert(measure(z,H(c))==(0,0));
+}

@@ -1,0 +1,83 @@
+// args: --run
+
+def entangle(xs:𝔹^3,n:!ℕ)mfree{
+	k:=0:!ℕ;
+	def step(i:!ℕ):𝔹^3×!ℕ{
+		if i==n{ return (xs,k); }
+		if xs[0]{ xs[1]:=X(xs[1]); }
+		(xs[0],xs[1],xs[2]):=(xs[1],xs[2],xs[0]);
+		k+=i;
+		return step(i+1);
+	}
+	return step(0);
+}
+def collect(n:!ℕ){
+	xs:=[];
+	def go(i:!ℕ){
+		if i==n{ return xs; }
+		xs~=[i];
+		return go(i+1);
+	}
+	return go(0);
+}
+def bits(n:!ℕ){
+	(q,qs,k):=(H(0),[]:𝔹^0,n);
+	def go(){
+		if k==0{ return (q,qs,k); }
+		qs~=[dup(q)⊕(k%2==1)];
+		k=k div 2;
+		(q,qs,k):=go();
+		q:=X(q);
+		return (q,qs,k);
+	}
+	(q,qs,k):=go();
+	return (q,qs);
+}
+def halves(n:!ℕ){
+	x:=n;
+	def go(i:!ℕ){
+		if i==0{ return x; }
+		x=(x-1)/2;
+		return go(i sub 1);
+	}
+	return go(3);
+}
+def coins(n:!ℕ){
+	b:=0;
+	def go(i:!ℕ):𝔹{
+		if i==0{ return b; }
+		b:=H(b);
+		g:=λ()⇒go(i sub 1);
+		return g();
+	}
+	return go(n);
+}
+def grid(n:!ℕ){
+	(x,ks):=(0:𝔹,[7]);
+	def outer(i:!ℕ){
+		if i==n{ return (x,ks); }
+		def inner(j:!ℕ){
+			if j==i{ return outer(i+1); }
+			if (i+j)%2==1{ x:=X(x); }
+			ks~=[10*i+j];
+			return inner(j+1);
+		}
+		return inner(0);
+	}
+	return outer(0);
+}
+def main(){
+	(xs,k):=entangle([H(0),0:𝔹,0:𝔹],4);
+	assert(k==6);
+	(a,b,c):=xs;
+	if a{ b:=X(b); }
+	assert(measure(H(a),b,c)==(0,0,0));
+	assert(collect(4)==[0,1,2,3]);
+	(q,qs):=bits(6);
+	for i in 0..qs.length{ if q{ qs[i]:=X(qs[i]); } }
+	assert(measure(qs)==[1,0,0]);
+	assert(!measure(H(q)));
+	assert(halves(4)==-3/8);
+	assert(!measure(coins(4)));
+	assert(measure(grid(4))==(0,[7,10,20,21,30,31,32]));
+}

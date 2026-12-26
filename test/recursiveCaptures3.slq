@@ -1,0 +1,34 @@
+// args: --run
+
+def f(ks:!ℕ[],q:𝔹,n:!ℕ)mfree{
+	def go(i:!ℕ)mfree:𝔹×!ℕ[]{
+		if i==0{ return (q,ks); }
+		ks~=[i];
+		return go(i sub 1);
+	}
+	r:=go(n);
+	return r;
+}
+def g(ks:!ℕ[],q:𝔹)mfree{
+	def add()mfree{
+		ks~=[1];
+		return (X(q),ks);
+	}
+	return add();
+}
+def h(ks:!ℕ[],n:!ℕ){
+	def go(i:!ℕ){
+		if i<1{ for j in 0..2{ ks~=[j]; } }else{ ks~=[7]; }
+		if i==0{ return ks; }
+		ks:=go(i sub 1);
+		return ks;
+	}
+	return go(n);
+}
+def main(){
+	(q,ks):=f([1,2],0,2);
+	assert(measure(q)==0&&ks==[1,2,2,1]);
+	(p,ls):=g([1,2],0);
+	assert(measure(p)==1&&ls==[1,2,1]);
+	assert(h([5],2)==[5,7,7,0,1]);
+}

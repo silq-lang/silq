@@ -1,9 +1,10 @@
+// args: --run
 
 def main(){
 	x:=H(0:𝔹);
 	def foo(n:!ℕ):𝔹{
 		x:=x;
-		if n≠0{ return H(foo(n sub 1)); } /// TODO
+		if n≠0{ return H(foo(n sub 1)); }
 		return x;
 	}
 	x:=foo(5);

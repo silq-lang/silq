@@ -1,0 +1,16 @@
+// args: --run
+
+def f(q:𝔹,k:!ℕ)mfree{
+	def g(p:𝔹,l:!ℕ)mfree:𝔹×!ℕ{
+		(p,l):=(X(p),l);
+		return (rotX(l,p),l);
+	}
+	return g(q,k);
+}
+def main(){
+	c:=H(0);
+	r:=f(dup(c),3);
+	f(z,3:!ℕ):=r;
+	forget(z=c);
+	assert(!measure(H(c)));
+}

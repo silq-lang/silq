@@ -855,6 +855,45 @@ struct QState{
 		}
 		hash_t toHash(){ return context?q(fun,*context).toHash():fun.toHash(); }
 		bool opEquals(Closure rhs){ return fun==rhs.fun && (context is rhs.context || context&&rhs.context&&*context==*rhs.context); }
+		Value*[] captures(){ // (the captured values in the order in which the analysis of the function first sees the captures, as the code generator packs them)
+			if(!context||context.tag!=Value.Tag.record) return [];
+			auto decls=contextDecls(fun);
+			auto r=decls.map!(d=>context.record.getPtr(d.getName)).filter!(v=>!!v).array;
+			if(r.length!=context.record.length){ // (e.g., the reversal of a function, whose context can have more entries)
+				auto names=context.record.byKey.array.sort.release;
+				r~=names.filter!(n=>!decls.any!(d=>d.getName==n)).map!(n=>context.record.getPtr(n)).array;
+			}
+			return r;
+		}
+		string[] captureNames(){ return contextDecls(fun).map!(d=>d.getName).array; }
+		private static FunctionDef callee(FunctionDef fd){ // (`f` for `λx. f(x)`, for the comparison of functions without captures)
+			for(int i=0;i<16&&fd&&!isPrimitive(fd)&&fd.body_&&fd.body_.s.length==1;i++){
+				auto ret=cast(ReturnExp)fd.body_.s[0];
+				auto ce=ret?cast(CallExp)unwrap(ret.e):null;
+				auto id=ce&&!ce.isSquare?cast(Identifier)unwrap(ce.e):null;
+				auto ofd=id?cast(FunctionDef)id.meaning:null;
+				if(!ofd||fd.isSquare) break;
+				auto tpl=cast(TupleExp)unwrap(ce.arg);
+				auto args=fd.isTuple&&tpl?tpl.e:[ce.arg];
+				if(args.length!=fd.params.length) break;
+				bool same=true;
+				foreach(j,arg;args){
+					auto aid=cast(Identifier)unwrap(arg);
+					auto decl=aid?aid.meaning:null;
+					while(decl&&decl.splitFrom) decl=decl.splitFrom;
+					if(decl !is fd.params[j]){ same=false; break; }
+				}
+				if(!same) break;
+				fd=ofd;
+			}
+			return fd;
+		}
+		bool clearlyDiffers(Closure rhs){ // (functions without captures: whether two functions compute the same is undecidable in general, but different primitives do not)
+			auto a=callee(fun),b=callee(rhs.fun);
+			if(!a||!b||a is b) return false;
+			auto p=isPrimitive(a),q=isPrimitive(b);
+			return p&&q&&p!=q;
+		}
 	}
 	struct Value{
 		private Expression type_;
@@ -1096,6 +1135,10 @@ struct QState{
 					return quval.removeVar(σ);
 			}
 		}
+		bool comparable(ref Value rhs){ // (captured values of two functions, where one of them can capture a function that the other one does not)
+			if(!isValid||!rhs.isValid) return isValid==rhs.isValid;
+			return (tag==Tag.closure)==(rhs.tag==Tag.closure);
+		}
 		void forget(ref QState state,Value rhs){
 			if(cast(UnionTy)type&&tag==Tag.array_) return array_[1].forget(state,cast(UnionTy)rhs.type&&rhs.tag==Tag.array_?rhs.array_[1]:rhs); // (the member, see `Interpreter.convertUnion`)
 			if(cast(UnionTy)rhs.type&&rhs.tag==Tag.array_) return forget(state,rhs.array_[1]);
@@ -1112,17 +1155,20 @@ struct QState{
 				}
 				case Tag.closure:
 					enforce(rhs.tag==Tag.closure,"incompatible values for closure forget");
-					if(!closure.context) return;
-					enforce(!!rhs.closure.context,"incompatible values for closure forget");
-					auto lctx=closure.context.record,rctx=rhs.closure.context.record;
-					if(lctx.length==rctx.length&&rctx.byKey.all!(k=>k in lctx))
-						return closure.context.forget(state,*rhs.closure.context);
-					auto lcap=contextDecls(closure.fun),rcap=contextDecls(rhs.closure.fun);
-					enforce(lcap.length==rcap.length&&lctx.length==lcap.length&&rctx.length==rcap.length,"incompatible values for closure forget");
-					foreach(i;0..lcap.length){
-						auto l=lctx.getPtr(lcap[i].getName),r=rctx.getPtr(rcap[i].getName);
-						enforce(l&&r,"incompatible values for closure forget");
-						l.forget(state,*r);
+					auto lcap=closure.captures,rcap=rhs.closure.captures;
+					string captures(){ // (they are compared in order, e.g., `q,r` and `r,q` for `λx. x&q&r` and `λx. x&r&q`)
+						auto l=closure.captureNames,r=rhs.closure.captureNames;
+						if(l==r||(l~r).any!(n=>n.startsWith("__"))) return "";
+						static string list(string[] names){ return names.length?format("`%s`",names.join(",")):"nothing"; }
+						return format(": the function captures %s, but the value captures %s",list(l),list(r));
+					}
+					enforce(lcap.length==rcap.length&&iota(lcap.length).all!(i=>lcap[i].comparable(*rcap[i])),"bad forget"~captures);
+					enforce(lcap.length||!closure.clearlyDiffers(rhs.closure),"bad forget");
+					try foreach(i;0..lcap.length) lcap[i].forget(state,*rcap[i]);
+					catch(Exception ex){
+						auto message=captures;
+						if(ex.msg!="bad forget"||!message.length) throw ex;
+						enforce(0,"bad forget"~message);
 					}
 					return;
 				case Tag.array_:
@@ -1854,12 +1900,12 @@ struct QState{
 			if(tag==Tag.closure&&r.tag==Tag.closure){ // (by the values that they capture, as copies of a function can have other texts, e.g., copies of nested closures whose captures have other names; also where the texts are equal, as the values distinguish closures of the same function, e.g., the terms of `(λ()⇒q,p)` for `q:=H(0:𝔹); p:=H(0:𝔹);`, which were ordered as they happened to be stored)
 				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`)
 				else{
-					if(closure.context&&r.closure.context) return closure.context.classicalCompare!op(*r.closure.context);
-					static if(op=="=="){ // (a function without a context captures nothing: those at the top level are compared by their declarations)
-						if(closure.context||r.closure.context) return false;
-						auto a=closure.fun,b=r.closure.fun;
-						return a is b||a.canonicalSource is b.canonicalSource||!a.isToplevelDeclaration()||!b.isToplevelDeclaration();
-					}else return mixin(`(closure.context?1:0) `~op~` (r.closure.context?1:0)`);
+					auto a=closure.captures,b=r.closure.captures;
+					static if(op=="=="){
+						if(a.length!=b.length||!iota(a.length).all!(i=>a[i].comparable(*b[i]))) return false;
+						if(!a.length) return !closure.clearlyDiffers(r.closure);
+					}
+					return compareRanges(a.map!(x=>*x),b.map!(x=>*x));
 				}
 			}
 			static if(op=="=="||op=="!="){
@@ -2780,9 +2826,9 @@ struct QState{
 	Value makeFunction(FunctionDef fd,Value* context){
 		return makeClosure(fd.ftype,Closure(fd,context));
 	}
-	Value makeFunction(FunctionDef fd,Scope sc,bool constLookup=false,scope Value delegate(Expression) eval=null){ // (`eval`: of the expressions of the defining function, for component captures, see `buildContextFor`)
+	Value makeFunction(FunctionDef fd,Scope sc,bool constLookup=false,scope Value delegate(Expression) eval=null,Identifier[] recaptures=null){ // (`eval`: of the expressions of the defining function, for component captures, see `buildContextFor`)
 		Value* context=null;
-		if(fd.isNested) context=[buildContextFor(this,fd,sc,constLookup,eval)].ptr;
+		if(fd.isNested) context=[buildContextFor(this,fd,sc,constLookup,eval,recaptures)].ptr;
 		return makeFunction(fd,context);
 	}
 	void declareFunction(FunctionDef fd,scope Value delegate(Expression) eval=null){
@@ -3157,7 +3203,7 @@ QState.Value heldComponentValue(QState)(ref QState qstate,ComponentCaptureDecl c
 	if(r.isValid&&name in r.record) return qstate.readField(r,name,true);
 	return QState.Value.init;
 }
-QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,bool constLookup=false,scope QState.Value delegate(Expression) eval=null)in{assert(fd&&fd.scope_);}do{
+QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,bool constLookup=false,scope QState.Value delegate(Expression) eval=null,Identifier[] recaptures=null)in{assert(fd&&fd.scope_);}do{
 	QState.Record record;
 	foreach(decl;contextDecls(fd)){
 		auto name=decl.getName;
@@ -3171,7 +3217,13 @@ QState.Value buildContextFor(QState)(ref QState qstate,FunctionDef fd,Scope sc,b
 			continue;
 		}
 		auto constCapture=constLookup||!fd.isConsumedCapture(decl); // (e.g., a recursive call borrows the captures)
-		auto val=lookupMeaning(qstate,decl,constCapture,sc);
+		auto current=decl;
+		static if(language==silq) foreach(id;recaptures) if(id.meaning&&id.meaning.name&&decl.name&&id.meaning.name.id==decl.name.id){ // (the current version, see `ast.scope_.CapturingScope.addCapture`, e.g., a parameter of the function of a lowered loop)
+			current=id.meaning;
+			if(!id.constLookup) constCapture=id.implicitDup;
+			break;
+		}
+		auto val=lookupMeaning(qstate,current,constCapture,sc);
 		if(constCapture) val=QState.withDummies(val.dup(qstate)); // (an aggregate whose other components are being replaced, see `QState.withDummies`)
 		record[name]=val;
 	}
@@ -3249,7 +3301,7 @@ QState.Value lookupMeaning(QState)(ref QState qstate,Identifier id,Scope sc=null
 		return qstate.readLocal(id.name,constLookup);
 	if(id.lazyCapture)
 		if(auto fd=cast(FunctionDef)meaning)
-			return qstate.makeFunction(fd,sc,constLookup);
+			return qstate.makeFunction(fd,sc,constLookup,null,language==silq?id.recaptures:null);
 	return lookupMeaning(qstate,meaning,constLookup,sc);
 }
 
@@ -4003,6 +4055,7 @@ struct Interpreter(QState){
 				}
 				auto r=lookupMeaning(qstate,id);
 				enforce(r.isValid,"this identifier lookup is not yet supported");
+				static if(language==silq) if(id.lazyCapture) if(auto fd=cast(FunctionDef)id.meaning) startWithChanged(r,fd,(Declaration d){ auto p=id.recaptures.find!(x=>x.meaning&&x.meaning.name&&d.name&&x.meaning.name.id==d.name.id); return p.length?p[0].type:null; });
 				if(id.consumedDuringBorrow){ r=r.dup(qstate).consumeOnRead(); }
 				return r;
 			}
@@ -5009,6 +5062,7 @@ struct Interpreter(QState){
 			runStm(ce.e2,retState);
 		}else if(auto fd=cast(FunctionDef)e){
 			qstate.declareFunction(fd,(Expression x)=>runExp(x));
+			static if(language==silq) if(fd.changedCaptures.length) startWithChanged(qstate.vars[fd.getName],fd,(Declaration d){ import ast.semantic_:typeForDecl; return typeForDecl(d); });
 		}else if(cast(Declaration)e){
 			// do nothing
 		}else{
@@ -5109,6 +5163,16 @@ struct Interpreter(QState){
 			runStm(with_.bdy,retState);
 			runStm(with_.itrans,retState);
 		}
+	static if(language==silq) void startWithChanged(ref QState.Value fun,FunctionDef fd,scope Expression delegate(Declaration) type){ // (the captures that `fd` changes before it calls itself, whose types can be weaker when it starts, see `ast.semantic_.captureChanged`; `type`: of the captured value)
+		if(!fd.changedCaptures.length||fun.tag!=QState.Value.Tag.closure||!fun.closure.context) return;
+		foreach(decl;contextDecls(fd)){
+			auto entry=fd.startType(decl);
+			auto v=entry?fun.closure.context.record.getPtr(decl.getName):null;
+			auto from=v?type(decl):null;
+			if(!from||from==entry) continue;
+			*v=convertTo(*v,entry,true,false,from).toVar(qstate,false);
+		}
+	}
 	void convertOnLoopEntry(CompoundExp bdy){ // (the variables from outside whose types the loop weakens at its start, with their static types before the loop for the witnesses of unions, see `ast.semantic_.recordLoopEntryConversions`)
 			static if(language==silq) if(auto bs=cast(BlockScope)bdy.blscope_) foreach(c;bs.entryConversions){
 				auto name=c[0].getName;

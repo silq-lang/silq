@@ -1,0 +1,67 @@
+
+def missing(){
+	x:=H(0:𝔹);
+	def go(n:!ℕ):𝔹{
+		if n==0{ return x; }
+		a:=go(n sub 1);
+		b:=go(n sub 1); /// error
+		return a;
+	}
+	return go(3);
+}
+def missingBranch(c:!𝔹){
+	(x,y):=(H(0:𝔹),0:𝔹); /// error
+	def go(n:!ℕ):𝔹×𝔹{
+		if n==0{ return (x,y); }
+		if c{ measure(x); measure(y); }
+		else{ y:=H(y); } /// error
+		return go(n sub 1); /// error
+	}
+	return go(3);
+}
+def retyped(){
+	x:=H(0:𝔹);
+	def go(n:!ℕ){
+		if n==0{ return x; }
+		x:=[x];
+		return go(n sub 1); /// error
+	}
+	return go(3);
+}
+def longer(){
+	xs:=[0:𝔹,0:𝔹];
+	def go(n:!ℕ):𝔹^2{
+		if n==0{ return xs; } /// error
+		xs~=[0:𝔹];
+		return go(n sub 1);
+	}
+	return go(3);
+}
+def redefined(){
+	(k,xs):=(0:!ℕ,[]:𝔹^0);
+	def go(n:!ℕ){
+		if n==0{ return (k,xs); }
+		k+=1;
+		xs:=vector(k,1:𝔹); /// error
+		return go(n sub 1);
+	}
+	return go(3);
+}
+def unknown(){
+	x:=H(0:𝔹); /// error
+	def go(n:!ℕ):!ℕ{
+		if n==0{ return 0; }
+		x:=X(x);
+		return go(n sub 1);
+	}
+	return go(3);
+}
+def used(){
+	s:=0:!ℕ;
+	def go(n:!ℕ){
+		if n==0{ return s; }
+		s+=n;
+		return go(n sub 1);
+	}
+	return (go(3),s); /// error
+}
