@@ -1,0 +1,53 @@
+// args: --run
+
+def g(k:!ℕ,y:𝔹)mfree⇒rotX(k,y);
+def f(const q:𝔹,m:!ℕ,y:𝔹)mfree{
+	if q{
+		with{ m+=2; if m==3{ y:=H(y); } }do{ y:=g(m,y); }
+		repeat 2{ with{ m*=2; }do{ y:=g(m,y); } }
+	}
+	y:=rotY(m,y);
+	m=(m-1) coerce !ℕ;
+	with{ m+=3; }do{ y:=X(y); }
+	return g(m,y);
+}
+def h(m:!ℕ,y:𝔹)mfree{
+	with{ m+=3; }do{ with{ if m%2==0{ y:=H(y); } }do{ y:=g(m,y); } }
+	return y;
+}
+def i(const q:𝔹,n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	with{ (m,n)=(n,m); }do{ if q{ y:=g(m,y); } }
+	while m<2{
+		with{ m+=3; }do{ y:=g(m,y); }
+		m+=1;
+	}
+	return g(n,y);
+}
+def j(const q:𝔹,m:!ℕ,y:𝔹^2)mfree{
+	if q{
+		with{ m+=1; if m%2==0{ y[0]:=X(y[0]); } }do{
+			if y[0]{ y[1]:=X(y[1]); }
+			if m<3{ y[1]:=X(y[1]); }
+		}
+	}
+	if m%2==0{ y[0]:=X(y[0]); }
+	return y;
+}
+def main(){
+	q:=H(0);
+	for m in 1..4{
+		y:=f(q,m,0);
+		f(q,dup(m),0):=y;
+		y:=h(m,0);
+		h(dup(m),0):=y;
+		y:=i(q,m,1,0);
+		i(q,dup(m),1,0):=y;
+	}
+	assert(!measure(H(q)));
+	for m in 0..4{
+		for r in [false,true]{
+			y:=j(r,m,[0,0]);
+			assert(measure(y)==[m%2==0,r&&(m%2==1)!=(m<2)]);
+		}
+	}
+}

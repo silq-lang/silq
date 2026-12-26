@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def g(const x:𝔹){ return measure(dup(x)); }
 def andTrue(a:𝔹,k:!𝔹,l:!𝔹){

@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def splitAround(y:𝔹^0){
 	with {

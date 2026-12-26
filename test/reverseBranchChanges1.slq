@@ -1,0 +1,69 @@
+// args: --run
+
+def f(const q:𝔹,k:!ℕ,y:𝔹)mfree{
+	y:=rotY(k,y);
+	if q{ y:=H(y); }
+	else{
+		k+=1;
+		y:=rotX(k,y);
+		if k>2{ k*=2; y:=rotX(k,y); }
+	}
+	k:=3;
+	if !q{ k+=1; y:=rotX(k,y); }
+	k:=5;
+	return rotY(k,y);
+}
+def counted[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	i:=0;
+	while i<n{
+		if xs[i]{ return H(y); }
+		y:=X(y);
+		i+=1;
+	}
+	return X(y);
+}
+def repeated[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	i:=0;
+	repeat n{
+		if xs[i]{ return y; }
+		i+=1;
+		y:=rotX(i,y);
+	}
+	return X(y);
+}
+def recursive[n:!ℕ](const xs:𝔹^n,i:!ℕ,y:𝔹)mfree:𝔹{
+	if i<n{
+		if xs[i]{ y:=H(y); }
+		else{
+			i+=1;
+			y:=recursive(xs,i,X(y));
+		}
+	}else{ y:=X(y); }
+	return y;
+}
+def conjugated(const q:𝔹,k:!ℕ,y:𝔹)mfree{
+	with{ if q{ k+=1; y:=rotX(k,y); } }do{ y:=H(y); }
+	with{
+		if q{ k+=2; if k==2{ y:=X(y); } }
+		k:=1;
+		y:=rotX(k,y);
+	}do{ y:=X(y); }
+	return y;
+}
+def main(){
+	q:=H(0);
+	xs:=[H(0),H(0)];
+	for k in 0..4{
+		y:=f(q,k,0);
+		f(q,dup(k),0):=y;
+		y:=conjugated(q,k,0);
+		conjugated(q,dup(k),0):=y;
+		y:=recursive(xs,k,1);
+		recursive(xs,dup(k),1):=y;
+	}
+	y:=counted(xs,repeated(xs,0));
+	counted(xs,z):=y;
+	repeated(xs,0):=z;
+	(a,b):=xs;
+	assert(measure(H(q),H(a),H(b))==(0,0,0));
+}

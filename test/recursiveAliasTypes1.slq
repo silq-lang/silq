@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def parameter(const n:!ℕ):!ℕ ⇒ if n=0 then 2 else vectors[n-1]([]);
 def vectors[n:!ℕ](x:(!𝔹^parameter(n))[]):!ℕ ⇒ x.length+2;

@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def coercedEmpty(n:!ℕ){
 	x:=vector(n,0:𝔹);

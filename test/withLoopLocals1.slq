@@ -1,0 +1,48 @@
+// args: --run
+
+def f(n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	with{
+		if n<3{
+			forget(m);
+			repeat 2{ n*=2; m:=n+2; if m%4==0{ y:=X(y); } }
+		}else{ forget(m); }
+		m:=n+1;
+		y:=rotX(m,y);
+	}do{ y:=H(y); }
+	return y;
+}
+def g(const x:𝔹^3,n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	with{
+		if m<3{
+			if x[2]{ y:=X(y); }else{ m+=n; y:=rotX(m,y); }
+			for w in x{ n*=2; m:=n+2; if w{ y:=rotY(m,y); } }
+		}
+		m:=n+0;
+	}do{ y:=rotX(m,y); }
+	return y;
+}
+def h(n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	y:=rotY(m,y);
+	if n<3{
+		forget(m);
+		i:=0;
+		while i<2{ n+=i; m:=dup(n); y:=rotX(m,y); i+=1; }
+	}else{ forget(m); }
+	m:=n+1;
+	return rotY(m,y);
+}
+def main(){
+	x:=[H(0),H(0),H(0)];
+	for n in 0..5{
+		for m in 1..4{
+			y:=f(n,m,0);
+			f(dup(n),dup(m),0):=y;
+			y:=g(x,n,m,0);
+			g(x,dup(n),dup(m),0):=y;
+			y:=h(n,m,0);
+			h(dup(n),dup(m),0):=y;
+		}
+	}
+	(a,b,c):=x;
+	assert(measure(H(a),H(b),H(c))==(0,0,0));
+}

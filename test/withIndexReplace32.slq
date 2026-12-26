@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def main(){
 	x:=[H(0),H(0),0];

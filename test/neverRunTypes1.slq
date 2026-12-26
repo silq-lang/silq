@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def lengths(){
 	n:=2:!ℕ;

@@ -1,0 +1,41 @@
+// args: --run
+
+def f(const x:𝔹,m:!ℕ,y:𝔹)mfree{
+	y:=rotX(m,y);
+	forget(m);
+	with{ m:=1:!ℕ; if m==1{ y:=H(y); } }do{ y:=X(y); }
+	with{ if x{ m:=2:!ℕ; if m==2{ y:=H(y); } } }do{ y:=X(y); }
+	return y;
+}
+def g(const x:𝔹,m:!ℕ,y:𝔹)mfree{
+	y:=rotX(m,y);
+	forget(m);
+	with{ y:=H(y); }do{ m:=1:!ℕ; if m==1{ y:=X(y); } forget(m); }
+	if x{ m:=1:!ℕ; if m==1{ y:=H(y); } }
+	return y;
+}
+def h(const x:𝔹^2,m:!ℕ,y:𝔹)mfree{
+	with{
+		if x[0]{ m=2; }
+		for w in x{ m:=0:!ℕ; if m<1{ y:=X(y); } }
+	}do{ y:=H(y); }
+	with{
+		forget(m);
+		repeat 3{ m:=0:!ℕ; if m<1{ y:=X(y); } }
+	}do{ y:=H(y); }
+	return rotX(m,y);
+}
+def main(){
+	x:=[H(0),H(0)];
+	for m in 0..3{
+		y:=f(x[0],m,0);
+		f(x[0],dup(m),z):=y;
+		y:=g(x[1],m,z);
+		g(x[1],dup(m),z):=y;
+		y:=h(x,m,z);
+		h(x,dup(m),z):=y;
+		assert(!measure(z));
+	}
+	(a,b):=x;
+	assert(measure(H(a),H(b))==(0,0));
+}

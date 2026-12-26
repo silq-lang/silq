@@ -1,4 +1,4 @@
-// args: --compile
+// args: --run
 
 def total[n:!ℕ](v:!ℕ^n)qfree:!ℕ{
 	s:=0;

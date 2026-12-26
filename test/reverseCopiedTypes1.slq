@@ -1,0 +1,18 @@
+// args: --run
+
+def f(const x:𝔹,n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	with{ (m,n)=(n,m); }do{ if x{ y:=H(y); } }
+	while m<2{
+		with{ m+=3; }do{ y:=X(y); }
+		m+=1;
+	}
+	return y;
+}
+def main(){
+	x:=H(0);
+	for m in 0..3{
+		y:=f(x,2,m,0);
+		f(x,2,dup(m),0):=y;
+	}
+	assert(!measure(H(x)));
+}

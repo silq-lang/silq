@@ -1,0 +1,46 @@
+// args: --run
+
+def f(const c:𝔹,const d:𝔹,y:𝔹)mfree{
+	if c{
+		k:=1;
+		y:=rotX(k,y);
+		if d{ return y; }
+	}
+	k:=2;
+	y:=rotY(k,y);
+	return y;
+}
+def g(const c:𝔹,const d:𝔹,k:!ℕ,y:𝔹)mfree{
+	if c{
+		if k>1{ return y; }
+		k+=1;
+		y:=rotX(k,y);
+	}else{
+		z:=dup(d);
+		if z{ y:=H(y); }
+	}
+	k:=2;
+	y:=rotY(k,y);
+	z:=dup(c);
+	if z{ y:=H(y); }
+	return y;
+}
+def h(const c:𝔹,n:!ℕ,m:!ℕ,y:𝔹)mfree{
+	if c{ (m,n)=(n,m); }
+	else{ if m%2==0{ return y; } }
+	n:=3:!ℕ;
+	return rotX(n,y);
+}
+def main(){
+	c:=H(0);
+	d:=H(0);
+	y:=f(c,d,0);
+	f(c,d,z):=y;
+	for k in 0..3{
+		z:=g(c,d,k,z);
+		g(c,d,dup(k),z):=z;
+		z:=h(c,1,k,z);
+		h(c,1,dup(k),z):=z;
+	}
+	assert(measure(H(c),H(d),z)==(0,0,0));
+}

@@ -1,0 +1,37 @@
+// args: --run
+
+def f(const x:𝔹,n:!ℕ,y:𝔹)mfree{
+	with{
+		if n==2{ if x{ n=0; y:=rotX(n+1,y); } }
+		else{ for i in 0..3{ n+=3; } y:=X(y); }
+	}do{ y:=H(y); }
+	return y;
+}
+def g(const x:𝔹,n:!ℕ,y:𝔹)mfree{
+	if n%2==1{ if x{ n+=1; y:=rotX(n,y); } }
+	else{ for i in 0..n{ n+=i; if x{ y:=rotY(i,y); } } y:=H(y); }
+	return y;
+}
+def h(const x:𝔹,n:!ℕ,y:𝔹)mfree{
+	with{
+		if n%2==1{ if x{ n*=2; y:=rotX(n,y); } }
+		else{
+			i:=0;
+			while i<2{ n+=i; i+=1; y:=rotY(n+i,y); }
+			y:=H(y);
+		}
+	}do{ y:=X(y); }
+	return y;
+}
+def main(){
+	x:=H(0);
+	for n in 0..5{
+		y:=f(x,n,0);
+		f(x,dup(n),0):=y;
+		y:=g(x,n,0);
+		g(x,dup(n),0):=y;
+		y:=h(x,n,0);
+		h(x,dup(n),0):=y;
+	}
+	assert(!measure(H(x)));
+}

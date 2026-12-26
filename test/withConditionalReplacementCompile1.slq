@@ -1,0 +1,16 @@
+// args: --run
+
+def f(y:𝔹^2)mfree{
+	n:=0:!ℕ;
+	with{ for i in 0..2{ y[0]:=if n==1 then X(y[0]) else y[0]; } }do{ y[1]:=X(y[1]); }
+	return y;
+}
+def g(k:!ℕ,y:𝔹^2)mfree{
+	n:=0:!ℕ;
+	with{ repeat k{ y[0]:=if n==1 then X(y[0]) else H(y[0]); n+=1; } }do{ y[1]:=X(y[1]); }
+	return y;
+}
+def main(){
+	y:=g(3,f([0,1]));
+	return measure(y);
+}
