@@ -1,0 +1,49 @@
+// args: --run
+
+def f[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	for x in xs{ if x{ y:=H(y); }else{ y:=X(y); } }
+	return y;
+}
+def slices(const xs:𝔹[],n:!ℕ,y:𝔹)mfree{
+	for x in xs[1..3]{
+		n+=1;
+		if x{ y:=rotX(n,y); }
+	}
+	for (a,b) in ((xs[0],xs[1]),(xs[1],xs[2])){ if a&&b{ y:=H(y); } }
+	return y;
+}
+def nested(const xs:(𝔹^2)^2,y:𝔹)mfree{
+	for x in xs{ for z in x{ if z{ y:=rotY(2,y); } } y:=H(y); }
+	return y;
+}
+def copies[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	ys:=[]:𝔹[];
+	for x in xs{ ys~=[x]; }
+	for z in ys{ if z{ y:=H(y); } }
+	return y;
+}
+def conjugated[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	with{
+		for i in 0..2{ for x in xs{ if x{ y:=H(y); }else{ y:=rotX(i,y); } } }
+	}do{ y:=X(y); }
+	return y;
+}
+def main(){
+	xs:=[H(0),H(0),H(0)];
+	y:=f(xs,0);
+	f(xs,0):=y;
+	y:=copies(xs,1);
+	copies(xs,1):=y;
+	y:=conjugated(xs,conjugated(xs,1));
+	assert(measure(y));
+	ys:=xs:𝔹[];
+	y:=slices(ys,1,0);
+	slices(ys,1,0):=y;
+	(a,b,c):=ys:𝔹^3;
+	assert(measure(H(a),H(b),H(c))==(0,0,0));
+	zs:=((H(0),H(0)),(H(0),H(0))):(𝔹^2)^2;
+	y:=nested(zs,0);
+	nested(zs,0):=y;
+	((a,b),(c,d)):=zs;
+	assert(measure(H(a),H(b),H(c),H(d))==(0,0,0,0));
+}

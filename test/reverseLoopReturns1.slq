@@ -1,0 +1,83 @@
+// args: --run
+
+def mcx[n:!ℕ](const xs:𝔹^n,y:𝔹){
+	for x in xs{ if !x{ return y; } }
+	return X(y);
+}
+def nested[m:!ℕ,n:!ℕ](const xs:(𝔹^m)^n,y:𝔹)mfree{
+	for i in 0..n{
+		for j in 0..m{
+			if xs[i][j]{ return H(y); }
+			y:=X(y);
+		}
+	}
+	return X(y);
+}
+def twice[n:!ℕ](const xs:𝔹^n,const c:𝔹,y:𝔹)mfree{
+	if c{ return y; }
+	for i in 0..n{
+		if xs[i]{ return y; }
+		if c{ return H(y); }
+	}
+	y:=X(y);
+	for x in xs{ if x{ return y; } y:=H(y); }
+	return X(y);
+}
+def branches[n:!ℕ](const xs:𝔹^n,const c:𝔹,y:𝔹)mfree{
+	if c{ for x in xs{ if x{ return H(y); } } return X(y); }
+	else{ for x in xs{ if x{ return X(y); } } }
+	return y;
+}
+def classicalReturn[n:!ℕ](const k:!ℕ,const xs:𝔹^n,y:𝔹)mfree{
+	for x in xs{ if x{ return H(y); } }
+	for i in 0..n{
+		if i==k{ return y; }
+		if xs[i]{ y:=X(y); }
+	}
+	return X(y);
+}
+def results[n:!ℕ](const xs:𝔹^n,y:𝔹^2)mfree{
+	for x in xs{
+		if x{ (a,b):=y; return (b,a); }
+		y[0]:=H(y[0]);
+	}
+	(a,b):=y;
+	return (X(b),a);
+}
+def local(n:!ℕ,y:𝔹)mfree{
+	def f(y:𝔹)mfree{
+		k:=0;
+		for i in 0..n{ y:=rotX(k,y); k+=i; }
+		return y;
+	}
+	return f(f(y));
+}
+def hadamards[n:!ℕ](xs:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ xs[i]:=H(xs[i]); }
+	return xs;
+}
+def main(){
+	xs:=[H(0),H(0),H(0)];
+	c:=H(0);
+	y:=mcx(xs,0);
+	mcx(xs,0):=y;
+	y:=twice(xs,c,0);
+	twice(xs,c,0):=y;
+	y:=branches(xs,c,1);
+	branches(xs,c,1):=y;
+	for k in 0..4{
+		y:=classicalReturn(k,xs,k%2==1);
+		classicalReturn(k,xs,z):=y;
+		assert(measure(z)==(k%2==1));
+	}
+	(ys,b):=(results(xs,(0,1)),local(3,1));
+	results(xs,z):=ys;
+	local(3,a):=b;
+	assert(measure(z,a)==([0,1],1));
+	assert(measure(hadamards(xs),H(c))==([0,0,0],0));
+	zs:=((H(0),H(0)),(H(0),H(0))):(𝔹^2)^2;
+	y:=nested(zs,0);
+	nested(zs,0):=y;
+	(z0,z1):=zs;
+	assert(measure(hadamards(z0),hadamards(z1))==([0,0],[0,0]));
+}

@@ -1,0 +1,70 @@
+// args: --run
+
+def updated(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n==1,n==2]:!𝔹^2;
+	with{ w:=dup(n); }do{
+		x[1]:=X(x[1]);
+		def g(z:𝔹)mfree{
+			if n%2==1{ z:=H(z); }
+			return z;
+		}
+		y[0]:=g(y[0]);
+		if w==1{ y[1]:=X(y[1]); }
+	}
+	if x[1]{ y[1]:=H(y[1]); }
+	return y;
+}
+
+def usedLater(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	with{ y[0]:=H(y[0]); }do{
+		y[1]:=X(y[1]);
+		def g(l:!ℕ)⇒k+l;
+		k=g(n);
+	}
+	if g(k)%3==0{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def aborting(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	if n>5{ y[0]:=X(y[0]); assert(false); }else{
+		if k<4{
+			def g(l:!ℕ){ l+=1; return l+k; }
+			k=g(n);
+			y[k%2]:=H(y[k%2]);
+		}else{ y[1]:=H(y[1]); assert(false); }
+	}
+	if k==3{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def redefined(n:!ℕ,y:𝔹^2)mfree{
+	v:=n<2;
+	with{ y[1]:=H(y[1]); }do{
+		forget(v); v:=n==1;
+		def g(z:𝔹)mfree{
+			if v{ z:=H(z); }
+			return z;
+		}
+		y[0]:=g(y[0]);
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=updated(n,y);
+			updated(dup(n),z):=y;
+			z:=usedLater(n,z);
+			usedLater(dup(n),y):=z;
+			y:=aborting(n,y);
+			aborting(dup(n),z):=y;
+			z:=redefined(n,z);
+			redefined(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

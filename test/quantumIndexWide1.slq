@@ -1,0 +1,39 @@
+// args: --run
+
+def lookup[n:!ℕ,k:!ℕ](const xs:uint[3]^n,const i:uint[k])⇒dup(xs[i]);
+def update[n:!ℕ](const c:𝔹,xs:uint[3]^n,const i:int[64])mfree{
+	if c{ xs[i]+=3; }
+	return xs;
+}
+def exchange[n:!ℕ](xs:uint[3]^n,const i:uint[256],y:uint[3])mfree{
+	(xs[i],y):=(y,xs[i]);
+	return (xs,y);
+}
+def main(){
+	for n in 1..7{
+		vs:=vector(n,0 as !uint[3]);
+		for j in 0..n{ vs[j]=(j+1) as !uint[3]; }
+		for j in 0..n{
+			xs:=vs:uint[3]^n;
+			y:=lookup(xs,j as uint[32]);
+			xs:=update(true,xs,j as int[64]);
+			(xs,z):=exchange(xs,j as uint[256],0 as uint[3]);
+			assert(measure(y,z)==((j+1) as !uint[3],(j+4)%8 as !uint[3]));
+			ws:=vs;
+			ws[j]=0 as !uint[3];
+			assert(measure(xs)==ws);
+		}
+		xs:=vs:uint[3]^n;
+		c:=H(0);
+		i:=if c then 0 as uint[32] else (n sub 1) as uint[32];
+		k:=if c then (n sub 1) as int[64] else 0 as int[64];
+		y:=lookup(xs,i);
+		xs:=update(c,xs,k);
+		update(c,ys,k):=xs;
+		lookup(ys,i):=y;
+		forget(i=if c then 0 as uint[32] else (n sub 1) as uint[32]);
+		forget(k=if c then (n sub 1) as int[64] else 0 as int[64]);
+		assert(measure(ys)==vs);
+		assert(!measure(H(c)));
+	}
+}

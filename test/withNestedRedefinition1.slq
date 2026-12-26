@@ -1,0 +1,48 @@
+// args: --run
+
+def redefines(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n<2,true]:!𝔹^2;
+	if n>0{
+		q:=n==1;
+		with{ w:=dup(q); if w{ y[0]:=H(y[0]); } }do{ (a,b):=x; x:=[b,a]; }
+	}
+	if x[0]{ y[1]:=X(y[1]); }
+	return (x,y);
+}
+
+def branches(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ;
+	with{ y[1]:=H(y[1]); }do{
+		if k==1{ y[0]:=H(y[0]); }else{ (k,m):=(m,k); }
+		with{ y[0]:=X(y[0]); }do{ a:=k; k:=a+m; }
+	}
+	y[k%2]:=X(y[k%2]);
+	return y;
+}
+
+def transformation(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=2:!ℕ;
+	with{
+		with{ y[1]:=H(y[1]); }do{
+			with{ if n<2{ w:=dup(n); }else{ w:=n+1; } y[w%2]:=H(y[w%2]); }do{ a:=k; k:=m; m:=a; }
+		}
+		with{ w:=dup(n); if w>1{ w+=1; } }do{ a:=k; if m==1{ y[0]:=X(y[0]); } k:=a+w; }
+	}do{ y[k%2]:=H(y[k%2]); }
+	return ((k,m),y);
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(x,y):=redefines(n,y);
+			redefines(dup(n),z):=(x,y);
+			z:=branches(n,z);
+			branches(dup(n),y):=z;
+			(r,y):=transformation(n,y);
+			assert(r==(n,2));
+			transformation(dup(n),z):=(r,y);
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

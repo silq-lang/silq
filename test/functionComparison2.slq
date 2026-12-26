@@ -1,0 +1,7 @@
+// args: --run
+
+def main(){
+	g:=X:𝔹!→mfree 𝔹;
+	h:=dup(g);
+	forget(h=Y:𝔹!→mfree 𝔹); /// run_error
+}

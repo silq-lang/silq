@@ -1,0 +1,30 @@
+// args: --run
+
+def f(const x:𝔹^3,y:𝔹)mfree{
+	z:=x[1];
+	if z{ y:=X(y); }
+	return y;
+}
+def g(const x:𝔹^3,y:𝔹)mfree{
+	for i in 0..3{ z:=x[i]; if z{ y:=X(y); } }
+	return y;
+}
+def h(const x:𝔹^3,y:𝔹)mfree{
+	z:=x[0..2];
+	w:=z[1..2];
+	if w[0]{ y:=X(y); }
+	return y;
+}
+def main(){
+	repeat 10{
+		x:=[H(0),H(0),H(0)];
+		y:=f(x,0);
+		f(x,0):=y;
+		y:=g(x,1);
+		g(x,1):=y;
+		y:=h(x,0);
+		h(x,0):=y;
+		(a,b,c):=x;
+		assert(measure(H(a),H(b),H(c))==(0,0,0));
+	}
+}

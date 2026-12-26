@@ -1,0 +1,48 @@
+// args: --run
+
+def body_(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,n,1];
+	with{ y[0]:=H(y[0]); }do{
+		a[2]=a[1];
+		a[1]+=1;
+	}
+	if a[1]==2{ y[1]:=X(y[1]); }
+	if a[2]==2{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,n,1];
+	with{ w:=0:!ℕ; while w<3{ y[w%2]:=H(y[w%2]); w+=1; } }do{
+		a[2]=a[1];
+		for i in 0..3{ a[i]+=i; }
+	}
+	y[a[2]%2]:=X(y[a[2]%2]);
+	return y;
+}
+
+def branches(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,n,1];
+	if n<3{
+		a[0]=a[1]+1;
+		with{ y[0]:=H(y[0]); }do{ a[1]=a[0]; a[0]+=2; }
+		if a[0]==4{ y[1]:=H(y[1]); }
+	}
+	if a[1]==2{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=body_(n,y);
+			body_(dup(n),z):=y;
+			z:=loops(n,z);
+			loops(dup(n),y):=z;
+			y:=branches(n,y);
+			branches(dup(n),z):=y;
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

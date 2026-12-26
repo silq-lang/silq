@@ -1,0 +1,55 @@
+// args: --run
+
+def assigned(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	with{ y[1]:=H(y[1]); }do{
+		def g(z:𝔹)mfree{
+			if k%2==1{ z:=X(z); }
+			return z;
+		}
+		y[0]:=g(y[0]);
+	}
+	k=2;
+	m+=k;
+	if m==3{ y[1]:=X(y[1]); }
+	return y;
+}
+
+def branches(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	if n<3{ y[0]:=(λ(z:𝔹)mfree{ if k==1{ z:=X(z); } return z; })(y[0]); }
+	k=m+1;
+	w:=k*m;
+	y[w%2]:=H(y[w%2]);
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	repeat 3{
+		with{ w:=k%2; }do{
+			def g(z:𝔹)mfree{
+				if k%3==w{ z:=H(z); }
+				return z;
+			}
+			y[w]:=g(y[w]);
+		}
+		k=k*2+1;
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=assigned(n,y);
+			assigned(dup(n),z):=y;
+			z:=branches(n,z);
+			branches(dup(n),y):=z;
+			y:=loops(n,y);
+			loops(dup(n),z):=y;
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

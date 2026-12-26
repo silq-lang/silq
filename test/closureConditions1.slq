@@ -1,0 +1,44 @@
+// args: --run
+
+def f[n:!ℕ](const xs:𝔹^n,y:𝔹)mfree{
+	ys:=dup(xs);
+	def g(y:𝔹)mfree{
+		i:=0;
+		if ys[i]{ y:=X(y); }
+		else{ forget(i); y:=H(y); }
+		return y;
+	}
+	return g(y);
+}
+def first[n:!ℕ](const xs:𝔹^n,const c:𝔹,y:𝔹)mfree{
+	def g(y:𝔹)mfree{
+		for i in 0..n{ if !xs[i]{ return X(y); } }
+		return H(y);
+	}
+	if c{ y:=g(y); }
+	else{ y:=X(y); }
+	return y;
+}
+def copies[n:!ℕ](const xs:𝔹^n,const c:𝔹,y:𝔹)mfree{
+	def g(y:𝔹)mfree{
+		zs:=xs;
+		if zs[0]{ return X(y); }
+		for x in xs{ if !x{ return X(y); } }
+		return H(y);
+	}
+	if c{ y:=g(y); }
+	else{ y:=X(y); }
+	return y;
+}
+def main(){
+	xs:=[H(0),H(0)];
+	c:=H(0);
+	y:=f(xs,0);
+	f(xs,0):=y;
+	y:=first(xs,c,1);
+	first(xs,c,1):=y;
+	y:=copies(xs,c,1);
+	copies(xs,c,1):=y;
+	(a,b):=xs;
+	assert(measure(H(a),H(b),H(c))==(0,0,0));
+}

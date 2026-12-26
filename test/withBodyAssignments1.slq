@@ -1,0 +1,58 @@
+// args: --run
+
+def assigned(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	with{ y[1]:=H(y[1]); }do{
+		w:=dup(k);
+		with{ y[1]:=H(y[1]); }do{
+			k=3;
+			m+=1;
+			if w==1{ y[0]:=X(y[0]); }
+		}
+		if m==3{ y[1]:=X(y[1]); }
+	}
+	return y;
+}
+
+def components(n:!ℕ,y:𝔹^2)mfree{
+	a:=[n,2,1]; m:=1:!ℕ;
+	with{ y[0]:=H(y[0]); }do{
+		if a[0]==1{ y[0]:=X(y[0]); }
+		with{ y[1]:=H(y[1]); }do{
+			a[0]=a[1];
+			m+=a[0];
+			if m==3{ y[0]:=X(y[0]); }
+		}
+		y[m%2]:=H(y[m%2]);
+	}
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	repeat 2{
+		if k==1{ y[0]:=H(y[0]); }
+		with{ y[1]:=H(y[1]); }do{
+			i:=0:!ℕ;
+			while i<n{ k=i; i+=1; }
+			m+=k;
+			if m==2{ y[0]:=X(y[0]); }
+		}
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=assigned(n,y);
+			assigned(dup(n),z):=y;
+			z:=components(n,z);
+			components(dup(n),y):=z;
+			y:=loops(n,y);
+			loops(dup(n),z):=y;
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

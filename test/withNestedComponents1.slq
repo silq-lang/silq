@@ -1,0 +1,53 @@
+// args: --run
+
+def updates(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n==1,n==2]:!𝔹^2;
+	with{
+		with{ y[0]:=H(y[0]); }do{ x[1]:=X(x[1]); }
+		if x[1]{ y[1]:=H(y[1]); }
+	}do{ if x[0]{ y[1]:=X(y[1]); } }
+	return (x,y);
+}
+
+def swaps(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n==1,n==2]:!𝔹^2;
+	with{
+		with{ w:=dup(n); if w<2{ y[1]:=X(y[1]); } }do{ with{ y[1]:=H(y[1]); }do{ (x[0],x[1]):=(x[1],x[0]); } }
+	}do{ if x[0]{ y[1]:=H(y[1]); } }
+	return (x,y);
+}
+
+def reversed(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n<2,n>0]:!𝔹^2;
+	with{ y[0]:=H(y[0]); }do{ x[1]:=X(x[1]); if x[1]{ y[1]:=H(y[1]); } }
+	if x[1]{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def forgets(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		if n<2{ w:=n+1; }else{ w:=dup(n); }
+		if w%2==1{ y[0]:=H(y[0]); }
+		if n==1{ forget(w); }else{ y[1]:=X(y[1]); forget(w); }
+	}do{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(x,y):=updates(n,y);
+			assert(x==[n==1,n==2]);
+			updates(dup(n),z):=(x,y);
+			(x,z):=swaps(n,z);
+			assert(x==[n==1,n==2]);
+			swaps(dup(n),y):=(x,z);
+			y:=reversed(n,y);
+			reversed(dup(n),z):=y;
+			z:=forgets(n,z);
+			forgets(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

@@ -1,0 +1,56 @@
+// args: --run
+
+def increment(y:𝔹,k:!ℕ)mfree{
+	if k%2==1{ y:=H(y); }
+	return (y,k+1);
+}
+
+def exchange(y:𝔹^2,x:!𝔹^2)mfree{
+	(a,b):=x;
+	if a{ y[0]:=H(y[0]); }
+	return (y,[b,a]);
+}
+
+def calls(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); x:=[n==1,n<2]:!𝔹^2;
+	(y[0],k):=increment(y[0],k);
+	(y,x):=exchange(y,x);
+	if n<3{ (y[1],k):=increment(y[1],k); }
+	if x[1]{ y[k%2]:=X(y[k%2]); }
+	return ((k,x),y);
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	repeat 3{ (y[0],k):=increment(y[0],k); }
+	for i in 0..2{ (y[1],k):=let{ k+=i; t:=H(y[1]); }in (t,k); }
+	if k==4{ y[0]:=X(y[0]); }
+	return y;
+}
+
+def transformation(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	with{
+		(y[0],k):=increment(y[0],k);
+		with{ w:=dup(n); y[1]:=H(y[1]); }do{ (y[1],k):=let{ k+=w; t:=X(y[1]); }in (t,k); }
+		if k>2{ (y[0],l):=increment(y[0],dup(k)); (y[1],l):=increment(y[1],l); }
+	}do{ if k==3{ y[0]:=X(y[0]); } }
+	return (k,y);
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(r,y):=calls(n,y);
+			assert(r==(if n<3 then n+2 else n+1,[n<2,n==1]));
+			calls(dup(n),z):=(r,y);
+			z:=loops(n,z);
+			loops(dup(n),y):=z;
+			(k,y):=transformation(n,y);
+			assert(k==n);
+			transformation(dup(n),z):=(k,y);
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

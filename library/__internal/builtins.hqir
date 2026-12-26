@@ -82,34 +82,32 @@ def silq_builtin.cindex_d($n, $qts, $i, %arr) [noinline]
 	return %r
 
 def silq_builtin.qindex.0($n, $qt, $ilen, $k, $ci, %arr, %i)
+	$lit0 := literal[0]
 	$lit2 := literal[2]
-	$littrue := literal[true]
 	$qt_qubit := literal[qt_qubit]
 
-	$at_leaf := int_cmp_eq($k, $ilen)
+	$at_leaf := int_cmp_eq($k, $lit0)
+	if[$at_leaf=1] %x_leaf := qfree_call[silq_builtin.cindex_i]($n, $qt, $ci, %arr)
 
-	if[$at_leaf=1] $leaf_ok := int_cmp_lt($ci, $n)
-	if[$at_leaf=1, $leaf_ok=0] %x_leaf_bad := qfree_call[qbuiltin.error]()
-	if[$at_leaf=1, $leaf_ok=1] %x_leaf_good := qfree_call[silq_builtin.cindex_i]($n, $qt, $ci, %arr)
-	if[$at_leaf=1] %x_leaf := cmerge($leaf_ok) <- %x_leaf_bad, %x_leaf_good
+	if[$at_leaf=0] $k1 := int_linear[-1, 1]($k)
+	if[$at_leaf=0] $bit_value := int_pow($lit2, $k1)
+	if[$at_leaf=0] $ci_if1 := int_linear[0, 1, 1]($ci, $bit_value)
+	if[$at_leaf=0] $if1_ok := int_cmp_lt($ci_if1, $n)
+	if[$at_leaf=0] %idx_bit := qfree_call[silq_builtin.cindex_i]($ilen, $qt_qubit, $k1, %i)
 
-	if[$at_leaf=0] %idx_bit := qfree_call[silq_builtin.cindex_i]($ilen, $qt_qubit, $k, %i)
+	if[$at_leaf=0, $if1_ok=0, %idx_bit=0] %ok_if0 := qfree_call[qbuiltin.alloc_unit]()
+	if[$at_leaf=0, $if1_ok=0, %idx_bit=1] %ok_if1 := qfree_call[qbuiltin.error]()
+	if[$at_leaf=0, $if1_ok=0] %ok := qmerge(%idx_bit) <- %ok_if0, %ok_if1
+	if[$at_leaf=0, $if1_ok=0] qfree_call_rev[qbuiltin.alloc_unit]() <- %ok
 
-	if[$at_leaf=0] $bit_mask := int_pow($lit2, $k)
-	if[$at_leaf=0] $masked_ci := int_bit_and[-1]($ci, $bit_mask)
-	if[$at_leaf=0] $bit_was_set := int_cmp_eq($masked_ci, $bit_mask)
-	if[$at_leaf=0] $ci_toggled := int_bit_xor($ci, $bit_mask)
-	if[$at_leaf=0] $bit_needs_set := bool_xor($bit_was_set, $littrue)
-	if[$at_leaf=0] $ci_if1 := cond($bit_needs_set, $ci, $ci_toggled)
+	if[$at_leaf=0, $if1_ok=0] %x_one := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $k1, $ci, %arr, %i)
 
-	if[$at_leaf=0] $k1 := int_linear[1, 1]($k)
-	if[$at_leaf=0, %idx_bit=1] %x_if1_out := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $k1, $ci_if1, %arr, %i)
+	if[$at_leaf=0, $if1_ok=1, %idx_bit=1] %x_if1_out := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $k1, $ci_if1, %arr, %i)
+	if[$at_leaf=0, $if1_ok=1, %idx_bit=0] %x_if0_out := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $k1, $ci, %arr, %i)
+	if[$at_leaf=0, $if1_ok=1] %x_two := qmerge(%idx_bit) <- %x_if0_out, %x_if1_out
 
-	if[$at_leaf=0] $k2 := int_linear[1, 1]($k)
-	if[$at_leaf=0, %idx_bit=0] %x_if0_out := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $k2, $ci, %arr, %i)
-
-	if[$at_leaf=0] %x_rec := qmerge(%idx_bit) <- %x_if0_out, %x_if1_out
-	if[$at_leaf=0] qfree_call_rev[silq_builtin.cindex_i]($ilen, $qt_qubit, $k, %i) <- %idx_bit
+	if[$at_leaf=0] %x_rec := cmerge($if1_ok) <- %x_one, %x_two
+	if[$at_leaf=0] qfree_call_rev[silq_builtin.cindex_i]($ilen, $qt_qubit, $k1, %i) <- %idx_bit
 
 	%x := cmerge($at_leaf) <- %x_rec, %x_leaf
 	return %x
@@ -119,7 +117,7 @@ def silq_builtin.qindex($n, $qt, $ilen, %arr, %i) [noinline]
 	$n_gz := int_cmp_lt($lit0, $n)
 	if[$n_gz=0] $r := abort()
 	if[$n_gz=0] %x0 := qfree_call[qbuiltin.error]()
-	if[$n_gz=1] %x1 := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $lit0, $lit0, %arr, %i)
+	if[$n_gz=1] %x1 := qfree_call[silq_builtin.qindex.0]($n, $qt, $ilen, $ilen, $lit0, %arr, %i)
 	%x := cmerge($n_gz) <- %x0, %x1
 	return %x
 
@@ -196,56 +194,48 @@ def silq_builtin.cswap_d($n, $qts1, $qts2, $n_l) <- %arr, %val [noinline]
 def silq_builtin.qswap.0($n, $qt, $ilen, $k, $ci, %i) <- %arr, %val
 	$lit0 := literal[0]
 	$lit2 := literal[2]
-	$littrue := literal[true]
 	$qt_qubit := literal[qt_qubit]
 
-	$at_leaf := int_cmp_eq($k, $ilen)
+	$at_leaf := int_cmp_eq($k, $lit0)
 	%arr_rec, %arr_leaf := csplit($at_leaf) <- %arr
 	%val_rec, %val_leaf := csplit($at_leaf) <- %val
 
-	if[$at_leaf=1] $leaf_ok := int_cmp_lt($ci, $n)
-	if[$at_leaf=1] %arr_leaf_err, %arr_leaf_ok := csplit($leaf_ok) <- %arr_leaf
-	if[$at_leaf=1] %val_leaf_err, %val_leaf_ok := csplit($leaf_ok) <- %val_leaf
+	if[$at_leaf=1] $dummy := qt_dummy($qt)
+	if[$at_leaf=1] %tmp1 := qfree_call[qbuiltin.alloc_bitvec]($qt, $dummy)
+	if[$at_leaf=1] %arr_leaf_1, %val_leaf_out := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf, %tmp1
 
-	if[$at_leaf=1, $leaf_ok=0] qfree_call_rev[qbuiltin.error]() <- %arr_leaf_err
-	if[$at_leaf=1, $leaf_ok=0] qfree_call_rev[qbuiltin.error]() <- %val_leaf_err
-	if[$at_leaf=1, $leaf_ok=0] %arr_leaf_bad := qfree_call[qbuiltin.error]()
-	if[$at_leaf=1, $leaf_ok=0] %val_leaf_bad := qfree_call[qbuiltin.error]()
+	if[$at_leaf=1] %tmp2 := qfree_call[qbuiltin.alloc_bitvec]($qt, $dummy)
+	if[$at_leaf=1] %arr_leaf_2, %tmp2_out := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf_1, %tmp2
+	if[$at_leaf=1] qfree_call_rev[qbuiltin.alloc_bitvec]($qt, $dummy) <- %tmp2_out
 
-	if[$at_leaf=1, $leaf_ok=1] $dummy := qt_dummy($qt)
-	if[$at_leaf=1, $leaf_ok=1] %tmp1 := qfree_call[qbuiltin.alloc_bitvec]($qt, $dummy)
-	if[$at_leaf=1, $leaf_ok=1] %arr_leaf_1, %saved_elem := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf_ok, %tmp1
+	if[$at_leaf=1] %arr_leaf_out, %tmp3_out := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf_2, %val_leaf
+	if[$at_leaf=1] qfree_call_rev[qbuiltin.alloc_bitvec]($qt, $dummy) <- %tmp3_out
 
-	if[$at_leaf=1, $leaf_ok=1] %tmp2 := qfree_call[qbuiltin.alloc_bitvec]($qt, $dummy)
-	if[$at_leaf=1, $leaf_ok=1] %arr_leaf_2, %tmp2_out := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf_1, %tmp2
-	if[$at_leaf=1, $leaf_ok=1] qfree_call_rev[qbuiltin.alloc_bitvec]($qt, $dummy) <- %tmp2_out
+	if[$at_leaf=0] $k1 := int_linear[-1, 1]($k)
+	if[$at_leaf=0] $bit_value := int_pow($lit2, $k1)
+	if[$at_leaf=0] $ci_if1 := int_linear[0, 1, 1]($ci, $bit_value)
+	if[$at_leaf=0] $if1_ok := int_cmp_lt($ci_if1, $n)
+	if[$at_leaf=0] %arr_one, %arr_two := csplit($if1_ok) <- %arr_rec
+	if[$at_leaf=0] %val_one, %val_two := csplit($if1_ok) <- %val_rec
+	if[$at_leaf=0] %idx_bit := qfree_call[silq_builtin.cindex_i]($ilen, $qt_qubit, $k1, %i)
 
-	if[$at_leaf=1, $leaf_ok=1] %arr_leaf_good, %tmp3_out := qfree_call[silq_builtin.cswap_i]($n, $qt, $ci) <- %arr_leaf_2, %val_leaf_ok
-	if[$at_leaf=1, $leaf_ok=1] qfree_call_rev[qbuiltin.alloc_bitvec]($qt, $dummy) <- %tmp3_out
+	if[$at_leaf=0, $if1_ok=0, %idx_bit=0] %ok_if0 := qfree_call[qbuiltin.alloc_unit]()
+	if[$at_leaf=0, $if1_ok=0, %idx_bit=1] %ok_if1 := qfree_call[qbuiltin.error]()
+	if[$at_leaf=0, $if1_ok=0] %ok := qmerge(%idx_bit) <- %ok_if0, %ok_if1
+	if[$at_leaf=0, $if1_ok=0] qfree_call_rev[qbuiltin.alloc_unit]() <- %ok
 
-	if[$at_leaf=1] %arr_leaf_out := cmerge($leaf_ok) <- %arr_leaf_bad, %arr_leaf_good
-	if[$at_leaf=1] %val_leaf_out := cmerge($leaf_ok) <- %val_leaf_bad, %saved_elem
+	if[$at_leaf=0, $if1_ok=0] %arr_one_out, %val_one_out := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $k1, $ci, %i) <- %arr_one, %val_one
 
-	if[$at_leaf=0] %idx_bit := qfree_call[silq_builtin.cindex_i]($ilen, $qt_qubit, $k, %i)
-	if[$at_leaf=0] %arr_if0, %arr_if1 := qsplit(%idx_bit) <- %arr_rec
-	if[$at_leaf=0] %val_if0, %val_if1 := qsplit(%idx_bit) <- %val_rec
+	if[$at_leaf=0, $if1_ok=1] %arr_if0, %arr_if1 := qsplit(%idx_bit) <- %arr_two
+	if[$at_leaf=0, $if1_ok=1] %val_if0, %val_if1 := qsplit(%idx_bit) <- %val_two
+	if[$at_leaf=0, $if1_ok=1, %idx_bit=1] %arr_if1_out, %val_if1_out := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $k1, $ci_if1, %i) <- %arr_if1, %val_if1
+	if[$at_leaf=0, $if1_ok=1, %idx_bit=0] %arr_if0_out, %val_if0_out := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $k1, $ci, %i) <- %arr_if0, %val_if0
+	if[$at_leaf=0, $if1_ok=1] %arr_two_out := qmerge(%idx_bit) <- %arr_if0_out, %arr_if1_out
+	if[$at_leaf=0, $if1_ok=1] %val_two_out := qmerge(%idx_bit) <- %val_if0_out, %val_if1_out
 
-	if[$at_leaf=0] $bit_mask := int_pow($lit2, $k)
-	if[$at_leaf=0] $masked_ci := int_bit_and[-1]($ci, $bit_mask)
-	if[$at_leaf=0] $bit_was_set := int_cmp_eq($masked_ci, $bit_mask)
-	if[$at_leaf=0] $ci_toggled := int_bit_xor($ci, $bit_mask)
-	if[$at_leaf=0] $bit_needs_set := bool_xor($bit_was_set, $littrue)
-	if[$at_leaf=0] $ci_if1 := cond($bit_needs_set, $ci, $ci_toggled)
-
-	if[$at_leaf=0] $k1 := int_linear[1, 1]($k)
-	if[$at_leaf=0, %idx_bit=1] %arr_if1_out, %val_if1_out := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $k1, $ci_if1, %i) <- %arr_if1, %val_if1
-
-	if[$at_leaf=0] $k2 := int_linear[1, 1]($k)
-	if[$at_leaf=0, %idx_bit=0] %arr_if0_out, %val_if0_out := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $k2, $ci, %i) <- %arr_if0, %val_if0
-
-	if[$at_leaf=0] %arr_rec_out := qmerge(%idx_bit) <- %arr_if0_out, %arr_if1_out
-	if[$at_leaf=0] %val_rec_out := qmerge(%idx_bit) <- %val_if0_out, %val_if1_out
-	if[$at_leaf=0] qfree_call_rev[silq_builtin.cindex_i]($ilen, $qt_qubit, $k, %i) <- %idx_bit
+	if[$at_leaf=0] %arr_rec_out := cmerge($if1_ok) <- %arr_one_out, %arr_two_out
+	if[$at_leaf=0] %val_rec_out := cmerge($if1_ok) <- %val_one_out, %val_two_out
+	if[$at_leaf=0] qfree_call_rev[silq_builtin.cindex_i]($ilen, $qt_qubit, $k1, %i) <- %idx_bit
 
 	%arr2 := cmerge($at_leaf) <- %arr_rec_out, %arr_leaf_out
 	%val2 := cmerge($at_leaf) <- %val_rec_out, %val_leaf_out
@@ -261,7 +251,7 @@ def silq_builtin.qswap($n, $qt, $ilen, %i) <- %arr, %val [noinline]
 	if[$n_gz=0] qfree_call_rev[qbuiltin.error]() <- %val_0
 	if[$n_gz=0] %arr2_0 := qfree_call[qbuiltin.error]()
 	if[$n_gz=0] %val2_0 := qfree_call[qbuiltin.error]()
-	if[$n_gz=1] %arr2_1, %val2_1 := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $lit0, $lit0, %i) <- %arr_1, %val_1
+	if[$n_gz=1] %arr2_1, %val2_1 := qfree_call[silq_builtin.qswap.0]($n, $qt, $ilen, $ilen, $lit0, %i) <- %arr_1, %val_1
 	%arr2 := cmerge($n_gz) <- %arr2_0, %arr2_1
 	%val2 := cmerge($n_gz) <- %val2_0, %val2_1
 	return %arr2, %val2

@@ -1853,7 +1853,14 @@ struct QState{
 			}
 			if(tag==Tag.closure&&r.tag==Tag.closure){ // (by the values that they capture, as copies of a function can have other texts, e.g., copies of nested closures whose captures have other names; also where the texts are equal, as the values distinguish closures of the same function, e.g., the terms of `(λ()⇒q,p)` for `q:=H(0:𝔹); p:=H(0:𝔹);`, which were ordered as they happened to be stored)
 				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`)
-				else return closure.context.classicalCompare!op(*r.closure.context);
+				else{
+					if(closure.context&&r.closure.context) return closure.context.classicalCompare!op(*r.closure.context);
+					static if(op=="=="){ // (a function without a context captures nothing: those at the top level are compared by their declarations)
+						if(closure.context||r.closure.context) return false;
+						auto a=closure.fun,b=r.closure.fun;
+						return a is b||a.canonicalSource is b.canonicalSource||!a.isToplevelDeclaration()||!b.isToplevelDeclaration();
+					}else return mixin(`(closure.context?1:0) `~op~` (r.closure.context?1:0)`);
+				}
 			}
 			static if(op=="=="||op=="!="){
 				enum complexSupported=[Tag.cval];

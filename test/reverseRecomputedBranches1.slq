@@ -1,0 +1,42 @@
+// args: --run
+
+def fail():⊥{ assert(false); }
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	with{
+		if n<3{
+			(k,m)=(m,k);
+			if k+m<9{ w:=m%2; i:=0:!ℕ; while i<2{ i+=1; } k+=1; }else{ fail(); }
+			y[w]:=H(y[w]);
+		}
+		y[k%2]:=X(y[k%2]);
+	}do{ y[m%2]:=H(y[m%2]); }
+	return ((k,m),y);
+}
+
+def assignments(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	repeat 2{
+		if m<5{
+			(k,m)=(m,k+1);
+			if k<9{ v:=k==1; i:=2:!ℕ; do{ i=i*2; }while i<n; m+=k; }else{ y[0]:=X(y[0]); assert(false); }
+			if v{ y[m%2]:=H(y[m%2]); }
+		}
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			(r,y):=loops(n,y);
+			assert(r==(n,1));
+			loops(dup(n),z):=(r,y);
+			z:=assignments(n,z);
+			assignments(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

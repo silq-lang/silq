@@ -1,0 +1,50 @@
+// args: --run
+
+def shortened(n:!ℕ,y:𝔹^2)mfree{
+	with{
+		b:=[n,1]:!ℕ[];
+		if n>1{ b~=[n]; }
+		if b.length>2{ b=b[0..b.length sub 2]; }
+		y[b.length%2]:=H(y[b.length%2]);
+	}do{ if b.length==1{ y[0]:=X(y[0]); } }
+	return y;
+}
+
+def outside(n:!ℕ,y:𝔹^2)mfree{
+	b:=[n,1]:!ℕ[];
+	with{
+		while b.length<n+2{ b~=[b.length]; }
+		k:=b.length;
+		y[k%2]:=H(y[k%2]);
+	}do{ if k==3{ y[0]:=X(y[0]); } }
+	return (b,y);
+}
+
+def exchange(y:𝔹^2,x:!𝔹^2)mfree{
+	(a,b):=x;
+	if a{ y[0]:=H(y[0]); }
+	return (y,[b,a]);
+}
+
+def explicit(n:!ℕ,y:𝔹^2)mfree{
+	x:=[n==1,n<3]:!𝔹^2;
+	with{ (y,x):=exchange(y,move(x)); }do{ if x[0]{ y[0]:=X(y[0]); } }
+	return (x,y);
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=shortened(n,y);
+			shortened(dup(n),z):=y;
+			(b,z):=outside(n,z);
+			assert(b.length==2);
+			outside(dup(n),y):=(b,z);
+			(x,y):=explicit(n,y);
+			assert(x==[n==1,n<3]);
+			explicit(dup(n),z):=(x,y);
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

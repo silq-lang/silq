@@ -1,0 +1,26 @@
+// args: --run
+
+def f(n:!ℕ,c:!𝔹,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ; v:=false;
+	if k%2==1{ (k,m)=(m,k); }else{
+		a:=k; k:=m;
+		if n<3{
+			if c{ forget(v); v:=true; w:=k; }else{ w:=k; k:=w+1; }
+			if w==1{ y[0]:=H(y[0]); }
+		}
+		if c{ if v{ b:=move(k); } }
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..8{
+			c:=s div 4==1;
+			y:=[s%2==1,s div 2%2==1]:𝔹^2;
+			y:=f(n,c,y);
+			f(dup(n),dup(c),z):=y;
+			assert(measure(z)==[s%2==1,s div 2%2==1]);
+		}
+	}
+}

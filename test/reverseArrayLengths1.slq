@@ -1,0 +1,47 @@
+// args: --run
+
+def lengths(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); b:=[n,1]:!ℕ[];
+	k+=b.length;
+	if k%2==1{ y[0]:=H(y[0]); }
+	b~=[k];
+	if b.length==k{ y[1]:=X(y[1]); }
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); b:=[n,1]:!ℕ[];
+	repeat 2{
+		k+=b.length;
+		y[k%2]:=H(y[k%2]);
+		if n>1{ b~=[k]; }
+	}
+	return (k,y);
+}
+
+def bodies(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n);
+	with{ y[0]:=H(y[0]); }do{
+		b:=[n,1]:!ℕ[];
+		if n<2{ y[1]:=X(y[1]); }
+	}
+	k+=b.length;
+	y[k%2]:=H(y[k%2]);
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=lengths(n,y);
+			lengths(dup(n),z):=y;
+			(k,z):=loops(n,z);
+			assert(k==(if n>1 then n+5 else n+4));
+			loops(dup(n),y):=(k,z);
+			y:=bodies(n,y);
+			bodies(dup(n),z):=y;
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

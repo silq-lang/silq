@@ -2,7 +2,7 @@
 
 def f(xs:𝔹^4,const j:!ℕ)mfree{
 	v:=j*2;
-	with { u:=1; } do { /// TODO
+	with { u:=1; } do {
 		for i in 0..2 {
 			forget(v);
 			v:=u+i;
@@ -14,6 +14,7 @@ def f(xs:𝔹^4,const j:!ℕ)mfree{
 }
 
 def main(){
-	r:=measure(reverse(f)((1,0,1,0):𝔹^4,1)); /// TODO
+	r:=measure(reverse(f)((1,0,1,0):𝔹^4,1));
+	assert(r==[1,1,1,0]);
 	return r;
 }

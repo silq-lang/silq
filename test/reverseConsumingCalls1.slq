@@ -1,0 +1,39 @@
+// args: --run
+
+def next(k:!ℕ)⇒k+1;
+
+def updates(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=1:!ℕ;
+	if n<3{
+		(k,m):=(m,k);
+		m+=next(k);
+		y[n%2]:=H(y[n%2]);
+	}
+	return y;
+}
+
+def products(n:!ℕ,y:𝔹^2)mfree{
+	k:=dup(n); m:=3:!ℕ;
+	repeat 2{
+		if m>2{
+			(k,m):=(m,k);
+			m*=2;
+			m+=(λ(l:!ℕ)⇒l*2)(k);
+			y[m%2]:=X(y[m%2]);
+		}
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=updates(n,y);
+			updates(dup(n),z):=y;
+			z:=products(n,z);
+			products(dup(n),y):=z;
+			assert(measure(y)==[s%2==1,s div 2==1]);
+		}
+	}
+}

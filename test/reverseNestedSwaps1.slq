@@ -1,0 +1,44 @@
+// args: --run
+
+def swaps(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,0,n];
+	if n<3{
+		(a[0],a[2])=(a[2],a[0]);
+		if n==1{ y[0]:=H(y[0]); }
+	}
+	return y;
+}
+
+def assignments(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,0,n]; k:=dup(n); m:=1:!ℕ;
+	if n<3{
+		a[0]=k+1;
+		if a[0]==2{ y[1]:=H(y[1]); }
+	}else{ repeat 3{ (k,m):=(m,k); } y[m%2]:=X(y[m%2]); }
+	return y;
+}
+
+def loops(n:!ℕ,y:𝔹^2)mfree{
+	a:=[2,0,n];
+	for i in 0..2{
+		if a[0]==1{ y[0]:=H(y[0]); }
+		(a[i],a[2])=(a[2],a[i]);
+		if a[i]==2{ y[1]:=X(y[1]); }
+	}
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..4{
+			y:=[s%2==1,s div 2==1]:𝔹^2;
+			y:=swaps(n,y);
+			swaps(dup(n),z):=y;
+			z:=assignments(n,z);
+			assignments(dup(n),y):=z;
+			y:=loops(n,y);
+			loops(dup(n),z):=y;
+			assert(measure(z)==[s%2==1,s div 2==1]);
+		}
+	}
+}

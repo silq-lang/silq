@@ -1,0 +1,38 @@
+// args: --run
+
+def moves(n:!ℕ,c:!𝔹,y:𝔹^2)mfree{
+	k:=n%2==1;
+	with{
+		if n<3{
+			if c{ w:=dup(n); }else{ a:=k; k:=a; w:=n+1; }
+			y[w%2]:=H(y[w%2]);
+		}
+	}do{ if k{ y[1]:=X(y[1]); } }
+	return y;
+}
+
+def changes(n:!ℕ,c:!𝔹,y:𝔹^2)mfree{
+	k:=n%2==1;
+	with{
+		l:=dup(k);
+		if n<3{
+			if c{ w:=dup(n); }else{ a:=l; l:=X(a); w:=n+1; }
+			y[w%2]:=H(y[w%2]);
+		}
+	}do{ if l{ y[1]:=X(y[1]); } }
+	return y;
+}
+
+def main(){
+	for n in 0..4{
+		for s in 0..8{
+			c:=s div 4==1;
+			y:=[s%2==1,s div 2%2==1]:𝔹^2;
+			y:=moves(n,c,y);
+			moves(dup(n),dup(c),z):=y;
+			z:=changes(n,c,z);
+			changes(dup(n),dup(c),y):=z;
+			assert(measure(y)==[s%2==1,s div 2%2==1]);
+		}
+	}
+}

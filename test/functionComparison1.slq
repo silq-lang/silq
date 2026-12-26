@@ -1,0 +1,22 @@
+// args: --run
+
+def apply(const f:!(𝔹→mfree 𝔹),y:𝔹)mfree{
+	g:=dup(f);
+	y:=g(y);
+	forget(g=f);
+	return y;
+}
+def main(){
+	fs:=[X,H,Z]:(𝔹!→mfree 𝔹)^3;
+	gs:=dup(fs);
+	forget(gs=fs);
+	k:=2;
+	g:=λ(x:!ℕ)lifted⇒x+k;
+	h:=dup(g);
+	forget(h=g);
+	assert(g(1)==3);
+	y:=apply(X,0:𝔹);
+	y:=apply(fs[0],y);
+	y:=apply(fs[1],apply(fs[1],y));
+	assert(!measure(y));
+}
