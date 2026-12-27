@@ -1,0 +1,58 @@
+// args: --run
+
+def conditional(c:𝔹,d:𝔹)mfree{
+	(a,b):=(false:𝔹,dup(d));
+	for step in 0..1{
+		s:=false:𝔹;
+		if c{
+			b=false;
+			s=true;
+		}
+		if s{ a=true; }
+	}
+	forget(b);
+	d:=H(d);
+	return (a,c,d);
+}
+def nested(a:uint[2],b:𝔹,c:𝔹^2)mfree{
+	(x,y):=(b⊕1,a+a);
+	for i in 0..2{
+		t:=dup(c[1]);
+		repeat 2{
+			t=0;
+			if a>1{
+				if b⊕1{ t=(a>y)&dup(c[i]); }
+				t=0;
+			}
+		}
+		x=t⊕1;
+	}
+	a[0]:=H(a[0]);
+	return (x,y,a,b,c);
+}
+def vectors(a:𝔹,b:𝔹,c:𝔹)mfree{
+	(x,y):=([dup(a),0:𝔹],dup(b));
+	repeat 2{
+		v:=[dup(a),dup(c)];
+		if c{
+			v=[true,false];
+			y=v[0];
+		}
+		if v[1]{ x[0]=true; }
+		x[1]=v[0];
+	}
+	b:=H(b);
+	return (x,y,a,b,c);
+}
+def main(){
+	(a,c,d):=conditional(true:𝔹,false:𝔹);
+	assert(measure(a,c,H(d))==(1,1,0));
+	for k in [0,1,2,3]{
+		(x,y,a,b,c):=nested(k as uint[2],H(0:𝔹),[H(0:𝔹),H(0:𝔹)]);
+		a[0]:=H(a[0]);
+		(d,e):=c;
+		assert(measure(x,y,a,H(b),H(d),H(e))==(1,2·k%4,k,0,0,0));
+	}
+	(x,y,a,b,c):=vectors(0:𝔹,1:𝔹,1:𝔹);
+	assert(measure(x,y,a,H(b),c)==([0,1],1,0,1,1));
+}

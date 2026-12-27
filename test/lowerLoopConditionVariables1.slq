@@ -1,0 +1,38 @@
+// args: --run
+
+START:=2;
+def constant(const x:int[32]^10)lifted:int[32]^10{
+	od:=dup(x);
+	for k in 0..6{ if k<od[1]{ od[START+k]=7:int[32]; } }
+	return od;
+}
+def otherBranch(const x:int[32]^10)lifted:int[32]^10{
+	od:=dup(x);
+	for k in 0..6{
+		if k<od[1]{ od[START+k]=7:int[32]; }
+		else{ l:=k; od[2·START+l]=l as !int[32]; }
+	}
+	return od;
+}
+def parameter(const x:int[32]^10,s:!ℕ)lifted:int[32]^10{
+	od:=dup(x);
+	k:=0;
+	while k<6{
+		j:=2·k%5;
+		if j<od[1]{ od[s+j]=7:int[32]; }
+		k+=1;
+	}
+	return od;
+}
+def updates(x:𝔹^6)mfree{
+	for k in 0..4{ if x[1]{ x[START+k]:=X(x[START+k]); } }
+	return x;
+}
+def main(){
+	x:=vector(10,3:int[32]);
+	assert(measure(constant(x))==[3,3,7,7,7,3,3,3,3,3]);
+	assert(measure(otherBranch(x))==[3,3,7,7,7,3,3,3,4,5]);
+	assert(measure(parameter(x,1))==[3,7,7,7,7,7,3,3,3,3]);
+	assert(measure(x)==vector(10,3));
+	assert(measure(updates([0,1,0,1,0,1]:𝔹^6))==[0,1,1,0,1,0]);
+}

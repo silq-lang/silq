@@ -1,0 +1,51 @@
+// args: --run
+
+def T(n:!ℕ)⇒𝔹^n;
+def flip(x:T(1))mfree:T(1){ x[0]:=X(x[0]); return x; }
+def f1(x:T(1))mfree:T(1){
+	def f2(x:T(1))mfree:T(1){
+		def f3(x:T(1))mfree:T(1){
+			def f4(x:T(1))mfree:T(1){
+				def f5(x:T(1))mfree:T(1){
+					def f6(x:T(1))mfree:T(1){
+						def f7(x:T(1))mfree:T(1){
+							def f8(x:T(1))mfree:T(1){
+								def f9(x:T(1))mfree:T(1){
+									def f10(x:T(1))mfree:T(1){
+										def f11(x:T(1))mfree:T(1){
+											def f12(x:T(1))mfree:T(1){
+												def f13(x:T(1))mfree:T(1){
+													def f14(x:T(1))mfree:T(1){
+														def f15(x:T(1))mfree:T(1){
+															def f16(x:T(1))mfree:T(1)⇒flip(x);
+															return f16(x);
+														}
+														return f15(x);
+													}
+													return f14(x);
+												}
+												return f13(x);
+											}
+											return f12(x);
+										}
+										return f11(x);
+									}
+									return f10(x);
+								}
+								return f9(x);
+							}
+							return f8(x);
+						}
+						return f7(x);
+					}
+					return f6(x);
+				}
+				return f5(x);
+			}
+			return f4(x);
+		}
+		return f3(x);
+	}
+	return f2(x);
+}
+def main(){ assert(measure(f1([0:𝔹]))==[1]); }
