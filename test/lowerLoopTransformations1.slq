@@ -1,0 +1,56 @@
+// args: --run
+
+def unused(a:𝔹,b:𝔹,q:𝔹,k:!ℕ)mfree{
+	(t,n):=(dup(a),0);
+	do{
+		with{ h:=X(b); }do{
+			if h{ q:=X(q); }
+			t:=X(t);
+			n+=1;
+		}
+		if n%2==1{ q:=X(q); }
+	}while n<k;
+	b:=X(b);
+	if t{ q:=X(q); }
+	return (a,b,q);
+}
+def defined(a:𝔹,b:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=0;
+	do{
+		with{ h:=dup(b); }do{
+			t:=X(dup(a));
+			if h{ q⊕=t; }
+		}
+		n+=1;
+	}while n<k;
+	b:=X(b);
+	return (a,b,q,t);
+}
+def consumed(a:𝔹,b:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=(a|b);
+	for i in 0..k{
+		with{ h:=X(X(t)); }do{
+			if h{
+				q⊕=(b⊕t);
+				u:=(X(t)⊕a);
+			}
+		}
+		j:=0;
+		do{
+			j+=1;
+			if (t,1:𝔹)[0]{ g:=λ(const x:𝔹)lifted⇒q&x; }
+		}while j<2;
+	}
+	return (a,b,q);
+}
+def main(){
+	for i in 0..4{
+		(a,b):=(i%2==1,i div 2==1):𝔹×𝔹;
+		(a,b,q):=unused(a,b,0:𝔹,2);
+		forget(q=(1:𝔹)⊕a);
+		(a,b,q,t):=defined(a,b,0:𝔹,3);
+		forget((q,t)=(X(dup(b))&X(dup(a)),X(dup(a))));
+		(a,b,q):=consumed(a,b,0:𝔹,1);
+		forget((a,b,q)=((i%2==1):𝔹,(i div 2==1):𝔹,(i==1):𝔹));
+	}
+}

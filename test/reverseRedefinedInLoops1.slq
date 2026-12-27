@@ -1,0 +1,56 @@
+// args: --run
+
+def moved_(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=0;
+	for i in 0..k{
+		n:=move(n)+1;
+		q:=H(rotX(n,q));
+	}
+	return (a,q);
+}
+def component(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=[0,1];
+	for i in 0..k{
+		n[i%2]:=2*move(n[i%2])+1;
+		if a{ q:=H(rotX(n[1],q)); }
+	}
+	return (a,q);
+}
+def counter(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	i:=0;
+	while i<k{
+		q:=H(rotX(i+1,q));
+		i:=move(i)+1;
+	}
+	return (a,q);
+}
+def exchanged(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(m,n):=(k,[0,1]);
+	repeat 3{
+		if m<4{ (m,n[0]):=(move(n[0])+2,move(m)); }
+		q:=H(rotX(n[0]+3*m,q));
+	}
+	return (a,q);
+}
+def closures(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=[0,1];
+	n[0]:=1+move(n[0]);
+	f:=λ(const x:𝔹)lifted⇒dup(a);
+	f=λ(const x:𝔹)lifted⇒f(x);
+	if k<n[0]{ k=2*k+1; }else{ f=λ(const x:𝔹)lifted⇒X(dup(x)); }
+	if f(a){ q:=rotX(k,q); }
+	f=λ(const x:𝔹)lifted⇒dup(a);
+	if f(a){ q:=H(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(moved_,3)&&inverts(component,3)&&inverts(counter,3));
+	assert(inverts(exchanged,1)&&inverts(closures,0)&&inverts(closures,2));
+}

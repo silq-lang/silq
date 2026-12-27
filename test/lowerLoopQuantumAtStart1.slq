@@ -1,0 +1,24 @@
+// args: --run
+
+def f(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=[0,1];
+	(t,z):=(X(dup(a)),0);
+	for i in 0..k{
+		t=z;
+		(t,k)=(z,n[1]%2);
+		x:=[z,t,0];
+		q⊕=(x[2]⊕dup(t));
+	}
+	u:=t;
+	if u{ q:=X(q); }
+	u=z;
+	return (a,q);
+}
+def main(){
+	(a,q):=(H(0),0:𝔹);
+	(b,q):=f(dup(a),q,2);
+	forget((b,q)=(dup(a),0:𝔹));
+	(b,q):=f(dup(a),0:𝔹,0);
+	forget((b,q)=(dup(a),X(dup(a))));
+	assert(measure(H(a))==0);
+}

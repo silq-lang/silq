@@ -1,0 +1,42 @@
+// args: --run
+
+def variable(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	y:=[dup(a),X(dup(a))];
+	for i in 0..k{
+		(q,y[i%2]):=(H(q),X(y[i%2]));
+		q:=rotX(i,q);
+	}
+	if y[0]{ q:=X(q); }
+	return (a,q);
+}
+def components(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(x,y):=((q,k),(dup(a),X(dup(a))));
+	i:=0;
+	do{
+		(x[0],y[1]):=(rotX(i+1,x[0]),X(y[1]));
+		x[1]+=1;
+		i+=1;
+	}while i<k;
+	(q,n):=x;
+	return (a,rotY(n,q));
+}
+def counter(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(y,n):=([dup(a),X(dup(a))],[0,1]);
+	i:=0;
+	while i<k{
+		(y[i%2],n[1]):=(X(y[i%2]),move(n[1])+1);
+		if y[0]{ q:=rotX(n[1],q); }
+		i+=1;
+	}
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(variable,3)&&inverts(components,2)&&inverts(counter,2));
+}

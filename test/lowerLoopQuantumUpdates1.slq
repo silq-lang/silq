@@ -1,0 +1,30 @@
+// args: --run
+
+def f(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[dup(a),dup(a)];
+	i:=0;
+	do{
+		x[0]=1;
+		x[0]⊕=x[1];
+		q:=H(q);
+		i+=1;
+	}while i<k;
+	return (a,q);
+}
+def g(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=(dup(a),dup(a));
+	for i in 0..k{
+		x[1]=0;
+		if x[0]{ q:=X(q); }
+		x[1]⊕=x[0];
+	}
+	if x[1]{ q:=X(q); }
+	return (a,q);
+}
+def main(){
+	(a,q):=(H(0),0:𝔹);
+	(a,q):=f(a,q,2);
+	(b,q):=g(dup(a),q,3);
+	forget((b,q)=(a,0:𝔹));
+	assert(measure(H(a))==0);
+}

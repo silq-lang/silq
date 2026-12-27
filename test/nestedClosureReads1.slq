@@ -1,0 +1,71 @@
+// args: --run
+
+def f(const x:𝔹)lifted{
+	def g20(const y:𝔹)lifted{
+		def g19(const y:𝔹)lifted{
+			def g18(const y:𝔹)lifted{
+				def g17(const y:𝔹)lifted{
+					def g16(const y:𝔹)lifted{
+						def g15(const y:𝔹)lifted{
+							def g14(const y:𝔹)lifted{
+								def g13(const y:𝔹)lifted{
+									def g12(const y:𝔹)lifted{
+										def g11(const y:𝔹)lifted{
+											def g10(const y:𝔹)lifted{
+												def g9(const y:𝔹)lifted{
+													def g8(const y:𝔹)lifted{
+														def g7(const y:𝔹)lifted{
+															def g6(const y:𝔹)lifted{
+																def g5(const y:𝔹)lifted{
+																	def g4(const y:𝔹)lifted{
+																		def g3(const y:𝔹)lifted{
+																			def g2(const y:𝔹)lifted{
+																				def g1(const y:𝔹)lifted{
+																					return x⊕y;
+																				}
+																				return X(g1(y));
+																			}
+																			return X(g2(y));
+																		}
+																		return X(g3(y));
+																	}
+																	return X(g4(y));
+																}
+																return X(g5(y));
+															}
+															return X(g6(y));
+														}
+														return X(g7(y));
+													}
+													return X(g8(y));
+												}
+												return X(g9(y));
+											}
+											return X(g10(y));
+										}
+										return X(g11(y));
+									}
+									return X(g12(y));
+								}
+								return X(g13(y));
+							}
+							return X(g14(y));
+						}
+						return X(g15(y));
+					}
+					return X(g16(y));
+				}
+				return X(g17(y));
+			}
+			return X(g18(y));
+		}
+		return X(g19(y));
+	}
+	return g20(x);
+}
+def main(){
+	x:=H(0);
+	y:=f(x);
+	forget(y=1:𝔹);
+	assert(measure(H(x))==0);
+}

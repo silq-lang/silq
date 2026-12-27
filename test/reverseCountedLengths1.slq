@@ -1,0 +1,54 @@
+// args: --run
+
+def angle(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[0:𝔹];
+	for i in 0..k{ x~=[0]; }
+	if x[0]{ q:=X(q); }
+	q:=rotX(x.length,H(q));
+	return (a,q);
+}
+def named(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=vector(k,0:𝔹);
+	y:=x~[dup(a)];
+	y=y~x;
+	n:=y.length;
+	if y[0]{ q:=X(q); }
+	q:=H(rotX(n,q));
+	return (a,q);
+}
+def branches(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[]:𝔹[];
+	if k>1{ x~=[dup(a)]; }else{ x~=[0,1]; }
+	k+=x.length;
+	for i in 0..x.length{ q:=H(rotX(k,q)); }
+	return (a,q);
+}
+def condition(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[]:𝔹[];
+	i:=0;
+	while x.length<k+3{
+		x~=[dup(a),0];
+		i+=1;
+	}
+	q:=H(rotX(x.length+i,q));
+	return (a,q);
+}
+def converted(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[0:!𝔹];
+	for i in 0..k{ x~=[0]; }
+	x[1]=dup(a);
+	x~=[1];
+	q:=rotX(x.length,H(q));
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(angle,2)&&inverts(named,2)&&inverts(branches,1)&&inverts(branches,2));
+	assert(inverts(condition,2)&&inverts(converted,1));
+}

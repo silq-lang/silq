@@ -1,0 +1,48 @@
+// args: --run
+
+def component(v:𝔹^2,t:𝔹,k:!ℕ)mfree{
+	d:=dup(v[1]);
+	e:=d;
+	with { v[1]:=H(v[1]); } do { t:=rotX(k,t); }
+	return (v,t);
+}
+def conditional(v:𝔹^2,t:𝔹,k:!ℕ)mfree{
+	d:=dup(v[1]);
+	e:=d;
+	if e { t:=X(t); }
+	with {
+		if k==1 { v[1]:=X(v[1]); }
+		else { v[1]:=H(v[1]); }
+	} do { t:=rotX(k,t); }
+	return (v,t);
+}
+def controlled(v:𝔹^2,t:𝔹,k:!ℕ)mfree{
+	d:=dup(v[1]);
+	e:=d;
+	with { if t { v[1]:=X(v[1]); } } do { v[0]:=rotX(k,v[0]); }
+	return (v,t);
+}
+def loop(v:𝔹^2,t:𝔹,k:!ℕ)mfree{
+	d:=dup(v[1]);
+	e:=d;
+	for i in 0..2 {
+		with { v[i]:=X(v[i]); } do { if v[0] { t:=rotX(i+k,t); } }
+	}
+	return (v,t);
+}
+def duplicated(v:𝔹^2,t:𝔹,k:!ℕ)mfree{
+	with { v[1]:=H(v[1]); } do { if t { phase(k*π); } }
+	d:=dup(v[1]);
+	return (v,t);
+}
+def inverts(const f:𝔹^2×𝔹×!ℕ!→mfree 𝔹^2×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f([dup(a),dup(b)],a⊕b,k);
+	f(v,t,dup(k)):=r;
+	forget(t=a⊕b);
+	forget(v=[a,b]);
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(component,1)&&inverts(conditional,1)&&inverts(conditional,2)&&inverts(controlled,1)&&inverts(loop,1)&&inverts(duplicated,1));
+}

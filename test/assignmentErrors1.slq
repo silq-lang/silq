@@ -1,0 +1,29 @@
+def single(a:𝔹){
+	x:=dup(a);
+	x=X(a); /// error
+	return x;
+}
+def component(a:𝔹){
+	x:=[dup(a),dup(a)];
+	x[0]=X(a); /// error
+	return x;
+}
+def several(a:𝔹,k:!ℕ){
+	x:=[dup(a),dup(a)];
+	(x[0],k)=(X(a),k+1); /// error
+	y:=x;
+	return (y,k);
+}
+def index(a:𝔹,k:!ℕ){
+	x:=[dup(a),dup(a)];
+	(x[k%2],k)=(dup(a),k+1); /// error
+	return (a,x,k);
+}
+def bounds(a:𝔹,k:!ℕ){
+	x:=[dup(a),dup(a)];
+	(x[k..k+1],k)=([dup(a)],k+1); /// error
+	return (a,x,k);
+}
+def moved_(const a:𝔹){
+	return move(a); /// error
+}

@@ -1,0 +1,46 @@
+// args: --run
+
+def drop(q:𝔹)mfree:!ℕ{
+	forget(q=0:𝔹);
+	return 3;
+}
+def early(q:𝔹,k:!ℕ)mfree{
+	if k>2{ forget(q=0:𝔹); return k; }
+	forget(q=0:𝔹);
+	return 2*k;
+}
+def lengths[n:!ℕ](xs:𝔹^n)mfree:!ℕ{
+	forget(xs=vector(n,0:𝔹));
+	return n+3;
+}
+def returned(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	return (H(a),drop(q)+k);
+}
+def named(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=early(q,k);
+	a:=rotX(n,H(a));
+	return (a,k);
+}
+def conditional(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	if early(q,k)>1&&k<4{ a:=H(a); }else{ a:=X(a); }
+	return (a,k);
+}
+def loop(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	for i in 0..drop(q)-1{
+		c:=0:𝔹;
+		k+=early(c,i)+lengths([0:𝔹,0:𝔹]);
+		a:=rotX(k,H(a));
+	}
+	return (a,k);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×!ℕ,k:!ℕ){
+	a:=H(0);
+	r:=f(dup(a),0:𝔹,k);
+	f(b,q,dup(k)):=r;
+	forget((b,q)=(a,0:𝔹));
+	return measure(H(a))==0;
+}
+def main(){
+	assert(inverts(returned,1)&&inverts(named,2)&&inverts(named,3));
+	assert(inverts(conditional,1)&&inverts(conditional,5)&&inverts(loop,2));
+}

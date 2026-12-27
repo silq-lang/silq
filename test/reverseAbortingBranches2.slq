@@ -1,0 +1,66 @@
+// args: --run
+
+def defined(y:𝔹^2,c:!𝔹,k:!ℕ)mfree{
+	if k>5{ assert(false); }else{
+		m:=k;
+		for i in 0..2{
+			l:=m+1;
+			y[0]:=H(rotX(m,y[0]));
+			m=l;
+		}
+	}
+	y[m%2]:=X(y[m%2]);
+	return y;
+}
+def changed(y:𝔹^2,c:!𝔹,k:!ℕ)mfree{
+	(x,v):=([1,0]:!𝔹^2,0:!𝔹);
+	if k>5{ assert(false); }else{
+		do{ k+=1; y[0]:=H(y[0]); }while k<3;
+	}
+	if c{
+		(a,b):=x;
+		x:=v;
+		v:=a;
+	}else{
+		t:=v;
+		v:=t;
+		if k==0{
+			w:=1;
+			s:=(k,v);
+			(k,v):=(s[0]+1,s[1]);
+		}else{
+			w:=k;
+			if v&&x[0]{ y[1]:=X(y[1]); }
+		}
+		y[w%2]:=X(y[w%2]);
+	}
+	return y;
+}
+def types(y:𝔹^2,c:!𝔹,k:!ℕ)mfree{
+	(x,v):=([1,0]:!𝔹^2,0:!𝔹);
+	if k>5{ assert(false); }else{
+		for i in 0..2{ k+=1; y[0]:=H(rotX(k,y[0])); }
+	}
+	if c{
+		(a,b):=x;
+		x:=v;
+		v:=a;
+	}else{
+		w:=k;
+		if v&&x[0]{ y[1]:=X(y[1]); }
+		y[w%2]:=X(y[w%2]);
+	}
+	return y;
+}
+def inverts(const f:𝔹^2×!𝔹×!ℕ!→mfree 𝔹^2,c:!𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f([dup(a),dup(b)],c,k);
+	f(x,dup(c),dup(k)):=r;
+	forget(x=[a,b]);
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(defined,false,1)&&inverts(defined,true,2));
+	assert(inverts(changed,false,1)&&inverts(changed,true,2)&&inverts(changed,false,2));
+	assert(inverts(types,false,1)&&inverts(types,true,2));
+}

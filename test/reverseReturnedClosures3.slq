@@ -1,0 +1,38 @@
+// args: --run
+
+def pair(x:𝔹)mfree{
+	def second(y:𝔹){ return (X(x),H(y)); }
+	return second;
+}
+def curry(f:𝔹×𝔹!→mfree 𝔹×𝔹)⇒λ(x:𝔹)⇒λ(y:𝔹)mfree⇒f(x,y);
+def named(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	def g(){ return rotX(k,a); }
+	h:=g;
+	b:=h();
+	return (b,q);
+}
+def returned(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	h:=pair(a);
+	(a,q):=h(q);
+	q:=rotY(k,q);
+	return (a,q);
+}
+def curried(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=curry(λ(x:𝔹,y:𝔹)mfree⇒(H(y),rotX(k,x)));
+	h:=g(a);
+	return h(q);
+}
+def applied(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	for i in 0..k{ (a,q):=curry(λ(x:𝔹,y:𝔹)mfree⇒(H(y),x))(a)(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(named,1)&&inverts(returned,2)&&inverts(curried,3)&&inverts(applied,3));
+}

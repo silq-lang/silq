@@ -1,0 +1,42 @@
+// args: --run
+
+def appended(a:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	a:=a~[0];
+	a[2]:=X(a[2]);
+	if a[2]{ q:=H(q); }
+	return (a,q);
+}
+def updated(a:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	x:=[dup(a[0]),dup(a[1])];
+	x~=[0,1];
+	(b,c,d,e):=x;
+	x:=[b,c,dup(a[1])];
+	if x[2]{ q:=rotX(x.length,q); }
+	return (a,q);
+}
+def grown(a:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	x:=[0:!𝔹];
+	for i in 0..k{ x~=[i%2==1]; }
+	x[k%2]=dup(a[0]);
+	if x[0]{ q:=H(q); }
+	return (a,q);
+}
+def nested(a:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	x:=([0:!𝔹],k);
+	for i in 0..k{ x[0]~=[0]; x[1]+=1; }
+	(y,n):=x;
+	y[n%2]=dup(a[1]);
+	if y[0]{ q:=rotX(n,H(q)); }
+	return (a,q);
+}
+def inverts[τ](const f:𝔹^2×𝔹×!ℕ!→mfree τ,k:!ℕ){
+	(a,b,c):=(H(0),H(0),H(0));
+	r:=f([dup(a),dup(b)],dup(c),k);
+	f(x,q,dup(k)):=r;
+	forget((x,q)=([a,b],c));
+	return measure(H(a),H(b),H(c))==(0,0,0);
+}
+def main(){
+	assert(inverts(appended,1)&&inverts(updated,1));
+	assert(inverts(grown,2)&&inverts(grown,3)&&inverts(nested,2));
+}
