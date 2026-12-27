@@ -1,0 +1,26 @@
+def coerced(){
+	x:=[H(0),H(0)];
+	((l coerce !𝔹^1) coerce 𝔹^1)~(t coerce 𝔹^1):=x; /// error
+	return (l,t);
+}
+def annotated(){
+	x:=[H(0),H(0)];
+	((l:!𝔹^1):𝔹^1)~(t:𝔹^1):=x; /// error
+	return (l,t);
+}
+def converted(){
+	x:=[2,3];
+	((l:!𝔹^1):!ℕ^1)~(t:!ℕ^1):=x; /// error
+	return (l,t);
+}
+def unsafe(){
+	x:=[1,3];
+	((l coerce !𝔹^1):!ℕ^1)~(t:!ℕ^1):=x;
+	((m:!ℤ^1):!ℕ^1)~(u:!ℕ^1):=t~[4];
+	return (l,m,u);
+}
+def three(){
+	x:=[H(0),H(0),H(0)];
+	(l:!𝔹^1)~[q]~r:=x; /// error
+	return (l,q,r);
+}

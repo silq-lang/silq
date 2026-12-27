@@ -1,0 +1,62 @@
+def closure(x:𝔹)mfree{
+	def g(){
+		def h(){ return x; }
+		y:=X(x); /// error
+		return (h,y);
+	}
+	return g();
+}
+def inLambda(x:𝔹)mfree{
+	f:=(y:𝔹)⇒(x,y);
+	x:=X(x); /// error
+	return (f,x);
+}
+def inMove(x:𝔹)mfree{
+	def g(){
+		y:=move(x);
+		z:=X(x); /// error
+		return (y,z);
+	}
+	return g();
+}
+def definedBefore(x:𝔹)mfree{
+	def f(){ return x; }
+	def g(){
+		y:=X(x); /// error
+		return y;
+	}
+	return (f(),g());
+}
+def recursiveClosure(x:𝔹)mfree{
+	def g(){
+		def h(){ return g(); }
+		x:=X(x); /// error
+		return x;
+	}
+	return g();
+}
+def recursiveLambda(x:𝔹)mfree{
+	def g(){
+		f:=()⇒g();
+		x:=X(x); /// error
+		return x;
+	}
+	return g();
+}
+def recursiveCall(n:!ℕ,x:𝔹)mfree{
+	def g(n:!ℕ){
+		if n=0{ return x; }
+		y:=g(n sub 1);
+		x:=X(x); /// error
+		return (x,y);
+	}
+	return g(n);
+}
+def branches(b:!𝔹,x:𝔹)mfree{
+	def g(){
+		if b{ y:=move(x); }
+		else{ y:=X(x); }
+		return (x,y); /// error
+	}
+	return g();
+}

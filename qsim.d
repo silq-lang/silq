@@ -2227,7 +2227,7 @@ struct QState{
 			if(auto ut=cast(UnionTy)type) return memberType(ut.cod);
 			if(!type.freeIdentifiers.any!(id=>!id.meaning)) return type;
 			if(tag==Tag.array_){
-				if(auto tt=cast(TupleTy)type) if(tt.types.length==array_.length) return tupleTy(iota(array_.length).map!(i=>array_[i].memberType(tt.types[i])).array);
+				if(auto tt=cast(TupleTy)type) if(tt.length==array_.length) return tupleTy(iota(array_.length).map!(i=>array_[i].memberType(tt[i])).array);
 				if(auto vt=cast(VectorTy)type) return vectorTy(array_.length?array_[0].memberType(vt.next):vt.next,LiteralExp.makeInteger(array_.length));
 				if(auto at=cast(ArrayTy)type) return arrayTy(array_.length?array_[0].memberType(at.next):at.next);
 			}
@@ -2254,17 +2254,17 @@ struct QState{
 				case Tag.array_:
 					while(cast(ClassicalTy)view) view=(cast(ClassicalTy)view).inner;
 					if(cast(UnionTy)view) view=memberType(view);
-					if(!(cast(ArrayTy)view||cast(VectorTy)view||cast(TupleTy)view&&(cast(TupleTy)view).types.length==array_.length)) view=null;
+					if(!(cast(ArrayTy)view||cast(VectorTy)view||cast(TupleTy)view&&(cast(TupleTy)view).length==array_.length)) view=null;
 					auto ty=view?view:type;
 					Expression elementView(size_t i){
 						if(auto at=cast(ArrayTy)view) return at.next;
 						if(auto vt=cast(VectorTy)view) return vt.next;
-						if(auto tt=cast(TupleTy)view) return tt.types[i];
+						if(auto tt=cast(TupleTy)view) return tt[i];
 						return null;
 					}
 					auto elements=iota(array_.length).map!(i=>array_[i].toStringImpl(opt,elementView(i))).join(",");
 					bool uniform=cast(ArrayTy)ty||cast(VectorTy)ty; // (`[…]` if the elements have the same type, `(…)` for other tuples)
-					if(auto tt=cast(TupleTy)ty) uniform=tt.types.length&&tt.types.all!(t=>t==tt.types[0]);
+					if(auto tt=cast(TupleTy)ty) uniform=tt.length&&tt.runs.all!(run=>run.type==tt[0]);
 					if(uniform) return text("[",elements,"]");
 					return text("(",elements,array_.length==1?",":"",")");
 				case Tag.record:
@@ -2383,7 +2383,7 @@ struct QState{
 			Expression ety=null;
 			if(auto at=cast(ArrayTy)ty) ety=at.next;
 			else if(auto vt=cast(VectorTy)ty) ety=vt.next;
-			else if(auto tt=cast(TupleTy)ty) ety=tt.types[k];
+			else if(auto tt=cast(TupleTy)ty) ety=tt[k];
 			enforce(!!ety,text("cannot determine type of dummy value in `",v.type,"`"));
 			if(v.isClassical()) ety=ety.getClassical();
 			elements~=dummyOfType(ety);
@@ -3061,7 +3061,7 @@ struct QState{
 				ℤ i;
 				if(!value(ie.a,i)||i<0||i>=agg.array_.length) return false;
 				auto vt=cast(VectorTy)ty,tt=cast(TupleTy)ty;
-				auto ety=vt?vt.next:tt?tt.types[smallValue(i)]:null;
+				auto ety=vt?vt.next:tt?tt[smallValue(i)]:null;
 				return ety&&place(agg.array_[smallValue(i)],ety,path[1..$],val);
 			}
 			if(auto sl=cast(SliceExp)path[0]){
@@ -3243,7 +3243,7 @@ Expression classicalArrayExp(QState.Value v,Expression type=null){ // (a classic
 	}
 	Expression[] es;
 	foreach(i,ref e;v.array_){
-		Expression etype=tt?tt.types[i]:cast(VectorTy)type?(cast(VectorTy)type).next:cast(ArrayTy)type?(cast(ArrayTy)type).next:null;
+		Expression etype=tt?tt[i]:cast(VectorTy)type?(cast(VectorTy)type).next:cast(ArrayTy)type?(cast(ArrayTy)type).next:null;
 		Expression x=e.tag==QState.Value.Tag.array_?classicalArrayExp(e,etype):e.isℤ()?LiteralExp.makeInteger(e.asℤ()):null;
 		if(!x) return null;
 		es~=x;
@@ -3378,7 +3378,7 @@ struct Interpreter(QState){
 		this.qstate=qstate;
 		this.hasFrame=hasFrame;
 	}
-	static QState.Value[void*] globalConstantCache; // (values of top-level constants, see `globalConstantKey`)
+	static MapSX!(void*,QState.Value) globalConstantCache; // (values of top-level constants, see `globalConstantKey`)
 	static void* globalConstantKey(Identifier id){ // (`null` if the identifier does not stand for a top-level constant)
 		auto vd=cast(VarDecl)id.meaning;
 		if(!vd||!vd.scope_||!cast(TopScope)vd.scope_||!vd.isSemFinal()||vd.isSemError()) return null;
@@ -3450,7 +3450,11 @@ struct Interpreter(QState){
 				return ntype.eval();
 			}
 		}
-		if(auto tpl=cast(TupleTy)type) return tupleTy(zip(tpl.types,repeat(&this)).map!((tyself)=>tyself[1].evalType(tyself[0])).array);
+		if(auto tpl=cast(TupleTy)type){
+			ComponentRun[] runs;
+			foreach(run;tpl.runs) runs~=ComponentRun(evalType(run.type),run.count);
+			return tupleOfRuns(runs);
+		}
 		if(auto vec=cast(VectorTy)type){
 			auto next=evalType(vec.next);
 			auto num=runExp(vec.num);
@@ -3469,7 +3473,7 @@ struct Interpreter(QState){
 		}
 		if(auto vt=cast(VectorTy)type) return callsFunctions(vt.num)||closesWithCalls(vt.next);
 		if(auto at=cast(ArrayTy)type) return closesWithCalls(at.next);
-		if(auto tt=cast(TupleTy)type) return tt.types.any!(t=>closesWithCalls(t));
+		if(auto tt=cast(TupleTy)type) return tt.runs.any!(run=>closesWithCalls(run.type));
 		if(type.isSemEvaluated()) if(auto intTy=isFixedIntTy(type)) return callsFunctions(intTy.bits);
 		return false;
 	}
@@ -3485,7 +3489,7 @@ struct Interpreter(QState){
 		}
 		if(auto tt=cast(TupleTy)type){
 			auto ctt=cast(TupleTy)closed;
-			return ctt&&ctt.types.length==tt.types.length&&iota(tt.types.length).all!(i=>isClosedForm(ctt.types[i],tt.types[i]));
+			return ctt&&ctt.length==tt.length&&componentPairs(ctt,tt).all!(pair=>isClosedForm(pair.a,pair.b));
 		}
 		if(type.isSemEvaluated()) if(auto intTy=isFixedIntTy(type)){
 			auto cintTy=isFixedIntTy(closed);
@@ -3620,13 +3624,13 @@ struct Interpreter(QState){
 		if(!type) return false;
 		auto c=type.classinfo; // (no casts for other types: this is on the path of every expression, see `runExp`)
 		if(c is typeid(UnionTy)) return true;
-		if(c is typeid(TupleTy)) return (cast(TupleTy)type).types.any!mentionsUnion;
+		if(c is typeid(TupleTy)) return (cast(TupleTy)type).runs.any!(run=>mentionsUnion(run.type));
 		if(c is typeid(VectorTy)) return mentionsUnion((cast(VectorTy)type).next);
 		if(c is typeid(ArrayTy)) return mentionsUnion((cast(ArrayTy)type).next);
 		return false;
 	}
 	static Expression component(Expression type,size_t i){ // (the static type of a component, see `convertUnion`)
-		if(auto tt=cast(TupleTy)type) return i<tt.length?tt.types[i]:null;
+		if(auto tt=cast(TupleTy)type) return i<tt.length?tt[i]:null;
 		if(auto vt=cast(VectorTy)type) return vt.next;
 		if(auto at=cast(ArrayTy)type) return at.next;
 		return null;
@@ -3657,7 +3661,7 @@ struct Interpreter(QState){
 		if(auto tt=cast(TupleTy)type){
 			if(tt.length!=v.array_.length) return v.type;
 			Expression[] types;
-			foreach(i,ref e;v.array_) types~=valueType(e,tt.types[i]);
+			foreach(i,ref e;v.array_) types~=valueType(e,tt[i]);
 			return tupleTy(types);
 		}
 		auto vt=cast(VectorTy)type,at=cast(ArrayTy)type;
@@ -3732,7 +3736,7 @@ struct Interpreter(QState){
 		QState.Value[] elements;
 		bool changed=false;
 		foreach(i,e;v.array_){
-			elements~=unionView(e,tt?tt.types[i]:vt?vt.next:at.next,deep,component(stype,i),component(from,i),bindings);
+			elements~=unionView(e,tt?tt[i]:vt?vt.next:at.next,deep,component(stype,i),component(from,i),bindings);
 			changed|=elements[$-1]!is e;
 		}
 		return changed?QState.makeTuple(type,elements):v;
@@ -3826,8 +3830,7 @@ struct Interpreter(QState){
 			return next is at.next?te:arrayTy(next);
 		}
 		if(auto tt=cast(TupleTy)te){
-			auto types=tt.types.map!(t=>closeSizes(t)).array;
-			return types.equal!((a,b)=>a is b)(tt.types)?te:tupleTy(types);
+			return mapChanged!(type=>closeSizes(type))(tt);
 		}
 		if(isFixedIntTy(te)) return evalType(te);
 		return te;
@@ -3850,8 +3853,7 @@ struct Interpreter(QState){
 			return next?arrayTy(next):null;
 		}
 		if(auto tt=cast(TupleTy)e){
-			auto types=tt.types.map!(t=>part(t)).array;
-			return types.all!(t=>!!t)?tupleTy(types):null;
+			return mapComponents!part(tt);
 		}
 		auto ct=cast(ClassicalTy)e;
 		assert(!!ct);
@@ -4042,7 +4044,7 @@ struct Interpreter(QState){
 				// (e.g., a large table such as a texture, which an index would otherwise rebuild for each lookup)
 				auto globalKey=globalConstantKey(id);
 				if(globalKey){
-					if(auto cached=globalKey in globalConstantCache)
+					if(auto cached=globalConstantCache.getPtr(globalKey))
 						return id.constLookup?*cached:QState.dupValue(*cached);
 				}
 				if(auto init=id.getInitializer()){
@@ -4111,7 +4113,7 @@ struct Interpreter(QState){
 				SetX!Id declared,free; // (a `let` expression of a type can declare variables of the names of variables where the type is evaluated)
 				foreach(stmt;let.s.s) collectBoundNamesImpl(stmt,declared);
 				let.freeVarsImpl((Identifier id){ free.insert(id.id); return 0; }); // (as opposed to a variable that it redefines)
-				QState.Value[string] shadowed;
+				MapX!(string,QState.Value) shadowed;
 				foreach(name;declared) if(name !in free&&name.str in qstate.vars){ shadowed[name.str]=qstate.vars[name.str]; qstate.vars.remove(name.str); }
 				foreach(s;let.s.s) runStm(s,ret); // (its scope is closed after the result, which can read its witnesses)
 				enforce(!ret.state.length,"early returns from `let` statement not supported yet");
@@ -4915,8 +4917,17 @@ struct Interpreter(QState){
 			if(!a&&b) enforce(b.get<=len, format("need at least %s elements to split, only got %s",b.get,len));
 			if(a&&b) enforce(a.get+b.get==len, format("incompatible lengths for split: %s + %s ≠ %s",a.get,b.get,len));
 			auto e1=rhs[0.ℤ..mid],e2=rhs[mid.ℤ..len.ℤ];
-			assignTo(unwrap(ce.e1),convertTo(e1,ce.e1.type,true),replacements);
-			assignTo(unwrap(ce.e2),convertTo(e2,ce.e2.type,true),replacements);
+			void assignPart(Expression lhs,QState.Value part){ // (converted by all annotations, from the outside, e.g., to `!ℤ^1` and then to `!ℕ^1` for `(x coerce !ℕ^1) coerce !ℤ^1`)
+				for(;;){
+					part=convertTo(part,lhs.type,true);
+					auto tae=cast(TypeAnnotationExp)lhs;
+					if(!tae) break;
+					lhs=tae.e;
+				}
+				assignTo(lhs,part,replacements);
+			}
+			assignPart(ce.e1,e1);
+			assignPart(ce.e2,e2);
 		}else enforce(0,text("assignment to `",lhs,"` is not yet supported"));
 	}
 	void catAssignTo(Expression lhs,QState.Value rhs,AAssignExp.Replacement[] replacements){

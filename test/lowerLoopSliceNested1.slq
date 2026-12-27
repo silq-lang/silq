@@ -1,0 +1,46 @@
+// args: --run
+
+def count(const x:uint[4]^2,const k:uint[4])lifted:uint[4]^2{
+	r:=dup(x);
+	for a in 0..2{
+		if a<k{
+			for b in 0..1{
+				if b<k{
+					for c in 0..2{
+						for d in 0..1{
+							for e in 0..2{
+								if e<k{
+									for f in 0..1{
+										for g in 0..2{
+											for h in 0..1{
+												for i in 0..1{
+													for j in 0..1{
+														for l in 0..2{
+															v:=k+a+c;
+															if v>3{ r[l]=r[l]+g; }
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return r;
+}
+def main(){
+	k:=0:uint[4];
+	k[0]:=H(k[0]);
+	k[1]:=H(k[1]);
+	x:=vector(2,1:uint[4]);
+	r:=count(x,k);
+	(k,r,x):=measure(k,r,x);
+	assert(x==vector(2,1));
+	assert(r==[vector(2,1),vector(2,1),vector(2,3),vector(2,7)][k as !ℕ]);
+}

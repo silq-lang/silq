@@ -1,0 +1,73 @@
+// args: --run
+def updated(){
+	x:=vector(40,0);
+	x[3]=5;
+	x[4]=6;
+	x[39]=-1;
+	x[0..2]=[7,-8];
+	return x;
+}
+def reads(){
+	x:=updated();
+	(a,b,c):=(x[0..3],x[2..6],x[38..40]);
+	assert(a==[7,-8,0]&&b==[0,5,6,0]&&c==[0,-1]);
+	m:=0;
+	for i in 0..x.length{ m+=x[i]; }
+	assert(m==9&&x==updated()&&x!=vector(40,0));
+}
+def split(){
+	x:=vector(20,0)~vector(20,3:!ℕ);
+	x[2]:=H(x[2]);
+	x[30]=-3;
+	y:=measure(dup(x[3..20])~[1:𝔹]~dup(x[31..40]));
+	assert(y==vector(17,0)~[1]~vector(9,3));
+	(l coerce !𝔹^2)~z:=x;
+	[q]~r:=z;
+	assert(l==[0,0]&&r[0]==0&&r[17]==3&&r[27]==-3&&r.length==37);
+	q:=H(q);
+	forget(q=0);
+}
+def swapped(){
+	x:=vector(33,0:𝔹);
+	x[1]:=X(x[1]);
+	(x[1],x[32]):=(x[32],x[1]);
+	y:=measure(x);
+	assert(y==vector(32,0)~[1]);
+}
+def rotated(x:𝔹^35,const v:!ℕ^40,const k:!ℕ)mfree{
+	x[k]:=rotX(v[k]+1,x[k]);
+	(x[0],x[34]):=(x[34],x[0]);
+	return x;
+}
+def reversed(){
+	v:=vector(40,1);
+	v[7]=3;
+	x:=rotated(vector(35,0:𝔹),v,7);
+	y:=reverse(rotated)(x,v,7);
+	forget(y=vector(35,0:𝔹));
+}
+def uncomputed(){
+	(x,y):=(vector(35,0:𝔹),0:𝔹);
+	x[3]:=H(x[3]);
+	with{
+		z:=dup(x)~[1:𝔹]~vector(3,1);
+		z[0]:=X(z[0]);
+	}do{ if z[3]&&z[35]&&z[38]==1&&z[0]{ y:=X(y); } }
+	forget(y=x[3]);
+	x[3]:=H(x[3]);
+	forget(x=vector(35,0:𝔹));
+}
+def merged(c:!𝔹){
+	x:=vector(36,0);
+	if c{ x[5]=2; }else{ x[6]=-2; }
+	y:=x:!ℤ[];
+	return (x[5],x[6],y[5]+y[6],y.length);
+}
+def main(){
+	reads();
+	split();
+	swapped();
+	reversed();
+	uncomputed();
+	return (merged(true),merged(false));
+}

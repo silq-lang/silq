@@ -1,0 +1,35 @@
+// args: --run
+
+def components(){
+	x:=(0,0,H(0),1);
+	(l:!𝔹^2)~[q]~r:=x;
+	assert(l==[0,0]&&r==[1]);
+	return H(q);
+}
+def variables(){
+	x:=(3,H(0),-1);
+	[k]~[q]~[m]:=x;
+	assert(k+m==2);
+	return H(q);
+}
+def lengths(){
+	x:=(0:𝔹,1:𝔹,5,6,7);
+	(q:𝔹^2)~(k:!ℕ^2)~(l:!ℕ^1):=x;
+	assert(k[0]+k[1]+l[0]==18);
+	return measure(q);
+}
+def nested(){
+	x:=[1,2,3,4,5]:!ℕ[];
+	((a:!ℕ^1)~(b:!ℕ^2))~[c]~d:=x;
+	return (a,b,c,d);
+}
+def bits(){
+	x:=9:uint[4];
+	(a:uint[3] as 𝔹^3)~[b]:=x as 𝔹^4;
+	a+=3;
+	assert(measure(a,b)==(4,1));
+}
+def main(){
+	bits();
+	return (measure(components()),measure(variables()),lengths(),nested());
+}

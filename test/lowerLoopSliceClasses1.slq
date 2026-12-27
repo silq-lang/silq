@@ -1,0 +1,83 @@
+// args: --run
+
+def counted(const x:uint[3],const y:uint[3],const z:𝔹^3)lifted:uint[3]×uint[3]×𝔹^3{
+	a:=dup(x);
+	b:=dup(y);
+	c:=vector(3,0:𝔹);
+	for i in 0..3{
+		if z[i]{ a+=1; }
+		for j in 0..2{
+			if z[j]{ b+=1; }
+			c[i]=c[i] xorb (a>b);
+		}
+	}
+	return (a,b,c);
+}
+def step(const a:uint[3],const z:𝔹)lifted{
+	r:=dup(a);
+	if z{ r+=1; }
+	return r;
+}
+def unrolled(const x:uint[3],const y:uint[3],const z:𝔹^3)lifted:uint[3]×uint[3]×𝔹^3{
+	a0:=step(x,z[0]);
+	a1:=step(a0,z[1]);
+	a2:=step(a1,z[2]);
+	b0:=step(y,z[0]);
+	b1:=step(b0,z[1]);
+	b2:=step(b1,z[0]);
+	b3:=step(b2,z[1]);
+	b4:=step(b3,z[0]);
+	b5:=step(b4,z[1]);
+	return (a2,b5,[(a0>b0) xorb (a0>b1),(a1>b2) xorb (a1>b3),(a2>b4) xorb (a2>b5)]);
+}
+def consumed(const x:𝔹^2,const y:𝔹^2)mfree{
+	a:=dup(x) as uint[2];
+	b:=dup(y) as uint[2];
+	i:=0;
+	while i<3{
+		a+=b;
+		b+=i;
+		i+=1;
+	}
+	b[1]:=H(b[1]);
+	return b;
+}
+def separate(const x:𝔹^2,const y:𝔹^2)mfree{
+	a:=dup(x) as uint[2];
+	b:=dup(y) as uint[2];
+	c:=0:uint[2];
+	i:=0;
+	do{
+		a+=1;
+		c+=y as uint[2];
+		b=a xorb c;
+		i+=1;
+	}while i<3;
+	c[0]:=H(c[0]);
+	return (b,c);
+}
+def main(){
+	x:=vector(2,0:𝔹);
+	y:=vector(2,0:𝔹);
+	z:=vector(3,0:𝔹);
+	for i in 0..2{
+		x[i]:=H(x[i]);
+		y[i]:=H(y[i]);
+	}
+	for i in 0..3{ z[i]:=H(z[i]); }
+	r:=counted((x~[0:𝔹]) as uint[3],(y~[0:𝔹]) as uint[3],z);
+	forget(r=unrolled((x~[0:𝔹]) as uint[3],(y~[0:𝔹]) as uint[3],z));
+	b:=consumed(x,y);
+	b[1]:=H(b[1]);
+	forget(b=(y as uint[2])+3);
+	(b,c):=separate(x,y);
+	c[0]:=H(c[0]);
+	forget(b=((x as uint[2])+3) xorb (3*(y as uint[2])));
+	forget(c=3*(y as uint[2]));
+	for i in 0..2{
+		x[i]:=H(x[i]);
+		y[i]:=H(y[i]);
+	}
+	for i in 0..3{ z[i]:=H(z[i]); }
+	assert(measure(x,y,z)==(vector(2,0),vector(2,0),vector(3,0)));
+}

@@ -483,7 +483,7 @@ private bool valueIsZero(Expression exp) {
 private bool emptyByType(Expression ty) { // (a vector of length `0` or an empty tuple, whose values have no components; not an array type, of which `()` is a value as well)
 	ty = ast_exp.unfoldTypeVariable(ty);
 	if(auto vecTy = cast(ast_ty.VectorTy) ty) return valueIsZero(vecTy.num);
-	if(auto tupTy = cast(ast_ty.TupleTy) ty) return !tupTy.types.length;
+	if(auto tupTy = cast(ast_ty.TupleTy) ty) return !tupTy.length;
 	return false;
 }
 
@@ -494,7 +494,7 @@ private bool typeHasClassical(Expression ty) {
 		return true; // `⊥[]` carries classical length `0`
 	}
 	if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-		return tupTy.types.any!(typeHasClassical);
+		return tupTy.runs.any!(run => typeHasClassical(run.type));
 	}
 	if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 		return !valueIsZero(vecTy.num) && typeHasClassical(vecTy.next);
@@ -512,7 +512,7 @@ private bool typeHasQuantum(Expression ty) {
 	assert(ty);
 	if(!ast_ty.hasQuantumComponent(ty)) return false;
 	if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-		return tupTy.types.any!(typeHasQuantum);
+		return tupTy.runs.any!(run => typeHasQuantum(run.type));
 	}
 	if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 		return !valueIsZero(vecTy.num) && typeHasQuantum(vecTy.next);
@@ -535,7 +535,7 @@ private bool typeHasQDep(Expression ty) {
 	if(!ast_ty.hasClassicalComponent(ty)) return false;
 	if(!ast_ty.hasQuantumComponent(ty)) return false;
 	if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-		return tupTy.types.any!(subty => typeHasQDep(subty));
+		return tupTy.runs.any!(run => typeHasQDep(run.type));
 	}
 	if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 		return !valueIsZero(vecTy.num) && typeHasQDep(vecTy.next);
@@ -597,7 +597,7 @@ private ConvertFlags qpromoteFlags(Expression ty) {
 		return ConvertFlags.noop;
 	}
 	if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-		return tupTy.types.fold!((v, sub) => v | qpromoteFlags(sub))(ConvertFlags.noop);
+		return tupTy.runs.fold!((v, run) => v | qpromoteFlags(run.type))(ConvertFlags.noop);
 	}
 	if(auto vecTy = cast(ast_ty.VectorTy) ty) {
 		if(valueIsZero(vecTy.num)) return ConvertFlags.noop;
@@ -3825,8 +3825,8 @@ class ScopeWriter {
 		foreach(ref c; s.condQ) if(c.reg && rs.canFind(c.reg)) c.reg = r;
 	}
 
-	Variable[Id] genWholeVars(CondAny cond, Result result, ScopeWriter branch, size_t from, size_t to) { // (where the code after a conditional continues only `branch`, which aborts on some of its paths: the variables whose last versions in the branch the values of others are computed from, e.g., `x` for `if c { assert(false); } else { if !d { assert(false); } x:=H(x); t:=dup(x); }`. As for `genEagerMerges`, the uncomputations of those values after the conditional, e.g., of `t`, recompute them from the versions that the code after it reads: they exist on all paths, with error values on the ones that abort, and are split by the condition of these paths only where they are consumed, see `carry`)
-		Variable[Id] wholes;
+	MapX!(Id, Variable) genWholeVars(CondAny cond, Result result, ScopeWriter branch, size_t from, size_t to) { // (where the code after a conditional continues only `branch`, which aborts on some of its paths: the variables whose last versions in the branch the values of others are computed from, e.g., `x` for `if c { assert(false); } else { if !d { assert(false); } x:=H(x); t:=dup(x); }`. As for `genEagerMerges`, the uncomputations of those values after the conditional, e.g., of `t`, recompute them from the versions that the code after it reads: they exist on all paths, with error values on the ones that abort, and are split by the condition of these paths only where they are consumed, see `carry`)
+		MapX!(Id, Variable) wholes;
 		auto code = ccg.code.code[];
 		MapX!(QReg, Unit) feeds; // (the registers that the values of the variables of the branch are computed from)
 		foreach(name, ref var; branch.vars) if(var.value && var.value.hasQuantum) feeds[var.value._qreg] = unit;
@@ -5877,8 +5877,8 @@ class ScopeWriter {
 		}
 		auto rt = rhsType.isTupleTy(), lt = lhsType.isTupleTy();
 		if(!rt || !lt || rt.length != lt.length) return v;
+		if(!ast_ty.componentPairs(rt, lt).any!(pair => cast(ast_ty.UnionTy) pair.a && !cast(ast_ty.UnionTy) pair.b)) return v;
 		auto types = iota(rt.length).map!(i => rt[i]).array;
-		if(!iota(rt.length).any!(i => cast(ast_ty.UnionTy) types[i] && !cast(ast_ty.UnionTy) lt[i])) return v;
 		auto parts = valUnpack(types, v);
 		foreach(i; 0 .. rt.length) parts[i] = openedForLhs(parts[i], types[i], lt[i]);
 		rhsType = ast_ty.tupleTy(types);
@@ -5897,7 +5897,13 @@ class ScopeWriter {
 	}
 
 	void genLhs(Expression lhs, Value rhs, Expression rhsType) {
-		while(auto lhsE = cast(ast_exp.TypeAnnotationExp) lhs) lhs = lhsE.e;
+		while(auto lhsE = cast(ast_exp.TypeAnnotationExp) lhs) {
+			lhs = lhsE.e;
+			if(cast(ast_exp.TypeAnnotationExp) lhs) { // (first the conversion of the outer annotation, e.g., the check that a value is not negative for `(b coerce !𝔹) coerce !ℕ`)
+				rhs = genCoerce(rhs, rhsType, lhsE.type);
+				rhsType = lhsE.type;
+			}
+		}
 		if(auto ce = cast(ast_exp.CallExp) lhs)
 			return implLhs(ce, rhs, rhsType); // TODO: ok?
 		auto lhsType = assignedType(lhs);
@@ -5911,15 +5917,12 @@ class ScopeWriter {
 		if(!from || !to) return false;
 		if(!typeHasQuantum(to)) return typeHasQuantum(from) && typeHasClassical(to); // (not for a type without components, e.g., `𝔹^0` from a type variable `a` with the value `𝔹^n` where `n=0`: the conversion releases the quantum part, which has length `0`)
 		auto ft = from.isTupleTy(), tt = to.isTupleTy();
-		if(ft && tt && ft.length == tt.length) {
-			foreach(i; 0 .. ft.length)
-				if(requiresClassicalization(ft[i], tt[i])) return true;
-			return false;
-		}
+		if(ft && tt && ft.length == tt.length)
+			return ast_ty.componentPairs(ft, tt).any!(pair => requiresClassicalization(pair.a, pair.b));
 		Expression fe, te;
 		if(auto fa = cast(ast_ty.ArrayTy) from) fe = fa.next;
 		else if(auto fv = cast(ast_ty.VectorTy) from) fe = fv.next;
-		if(fe && !ft && tt) return iota(tt.length).any!(i => requiresClassicalization(fe, tt[i]));
+		if(fe && !ft && tt) return tt.runs.any!(run => requiresClassicalization(fe, run.type));
 		if(auto ta = cast(ast_ty.ArrayTy) to) te = ta.next;
 		else if(auto tv = cast(ast_ty.VectorTy) to) te = tv.next;
 		if(fe && te) return requiresClassicalization(fe, te);
@@ -6744,16 +6747,16 @@ class ScopeWriter {
 	static Expression[2][] condForgetReads(Expression cond, Expression condForget) { // (the reads of components of variables by `cond`, a quantum condition, whose versions in `condForget`, its derivation after the branches, are other ones, as the branches change other components, paired with those reads in `condForget`, by their locations; `null` if the condition reads such a variable otherwise or has local scopes, or such a read is not `const` or is not read as a whole)
 		if(ast_sem.hasLocalScope(cond)) return null;
 		static size_t[2] key(Expression x) { return [cast(size_t) x.loc.rep.ptr, x.loc.rep.length]; }
-		ast_exp.Identifier[size_t[2]] laterIds;
-		ast_exp.IndexExp[size_t[2]] laterReads;
+		MapX!(size_t[2], ast_exp.Identifier) laterIds;
+		MapX!(size_t[2], ast_exp.IndexExp) laterReads;
 		foreach(x; condForget.subexpressions) {
 			if(auto id = cast(ast_exp.Identifier) x) laterIds[key(id)] = id;
 			else if(auto ie = cast(ast_exp.IndexExp) x) laterReads[key(ie)] = ie;
 		}
 		bool changed(ast_exp.Identifier id) {
 			if(!id.meaning || !cast(ast_decl.VarDecl) id.meaning) return false;
-			auto lid = key(id) in laterIds;
-			return lid && (*lid).meaning !is id.meaning;
+			auto lid = laterIds.get(key(id), null);
+			return lid && lid.meaning !is id.meaning;
 		}
 		Expression[2][] r;
 		IdMapSX!(Expression, bool) bases, parted;
@@ -6764,9 +6767,9 @@ class ScopeWriter {
 		foreach(x; cond.subexpressions) if(auto ie = cast(ast_exp.IndexExp) x) {
 			auto id = cast(ast_exp.Identifier) ie.e;
 			if(!id || !changed(id)) continue;
-			auto lie = key(ie) in laterReads;
+			auto lie = laterReads.get(key(ie), null);
 			if(!lie || !ie.constLookup || !typeHasQuantum(ie.type) || ie in parted) return null;
-			r ~= [cast(Expression) ie, cast(Expression) *lie];
+			r ~= [cast(Expression) ie, cast(Expression) lie];
 			bases[id] = true;
 		}
 		foreach(x; cond.subexpressions) if(auto id = cast(ast_exp.Identifier) x) if(id !in bases && changed(id)) return null; // (also read otherwise)
@@ -6776,7 +6779,7 @@ class ScopeWriter {
 	bool keepCondReads(CondAny cond, size_t condStart, size_t condEnd, Expression[2][] keptPairs, IdMapSX!(Expression, Value)* keptReads) { // (the reads of `keptPairs` of the quantum condition of a conditional whose branches pass, whose code is from `condStart` to `condEnd`, are kept until after the branches if only their forgets there consume them, which are removed, see `forgetCond`: not if the code of the condition splits values, e.g., for `a&&x[0]`, whose merge consumes the read, nor if the code has been indexed for the interleaving of the branches of a conditional, whose indices the removal would invalidate, see `interleaveBranches`)
 		auto cw = ccg.code;
 		if(!cond.isQuantum || cw.numIndexed > condStart || cw.pendingSplits.any!(p => p[1] > condStart)) return false;
-		Unit[QReg] regs;
+		MapX!(QReg, Unit) regs;
 		foreach(kp; keptPairs) {
 			auto v = (*keptReads)[kp[0]];
 			if(!v || !v.hasQuantum || v.qreg is cond.qreg) return false;
@@ -6908,7 +6911,7 @@ class ScopeWriter {
 				this,
 			);
 			auto ret = result.retValue, retCond = result.retCond;
-			Variable[Id] wholes;
+			MapX!(Id, Variable) wholes;
 			if(continuesPartially && !retCond.condQ && !ast_sem.containsReturn(e.then) && !(e.othw && ast_sem.containsReturn(e.othw)))
 				wholes = rTrue.mayPass ? genWholeVars(cond, rTrue, ifTrue, i1, i2) : genWholeVars(cond.invert(), rFalse, ifFalse, i2, i3);
 			if(!retCond.condQ) carry(CondAny(retCond.condC), withCond(nscope, CondAny(retCond.condC))); // (the paths that return or abort, where a branch, or a nested conditional that the code after it continues, aborts, see `carry`; where they return, the branches split all variables)
@@ -8197,7 +8200,7 @@ class ScopeWriter {
 			getVectorLength(vecTy);
 			pinTypeDeep(vecTy.next);
 		} else if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-			foreach(t; tupTy.types) pinTypeDeep(t);
+			foreach(run; tupTy.runs) pinTypeDeep(run.type);
 		} else if(auto intTy = ast_ty.isFixedIntTy(ty)) {
 			getNumericBits(intTy);
 		} else if(auto zmodTy = ast_ty_isZmodTy(ty)) {
@@ -8230,7 +8233,7 @@ class ScopeWriter {
 				carry(vecTy.num);
 				rec(vecTy.next);
 			} else if(auto tupTy = cast(ast_ty.TupleTy) ty) {
-				foreach(t; tupTy.types) rec(t);
+				foreach(run; tupTy.runs) rec(run.type);
 			} else if(auto intTy = ast_ty.isFixedIntTy(ty)) {
 				carry(intTy.bits);
 			} else if(auto zmodTy = ast_ty_isZmodTy(ty)) {
@@ -10310,11 +10313,11 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 	}
 	assert(order.length == n, "no order of the branches of the conditional");
 	auto inserted = new IrStatement[][](n), appended = new IrStatement[][](n); // (before and after the statements)
-	Q!(CondC[], CondQ[])[QReg] partConds; // (the conditions under which they produce registers)
+	MapSX!(QReg, Q!(CondC[], CondQ[])) partConds; // (the conditions under which they produce registers)
 	QReg restricted(size_t k, QReg r, CondC[] added) { // (the part of a register that the statement `k` consumes on the paths where the conditions `added` hold, which hold on all of its paths: the other parts do not exist)
 		CondC[] cc;
 		CondQ[] cq;
-		if(auto pc = r in partConds) {
+		if(auto pc = partConds.getPtr(r)) {
 			cc = (*pc)[0];
 			cq = (*pc)[1];
 		} else {

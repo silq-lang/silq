@@ -1,0 +1,44 @@
+// args: --run
+
+def sorted(const c:𝔹^2)lifted{
+	x:=dup(c);
+	if dup(x[1]){ (x[0],x[1]):=(x[1],x[0]); }
+	return x;
+}
+def reversed(const c:𝔹^2)lifted{
+	x:=dup(c);
+	if x[1]⊕1{ (x[0],x[1]):=(x[1],x[0]); }
+	return x;
+}
+def flipped(const c:𝔹^2)lifted{
+	x:=dup(c);
+	if x[1]⊕1{ (x[0],x[1]):=(X(x[0]),X(x[1])); }
+	return x;
+}
+def assigned(const c:𝔹^2)lifted{
+	x:=dup(c);
+	if dup(x[1]){ (x[0],x[1])=(x[1]⊕1,x[0]⊕1); }
+	return x;
+}
+def repeated(const c:𝔹^2)lifted{
+	x:=dup(c);
+	for i in 0..3{
+		if x[i%2]⊕1{ (x[0],x[1]):=(x[1],x[0]); }
+	}
+	return x;
+}
+def main(){
+	c:=[H(0),H(0)];
+	x:=sorted(c);
+	forget(x=[c[0]|c[1],c[0]&c[1]]);
+	x:=reversed(c);
+	forget(x=[c[0]&c[1],c[0]|c[1]]);
+	x:=flipped(c);
+	forget(x=[c[0]⊕c[1]⊕1,1:𝔹]);
+	x:=assigned(c);
+	forget(x=[c[0]&(c[1]⊕1),c[1]&(c[0]⊕1)]);
+	x:=repeated(c);
+	forget(x=[c[0]|c[1],c[0]&c[1]]);
+	(c[0],c[1]):=(H(c[0]),H(c[1]));
+	assert(measure(c)==[0,0]);
+}

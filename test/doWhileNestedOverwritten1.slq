@@ -1,0 +1,46 @@
+// args: --run
+
+def overwritten(const b:𝔹,const c:𝔹^2)lifted{
+	x:=dup(b);
+	y:=0:𝔹;
+	i:=0;
+	do{
+		x:=X(x);
+		y=dup(x);
+		j:=0;
+		do{
+			y=dup(c[j]);
+			j+=1;
+		}while j<2;
+		i+=1;
+	}while i<3;
+	return (x,y);
+}
+def swapped(const b:𝔹,const c:𝔹^2)lifted{
+	(x,y,z):=(dup(b),0:𝔹,1:𝔹);
+	for i in 0..2{
+		x:=X(x);
+		y=x&c[i];
+		j:=0;
+		do{
+			y=1:𝔹;
+			(z,y)=(z&b,dup(c[j]));
+			j+=1;
+		}while j<1;
+	}
+	return (x,y,z);
+}
+def main(){
+	b:=H(0:𝔹);
+	c:=[H(0),H(0)];
+	(x,y):=overwritten(b,c);
+	forget(x=b⊕1);
+	forget(y=c[1]);
+	(x,y,z):=swapped(b,c);
+	forget(x=b);
+	forget(y=c[0]);
+	forget(z=b);
+	b:=H(b);
+	(c[0],c[1]):=(H(c[0]),H(c[1]));
+	assert(measure(b,c)==(0,[0,0]));
+}

@@ -1,0 +1,54 @@
+def components(){
+	x:=vector(1000000000000,0:𝔹);
+	x[3]:=H(x[3]);
+	(x[0],x[1]):=(x[1],x[0]);
+	return x;
+}
+def forgotten(){
+	x:=vector(1000000000000,0:𝔹);
+	forget(x=vector(1000000000000,0:𝔹));
+}
+def transformed(){
+	(x,y):=(vector(1000000000000,0:𝔹),0:𝔹);
+	with{ x[0]:=X(x[0]); }do{ if x[0]{ y:=X(y); } }
+	with{ z:=vector(1000000000000,0:𝔹); }do{ if z[0]{ y:=X(y); } }
+	return (x,y);
+}
+def step(x:𝔹^1000000000000,k:!ℕ)mfree{
+	x[k]:=H(x[k]);
+	t:=(x,k+1);
+	return t;
+}
+def reversed(){
+	y:=step(vector(1000000000000,0:𝔹),2);
+	step(z,2:!ℕ):=y;
+	return z;
+}
+def merged(){
+	if measure(H(0)){ x:=vector(1000000000000,0:!ℕ); }
+	else{ x:=vector(1000000000000,0:!ℤ); }
+	for i in 0..3{ x[i]+=1; }
+	return x:!ℤ[];
+}
+def nested(){
+	x:=vector(1000000,vector(1000000,0));
+	for i in 0..10{ x[2][3]=i; }
+	x[2][3]=5;
+	x[7][1]:=H(x[7][1]);
+	return x;
+}
+def concatenated(){
+	x:=vector(1000000000000,0)~vector(1000000000000,2);
+	y:=x~[H(0)];
+	(a coerce !ℕ^1500000000000)~b:=y;
+	return (a==a,b);
+}
+def takesVector(x:!ℕ^1000000000000)⇒x;
+def wrong1(){
+	x:=vector(1000000000000,0)~vector(1000000000000,2);
+	return x:!𝔹[]; /// error
+}
+def wrong2(){
+	x:=vector(1000000000000,-1);
+	return takesVector(x); /// error
+}
