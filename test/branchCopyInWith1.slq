@@ -1,0 +1,41 @@
+// args: --run
+
+def transformation(x:𝔹)mfree{
+	v:=dup(x);
+	with { if v { t:=v; } } do { }
+	return x;
+}
+def forgottenInTransformation(x:𝔹)mfree{
+	v:=dup(x);
+	with { if v { t:=v; forget(t=v); } } do { }
+	return x;
+}
+def otherBranch(x:𝔹)mfree{
+	v:=dup(x);
+	with { if v { t:=v; forget(t=v); } else { } } do { }
+	return x;
+}
+def bodyBranch(x:𝔹)mfree{
+	v:=dup(x);
+	with { } do { if v { t:=v; forget(t=v); } }
+	return x;
+}
+def changedTwice(x:𝔹)mfree{
+	v:=dup(x);
+	with { } do { if v { t:=v; t:=X(t); t:=X(t); forget(t=v); } }
+	return x;
+}
+def tuple(x:𝔹)mfree{
+	v:=dup(x);
+	with { } do { if v { (t,u):=(v,0:𝔹); forget(t=v); } }
+	return x;
+}
+def unchanged(const f:𝔹!→mfree 𝔹){
+	x:=H(0);
+	y:=f(dup(x));
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(unchanged(transformation)&&unchanged(forgottenInTransformation)&&unchanged(otherBranch)&&unchanged(bodyBranch)&&unchanged(changedTwice)&&unchanged(tuple));
+}

@@ -1,0 +1,48 @@
+// args: --run
+
+def flipped(x:𝔹,k:!ℕ)mfree{
+	if k%2==1 { x:=X(x); }
+	return (x,k+1);
+}
+def changed(q:𝔹,n:!ℕ)mfree{
+	for i in 0..3 {
+		t:=(i%4) as uint[2];
+		if t==1 { q:=X(q); }
+		i+=n;
+		if i%2==0 { q:=H(q); }
+	}
+	return q;
+}
+def assigned(q:𝔹,n:!ℕ)mfree{
+	for i in 0..3 {
+		t:=i%2==1:𝔹;
+		if t { q:=X(q); }
+		i=i*n;
+		s:=i%3==1:𝔹;
+		if s { q:=H(q); }
+	}
+	return q;
+}
+def components(q:𝔹,n:!ℕ)mfree{
+	y:=[q,0,1]:𝔹^3;
+	for i in 0..3 {
+		(y[i],n):=flipped(y[i],n);
+		(y[i],n):=flipped(y[i],n);
+	}
+	n=n%2;
+	for i in 0..3 {
+		(y[i],n):=flipped(y[i],n);
+		n=0;
+	}
+	return y;
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(changed,1)&&inverts(assigned,2)&&inverts(components,2));
+}

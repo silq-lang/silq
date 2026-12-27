@@ -1,0 +1,69 @@
+// args: --run
+
+def rotated[n:!ℕ](x:𝔹^n,k:!ℕ)mfree{ for i in 0..n{ x[i]:=rotX(k+i,x[i]); } return (x,k+n); }
+def paired[n:!ℕ][m:!ℕ](x:𝔹^n,y:𝔹^m,k:!ℕ)mfree{ return (x,y,k+n*m); }
+def recursively[n:!ℕ](x:𝔹^n,k:!ℕ)mfree:𝔹^n×!ℕ{
+	if n=0 { return (x,k); }
+	(y:𝔹^1)~(z:𝔹^(n-1)):=x;
+	y[0]:=rotX(k,y[0]);
+	(z,l):=recursively[n-1](z,k+1);
+	return ((y~z) coerce 𝔹^n,l);
+}
+def counted[n:!ℕ](x:𝔹^n,k:!ℕ)mfree{
+	m:=n;
+	for i in 0..n { x[i]:=rotX(k+i,x[i]); if i%2==0 { m+=k; } }
+	return (x,m);
+}
+def next[a:*](x:a,k:!ℕ)mfree{ return (x,k+1); }
+def explicit(q:𝔹^2,c:!ℕ)mfree{
+	(p,l):=rotated[2](q,c);
+	p[0]:=rotX(l,p[0]);
+	return p;
+}
+def inferred(q:𝔹^2,c:!ℕ)mfree{
+	(p,l):=rotated(q,c);
+	p[0]:=rotX(l,p[0]);
+	return p;
+}
+def twoLengths(q:𝔹^2,c:!ℕ)mfree{
+	(a,b):=q;
+	((a,),(b,),l):=paired[1][1]((a,),(b,),c);
+	a:=rotX(l,a);
+	return (a,b);
+}
+def recursive(q:𝔹^2,c:!ℕ)mfree{
+	(p,l):=recursively[2](q,c);
+	p[0]:=rotX(l,p[0]);
+	return p;
+}
+def repeated[n:!ℕ](q:𝔹^n,c:!ℕ)mfree{
+	(p,l):=counted(q,c);
+	(p,l):=counted(p,l);
+	for i in 0..n { p[i]:=rotX(l,p[i]); }
+	return p;
+}
+def checkRepeated(){
+	r:=repeated((0:𝔹,1:𝔹,1:𝔹),3:!ℕ);
+	repeated(z,3:!ℕ):=r;
+	return measure(z)==[0,1,1];
+}
+def anyType(q:𝔹,c:!ℕ)mfree{
+	(p,l):=next(q,c);
+	p:=rotX(l,p);
+	return p;
+}
+def checkAnyType(){
+	r:=anyType(0:𝔹,3:!ℕ);
+	anyType(z,3:!ℕ):=r;
+	return measure(z)==0;
+}
+def inverts[τ:*](const f:𝔹^2×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],n);
+	f(y,dup(n)):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(explicit,3)&&inverts(inferred,3)&&inverts(twoLengths,3)&&inverts(recursive,3)&&checkRepeated()&&checkAnyType());
+}

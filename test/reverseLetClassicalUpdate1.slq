@@ -1,0 +1,77 @@
+// args: --run
+
+def same(x:𝔹,j:!ℕ)mfree{ return (x,j); }
+def next(x:𝔹,j:!ℕ)mfree{ if j%2==0{ return (x,j+1); } return (H(x),0); }
+def conditional(x:𝔹,j:!ℕ)mfree{ if j==3{ x:=H(x); } return (x,j+1); }
+def component(k:!ℕ,q:𝔹^2)mfree{
+	(q[1],k):=next(same(q[1],k));
+	return q;
+}
+def checkComponent(){
+	(a,b):=(H(0),H(0));
+	r:=component(2:!ℕ,[a⊕b,0:𝔹]);
+	component(2:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def index(k0:!ℕ,k1:!ℕ,q:𝔹^2)mfree{
+	(q[k1%2],k0):=next(same(q[k1%2],k0));
+	return q;
+}
+def checkIndex(){
+	(a,b):=(H(0),H(0));
+	r:=index(2:!ℕ,1:!ℕ,[a⊕b,0:𝔹]);
+	index(2:!ℕ,1:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def withLocalFunction(k0:!ℕ,k1:!ℕ,q:𝔹^2)mfree{
+	def g(x:𝔹)mfree { l:=k0; l+=1; return (x,l); }
+	(q[0],c):=g(q[0]);
+	(q[k1%2],k0):=next(same(q[k1%2],k0));
+	return q;
+}
+def checkWithLocalFunction(){
+	(a,b):=(H(0),H(0));
+	r:=withLocalFunction(2:!ℕ,1:!ℕ,[a⊕b,0:𝔹]);
+	withLocalFunction(2:!ℕ,1:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def inWithBody(k:!ℕ,q:𝔹^2)mfree{
+	with { t:=q[1]; } do { (t,k):=let { (u,j):=next(t,k); (v,i):=next(u,j); } in (v,i); }
+	return q;
+}
+def checkInWithBody(){
+	(a,b):=(H(0),H(0));
+	r:=inWithBody(2:!ℕ,[a⊕b,0:𝔹]);
+	inWithBody(2:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def condition(k:!ℕ,q:𝔹^2)mfree{
+	(q[1],k):=next(same(q[1],k));
+	if k==3 { q[0]:=H(q[0]); }
+	return q;
+}
+def checkCondition(){
+	(a,b):=(H(0),H(0));
+	r:=condition(2:!ℕ,[a⊕b,0:𝔹]);
+	condition(2:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def lost(k:!ℕ,q:𝔹^2)mfree{
+	with { t:=q[1]; } do { (t,k):=let { (u,j):=conditional(t,k); (v,i):=conditional(u,j); } in (v,i); }
+	return q;
+}
+def checkLost(){
+	(a,b):=(H(0),H(0));
+	r:=lost(2:!ℕ,[a⊕b,0:𝔹]);
+	lost(2:!ℕ,x'):=r;
+	forget(x'=[a⊕b,0:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def main(){
+	assert(checkComponent()&&checkIndex()&&checkWithLocalFunction()&&checkInWithBody()&&checkCondition()&&checkLost());
+}

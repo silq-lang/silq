@@ -1,0 +1,23 @@
+// args: --run
+
+def branches(c:!𝔹){
+	x:=(λ()⇒3:uint[4])();
+	t:=0:uint[4];
+	with { y:=x; if c { v:=1; y+=v as uint[4]; } else { y+=2:uint[4]; } } do { t+=y; }
+	return (x,t);
+}
+def checkBranches(){
+	return measure(branches(true))==[3,4];
+}
+def oneBranch(c:!𝔹){
+	x:=(λ()⇒3:uint[4])();
+	t:=0:uint[4];
+	with { y:=x; if c { y+=1:uint[4]; } } do { t+=y; }
+	return (x,t);
+}
+def checkOneBranch(){
+	return measure(oneBranch(true))==[3,4];
+}
+def main(){
+	assert(checkBranches()&&checkOneBranch());
+}

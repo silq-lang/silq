@@ -1,0 +1,43 @@
+// args: --run
+
+def same(x:𝔹,j:!ℕ)mfree:𝔹{ return x; }
+def zero(j:!ℕ){ return 0; }
+def array(k1:!ℕ[],q2:𝔹,k0:!𝔹,q1:𝔹^2,q0:uint[2])mfree{
+	t2:=((k1[k1.length-1])%4) as uint[2];
+	same(t6,3):=q2;
+	q2:=t6;
+	k1[0]+=1;
+	t7:=t2==0;
+	return (q1,q2,q0);
+}
+def checkArray(){
+	(a,b):=(H(0),H(0));
+	x:=0 as uint[2];
+	y:=[a&b,a⊕b];
+	u:=a⊕b;
+	r:=array([1,0]:!ℕ[],u,false,y,x);
+	array([1,0]:!ℕ[],u',false,y',x'):=r;
+	forget(x'=0 as uint[2]);
+	forget(y'=[a&b,a⊕b]);
+	forget(u'=a⊕b);
+	return measure(H(a),H(b))==[0,0];
+}
+def copied(q0:𝔹,k0:!ℕ^2,q1:𝔹)mfree{
+	t1:=((k0[0])%4) as uint[2];
+	kL:=k0;
+	for i in 1..3 { with { t7:=t1[0]; } do { k1:=[zero((i%2)),i]; } kL=k1; }
+	return (q1,q0);
+}
+def checkCopied(){
+	(a,b):=(H(0),H(0));
+	x:=a⊕b;
+	y:=dup(b);
+	r:=copied(x,[1,3],y);
+	copied(x',[1,3],y'):=r;
+	forget(x'=a⊕b);
+	forget(y'=dup(b));
+	return measure(H(a),H(b))==[0,0];
+}
+def main(){
+	assert(checkArray()&&checkCopied());
+}

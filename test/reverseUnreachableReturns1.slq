@@ -1,0 +1,69 @@
+// args: --run
+
+def inRepeat(const d:𝔹,const c:!𝔹,q:𝔹)mfree:uint[2]×𝔹{
+	if c{
+		r:=(0:uint[2],)[1];
+		repeat 2{ if d{ return (r,q); } }
+		return (r,q);
+	}
+	return (1:uint[2],q);
+}
+def inFor(const d:𝔹,const c:!𝔹,q:𝔹)mfree:uint[2]×𝔹{
+	q:=H(q);
+	if c{
+		r:=(0:uint[2],)[1];
+		for i in 0..2{
+			if d{ return (r,q); }
+			q:=X(q);
+		}
+		q:=H(q);
+		return (r,q);
+	}
+	return (2:uint[2],X(q));
+}
+def inDoWhile(const d:𝔹,const c:!𝔹,q:𝔹)mfree:uint[2]×𝔹{
+	n:=2;
+	if c{
+		r:=(0:uint[2],)[1];
+		k:=0;
+		do{
+			k+=1;
+			if d{ return (r,q); }
+		}while k<n;
+		return (r,q);
+	}
+	return (3:uint[2],q);
+}
+def inEndlessLoop(const d:𝔹,const c:!𝔹,q:𝔹)mfree:uint[2]×𝔹{
+	if c{
+		r:=(0:uint[2],)[1];
+		while true{
+			if d{ return (r,q); }
+			q:=X(q);
+			return (r,q);
+		}
+	}
+	return (1:uint[2],X(q));
+}
+def inLocalFunction(const d:𝔹,const c:!𝔹,q:𝔹)mfree:uint[2]×𝔹{
+	def g(const e:𝔹,p:𝔹)mfree:uint[2]×𝔹{
+		if c{
+			r:=(0:uint[2],)[1];
+			for i in 0..2{ if e{ return (r,p); } }
+			return (r,p);
+		}
+		return (3:uint[2],p);
+	}
+	return g(d,q);
+}
+def inverts(const f:const 𝔹×const !𝔹×𝔹!→mfree uint[2]×𝔹){
+	(a,b):=(H(0),H(0));
+	r:=f(a,false,dup(b));
+	f(a,false,c):=r;
+	forget(c=b);
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(inRepeat)&&inverts(inFor)&&inverts(inDoWhile));
+	assert(inverts(inEndlessLoop)&&inverts(inLocalFunction));
+}

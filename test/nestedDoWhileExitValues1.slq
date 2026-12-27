@@ -1,0 +1,39 @@
+// args: --run
+
+def updated(b:𝔹,v:𝔹)mfree{
+	k:=0;
+	do{
+		k+=1;
+		j:=0;
+		do{
+			s:=dup(v);
+			t:=dup(b)⊕s;
+			j+=1;
+		}while j<2;
+		b:=X(b);
+	}while k<3;
+	return (b,v);
+}
+def pairs(b:𝔹,v:𝔹)mfree{
+	k:=0;
+	do{
+		k+=1;
+		j:=0;
+		do{
+			s:=dup(v);
+			(t,u):=(dup(b)⊕X(s),!v);
+			j+=1;
+		}while j<2;
+		b:=X(b);
+	}while k<3;
+	b⊕=u;
+	return (b,v);
+}
+def main(){
+	(x,y):=(H(0),H(0));
+	(a,b):=updated(dup(x),dup(y));
+	forget((a,b)=(!x,y));
+	(a,b):=pairs(dup(x),dup(y));
+	forget((a,b)=(x⊕y,y));
+	assert(measure(H(x),H(y))==(0,0));
+}

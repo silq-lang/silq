@@ -1,0 +1,69 @@
+// args: --run
+
+def localInLoop(q:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	for i in 0..n { k:=i%2; if k==1 { t:=X(t); } }
+	return q;
+}
+def overArray(k:!ℕ[],q:𝔹)mfree{
+	t:=dup(q);
+	for i in k { if i%2==0 { t:=X(t); } }
+	return q;
+}
+def checkOverArray(){
+	r:=overArray([1,2],1:𝔹);
+	overArray([1,2],z):=r;
+	return measure(z)==1;
+}
+def conditional(k:!ℕ[],q:𝔹)mfree{
+	if q { t:=1; } else { t:=0; }
+	for i in k { if i%2==0 { t:=X(t); } }
+	return q;
+}
+def checkConditional(){
+	r:=conditional([1,2],1:𝔹);
+	conditional([1,2],z):=r;
+	return measure(z)==1;
+}
+def overVector(q:𝔹,k:!ℕ^3)mfree{
+	t:=dup(q);
+	for i in k { t⊕=i==1; }
+	return q;
+}
+def checkOverVector(){
+	r:=overVector(1:𝔹,[3,1,2]);
+	overVector(z,[3,1,2]):=r;
+	return measure(z)==1;
+}
+def doWhile(q1:𝔹,k:!ℕ,q2:𝔹)mfree{
+	t:=dup(q2);
+	w:=0;
+	do { w+=1; p:=(q1,k); (q1,k):=p; t:=X(t); } while w<1;
+	return (q1,q2,k);
+}
+def checkDoWhile(){
+	r:=doWhile(1:𝔹,3,1:𝔹);
+	doWhile(x,3,y):=r;
+	return measure(x,y)==[1,1];
+}
+def nested(q1:𝔹,k:!ℕ,q2:𝔹)mfree{
+	if q2 { t:=dup(q2); } else { t:=dup(q2); }
+	w6:=0;
+	do { w6+=1; p:=(q1,k); (q1,k):=p; w9:=1; while w9>0 { w9-=1; t:=X(t); } } while w6<1;
+	return (q1,q2,k);
+}
+def checkNested(){
+	r:=nested(1:𝔹,3,1:𝔹);
+	nested(x,3,y):=r;
+	return measure(x,y)==[1,1];
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(localInLoop,3)&&checkOverArray()&&checkConditional()&&checkOverVector()&&checkDoWhile()&&checkNested());
+}

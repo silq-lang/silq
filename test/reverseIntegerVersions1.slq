@@ -1,0 +1,22 @@
+// args: --run
+
+def updated(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w) as uint[3];
+	if x { a+=3; }
+	if a==3 { y:=X(y); }
+	return y;
+}
+def branches(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	if x { a:=2:uint[2]; } else { a:=dup(w) as uint[2]; }
+	if a==1 { y:=X(y); }
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(updated)&&inverts(branches));
+}

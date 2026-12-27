@@ -1,0 +1,97 @@
+// args: --run
+
+def value(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do { t:=d&c; }
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def conditional(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			if c { t:=!d; } else { t:=dup(d); }
+		}
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def counted(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			if d { t:=(k%4) as uint[2]; } else { t:=(k%3+1) as uint[2]; }
+			u:=t==k%2;
+		}
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def closure(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			def f(const y:𝔹)lifted{ return c⊕y; }
+			t:=f(d);
+		}
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def inner(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			j:=0;
+			do {
+				if (j+k)%2==0 { t:=!d; } else { t:=d⊕c; }
+				j+=1;
+			} while j<2;
+		}
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def tuples(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			(t,u):=(d&c,!d);
+			v:=[t,u];
+		}
+		k+=1;
+	} while k<2;
+	return (d,q);
+}
+def used(const c:𝔹,d:𝔹,q:𝔹)mfree{
+	k:=0;
+	do {
+		q:=H(q);
+		with { s:=dup(q); } do {
+			(t,u):=(d⊕c,!d);
+		}
+		k+=1;
+	} while k<2;
+	if t { q:=X(q); }
+	if u&&t { q:=X(q); }
+	q⊕=d&!c;
+	return (d,q);
+}
+def keeps(const f:(const 𝔹)×𝔹×𝔹!→mfree 𝔹×𝔹){
+	(x,y,z):=(H(0),H(0),H(0));
+	(d,q):=f(x,dup(y),dup(z));
+	forget(d=y);
+	forget(q=z);
+	return measure(H(x),H(y),H(z))==(0,0,0);
+}
+def main(){
+	assert(keeps(value)&&keeps(conditional)&&keeps(counted)&&keeps(closure)&&keeps(inner)&&keeps(tuples)&&keeps(used));
+}

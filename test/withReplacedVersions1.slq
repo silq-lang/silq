@@ -1,0 +1,22 @@
+// args: --run
+
+def assigned(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	with { a:=dup(w); if x { a=0; } } do { if a { y:=X(y); } }
+	return y;
+}
+def promoted(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	with { a:=0:!𝔹; if x { a=1; } } do { if a { y:=X(y); } }
+	return y;
+}
+def integer(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	with { a:=0; if x { a=1; } } do { if a==1 { y:=X(y); } }
+	return y;
+}
+def twice(const f:const 𝔹×const 𝔹×𝔹!→mfree 𝔹){
+	(x,w):=(H(0),H(0));
+	y:=f(x,w,f(x,w,0));
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(twice(assigned)&&twice(promoted)&&twice(integer));
+}

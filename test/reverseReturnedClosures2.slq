@@ -1,0 +1,26 @@
+// args: --run
+
+def twoValues(x:𝔹,y:𝔹)qfree{
+	return λ()qfree⇒(x,y);
+}
+def constCapture(x:𝔹,const y:𝔹)qfree{
+	return λ()qfree⇒(x,dup(y));
+}
+def replacedComponent(x:𝔹^4)qfree{
+	with t:=X(x[0]) { f:=λ()qfree⇒dup(x[1]); }
+	return (x,f);
+}
+def main(){
+	(a,b):=(H(0),H(0));
+	f:=twoValues(dup(a),dup(b));
+	twoValues(x,y):=f;
+	forget((x,y)=(a,b));
+	g:=constCapture(dup(a),b);
+	constCapture(x,b):=g;
+	forget(x=a);
+	r:=replacedComponent([a&b,dup(b),dup(a),dup(a)]);
+	replacedComponent(z):=r;
+	forget(z=[a&b,dup(b),dup(a),dup(a)]);
+	s:=measure(H(a),H(b));
+	assert(s==(0,0));
+}

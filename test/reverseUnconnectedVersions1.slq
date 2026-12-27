@@ -1,0 +1,31 @@
+// args: --run
+
+def sameValue(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=x⊕w;
+	if w { y:=X(y); } else { if n<2 { forget(a); b:=1; } else { forget(a); b:=1; } a:=b:𝔹; }
+	return (a,y);
+}
+def otherValues(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=x⊕w;
+	if w { y:=X(y); } else { if n<2 { forget(a); b:=1; } else { forget(a); b:=0; } a:=b:𝔹; }
+	return (a,y);
+}
+def oneBranch(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=x⊕w;
+	if w { if n<2 { forget(a); b:=1; } else { forget(a); b:=0; } a:=b:𝔹; }
+	return (a,y);
+}
+def changedResult(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=x⊕w;
+	if w { if n<2 { y:=X(y); b:=1; } else { b:=0; } forget(a); a:=b:𝔹; }
+	return (a,y);
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0,n);
+	f(x,w,y,dup(n)):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(sameValue,1)&&inverts(otherValues,1)&&inverts(oneBranch,1)&&inverts(changedResult,1));
+}

@@ -1,0 +1,22 @@
+// args: --run
+
+def absorbed(x:𝔹,b:𝔹)qfree:𝔹{
+	x:=CNOT(b,x);
+	forget(b=0:𝔹);
+	return x;
+}
+def component(q:𝔹)mfree{
+	r:=vector(2,0:𝔹);
+	with { q:=absorbed(q,r[0]); t:=dup(r); } do { q:=X(q); }
+	return (q,r);
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(component));
+}

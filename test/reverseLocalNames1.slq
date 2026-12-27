@@ -1,0 +1,49 @@
+// args: --run
+
+def capturing(q:𝔹,k:!ℕ)mfree{
+	w:=0;
+	do {
+		w+=1;
+		def rotate(x:𝔹)mfree{ return (rotX(k,x),k); }
+		(q,c):=rotate(q);
+		def flip(){ q:=X(q); return q; }
+		q:=flip();
+	} while w<2;
+	return q;
+}
+def parameter(q:𝔹,k:!ℕ)mfree{
+	w:=0;
+	while w<2 {
+		w+=1;
+		def rotate(x:𝔹)mfree{ return (rotX(w,x),k+w); }
+		(q,c):=rotate(q);
+		def flip(q:𝔹){ q:=H(q); return q; }
+		q:=flip(q);
+	}
+	return q;
+}
+def closure(q:𝔹,k:!ℕ)mfree{
+	w:=0;
+	while w<2 {
+		w+=1;
+		def rotate(x:𝔹)mfree{
+			l:=w+k;
+			l=l%5;
+			return (rotY(l,x),l);
+		}
+		(q,c):=rotate(q);
+		def flip(){ return H(q); }
+		q:=flip();
+	}
+	return q;
+}
+def inverts(const f:𝔹×!ℕ!→mfree 𝔹,k:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),k);
+	f(y,dup(k)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(capturing,1)&&inverts(parameter,2)&&inverts(closure,3));
+}

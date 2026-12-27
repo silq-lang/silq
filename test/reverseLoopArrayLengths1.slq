@@ -1,0 +1,47 @@
+// args: --run
+
+def elements(q:𝔹,k:!ℕ[])mfree{
+	i:=0;
+	while i<2{
+		i+=1;
+		for j in k{ q:=rotY(j,q); }
+		k~=[i];
+	}
+	return q;
+}
+def nested(q:𝔹,k:!ℕ[])mfree{
+	i:=0;
+	do{
+		i+=1;
+		for j in k{ q:=rotY(j,q); }
+		l:=0;
+		do{
+			l+=1;
+			q:=rotX(k[0]+l,q);
+			k~=[l];
+		}while l<2;
+	}while i<2;
+	return q;
+}
+def lengths(q:𝔹,k:!ℕ[])mfree{
+	n:=0;
+	while k.length<5{
+		for j in k{ q:=rotY(j+n,q); }
+		if n%2==0{ k~=[n]; }else{ k=[n+1]~k; }
+		l:=dup(k);
+		l~=[n];
+		for j in l{ q:=rotX(j,q); }
+		n+=1;
+	}
+	return q;
+}
+def inverts(const f:𝔹×!ℕ[]!→mfree 𝔹){
+	a:=H(0);
+	r:=f(dup(a),[3,2]);
+	f(b,[3,2]:!ℕ[]):=r;
+	forget(b=a);
+	return measure(H(a))==0;
+}
+def main(){
+	assert(inverts(elements)&&inverts(nested)&&inverts(lengths));
+}

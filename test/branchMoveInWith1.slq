@@ -1,0 +1,30 @@
+// args: --run
+
+def letResult(x:𝔹,y:𝔹)mfree{
+	v:=dup(x);
+	with { a:=v; if v { t:=dup(let { (b,c):=(0:𝔹,v); } in b); forget(t=0); } } do { if a { y:=X(y); } }
+	return (x,y);
+}
+def component(x:𝔹,y:𝔹)mfree{
+	(u,v):=(dup(x),dup(x));
+	with { a:=[u,v]; if v { a[0]:=let { t:=move(a[0]); forget(t); } in 1:𝔹; } } do { if a[1] { y:=X(y); } }
+	return (x,y);
+}
+def tuple(x:𝔹,y:𝔹)mfree{
+	(u,v):=(dup(x),dup(x));
+	with { a:=(u,v); if v { (b,c):=a; forget(b); a:=(1:𝔹,c); } } do { if a[1] { y:=X(y); } }
+	return (x,y);
+}
+def constant(x:𝔹,y:𝔹)mfree{
+	v:=dup(x);
+	with { a:=(0:𝔹,v); if v { (b,c):=a; forget(b); a:=(1:𝔹,c); } } do { if a[1] { y:=X(y); } }
+	return (x,y);
+}
+def copies(const f:𝔹×𝔹!→mfree 𝔹×𝔹){
+	(x,y):=f(H(0),0);
+	y⊕=x;
+	return measure(y,H(x))==(0,0);
+}
+def main(){
+	assert(copies(letResult)&&copies(component)&&copies(tuple)&&copies(constant));
+}

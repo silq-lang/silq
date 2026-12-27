@@ -1,0 +1,49 @@
+// args: --run
+
+def updated(q:𝔹,c:𝔹)mfree{
+	t:=!c;
+	w:=0:uint[2];
+	for i in 0..2{
+		if X(t){ w+=1; }
+	}
+	q⊕=w==2||X(t);
+	return (q,c,w);
+}
+def selected(q:𝔹,c:𝔹)mfree{
+	t:=dup(c);
+	q⊕=X(t);
+	u:=if q then X(t) else dup(q);
+	r:=u⊕c;
+	return (q,c,r);
+}
+def branches(q:𝔹,c:𝔹)mfree{
+	t:=dup(c);
+	q:=X(q);
+	if (let{ l:=X(t); }in l⊕dup(q)){ u:=dup(t); }
+	else{ v:=(X(t),1:𝔹)[0]; }
+	return (q,c);
+}
+def repeated(q:𝔹,c:𝔹,w:uint[2])mfree{
+	t:=dup(c);
+	j:=0;
+	do{
+		j+=1;
+		if X(t){ w+=1; }
+		r:=w==1&&X(t);
+	}while j<2;
+	q⊕=r;
+	return (q,c,w);
+}
+def inverts[τ](const f:𝔹×𝔹!→mfree τ){
+	(x,c):=(H(0),H(0));
+	r:=f(dup(x),dup(c));
+	f(y,d):=r;
+	forget((y,d)=(x,c));
+	return measure(H(x),H(c))==(0,0);
+}
+def main(){
+	assert(inverts(updated)&&inverts(selected)&&inverts(branches));
+	(x,c,w):=(H(0),H(0),1:uint[2]);
+	repeated(x,c,w):=repeated(x,c,w);
+	assert(measure(H(x),H(c),w)==(0,0,1));
+}

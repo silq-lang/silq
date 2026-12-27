@@ -1,0 +1,49 @@
+// args: --run
+
+def inLoop(q:𝔹,v:!𝔹^2)mfree{
+	y:=(0,0):𝔹^2;
+	repeat 2 {
+		forget(y);
+		y:=(1,0):!𝔹^2;
+		y[q]:=X(y[q]);
+	}
+	return (y,q);
+}
+def arrayInLoop(q:𝔹,v:!𝔹^2)mfree{
+	y:=(0,0):𝔹[];
+	repeat 2 {
+		forget(y);
+		y:=(1,0):!𝔹^2;
+		y[q]:=X(y[q]);
+	}
+	return (y,q);
+}
+def parameter(q:𝔹,v:!𝔹^2)mfree{
+	v[q]:=X(v[q]);
+	return (v,q);
+}
+def withBody(q:𝔹,v:!𝔹^2)mfree{
+	with { t:=v[q]; } do { t:=X(t); }
+	return (v,q);
+}
+def changedAfterwards(q:𝔹,v:!𝔹^2)mfree{
+	with { t:=v[q]; } do { t:=X(t); }
+	repeat 2 { v[0]:=X(v[0]); }
+	return (v,q);
+}
+def condition(q:𝔹,v:!𝔹^2)mfree{
+	w:=0:𝔹;
+	with { t:=v[q]; } do { if t { w:=X(w); } }
+	for i in 0..3 { w:=X(w); }
+	return (v,q,w);
+}
+def inverts[τ:*](const f:𝔹×!𝔹^2!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x),[1,0]);
+	f(y,[1,0]:!𝔹^2):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(inLoop)&&inverts(arrayInLoop)&&inverts(parameter)&&inverts(withBody)&&inverts(changedAfterwards)&&inverts(condition));
+}

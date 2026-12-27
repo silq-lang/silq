@@ -1,0 +1,53 @@
+// args: --run
+
+def lastIteration(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	while i<n { s:=dup(t); if s { p:=H(p); } i+=1; if i==n { t:=X(t); } }
+	return (q,p);
+}
+def flipped(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	while i<n { s:=dup(t); if s { p:=H(p); } i+=1; t:=X(t); }
+	return (q,p);
+}
+def alternated(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	while i<n { s:=dup(t); forget(t); p:=H(p); t:=X(s); i+=1; }
+	return (q,p);
+}
+def repeated(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	repeat n { s:=X(dup(t)); if s { p:=H(p); } forget(t); t:=X(s); }
+	return (q,p);
+}
+def counted(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	while i<n { s:=X(dup(t)); if s { p:=H(p); } forget(t); t:=s⊕(i%2==0); i+=1; }
+	return (q,p);
+}
+def inDoWhile(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	do { s:=X(dup(t)); if s { p:=H(p); } forget(t); t:=s⊕(i%2==0); i+=1; } while i<n;
+	return (q,p);
+}
+def nested(q:𝔹,p:𝔹,n:!ℕ)mfree{
+	t:=dup(q);
+	i:=0;
+	while i<n { s:=X(dup(t)); for j in 0..i { if s { p:=H(p); } forget(t); t:=s⊕(j%2==0); } i+=1; }
+	return (q,p);
+}
+def inverts[τ:*](const f:𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w),n);
+	f(y,z,dup(n)):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(lastIteration,2)&&inverts(flipped,2)&&inverts(alternated,2)&&inverts(repeated,4)&&inverts(counted,4)&&inverts(inDoWhile,4)&&inverts(nested,4));
+}

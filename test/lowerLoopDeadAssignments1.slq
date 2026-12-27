@@ -1,0 +1,56 @@
+// args: --run
+
+def update(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(y,t):=(X(dup(a)),dup(a));
+	for i in 0..2{
+		y:=X(y);
+		j:=0;
+		while j<k{
+			t=dup(y);
+			t=X(dup(a));
+			j+=1;
+		}
+		q:=rotX(j,q);
+	}
+	if t{ q:=H(q); }
+	return (a,q);
+}
+def branch(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(y,t):=([dup(a),X(dup(a))],dup(a));
+	for i in 0..2{
+		(y[0],y[1]):=(y[1],y[0]);
+		j:=0;
+		do{
+			if a{
+				t=dup(y[j]);
+				t=0:𝔹;
+			}
+			j+=1;
+		}while j<k;
+	}
+	if y[0]⊕t{ q:=H(q); }
+	return (a,q);
+}
+def several(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(x,y,t):=(X(dup(a)),dup(a),dup(a));
+	repeat 2{
+		x:=X(x);
+		repeat k{
+			t=x⊕y;
+			(t,y)=(dup(y),t⊕a);
+			t=dup(a);
+		}
+	}
+	if x⊕t{ q:=H(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(update,2)&&inverts(branch,1)&&inverts(several,2));
+}

@@ -1,0 +1,20 @@
+// args: --run
+
+def hadamards[n:!ℕ](x:𝔹^n){
+	if n=0 { return (); }
+	[y]~x:=x;
+	return [H(y)]~hadamards(x);
+}
+def recursive(q:𝔹)mfree{
+	return hadamards([q,1,0]:𝔹^3);
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(recursive));
+}

@@ -1,0 +1,42 @@
+// args: --run
+
+def converted(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	for i in 0..k{
+		t:=0;
+		t=X(t⊕a);
+		if t{ q:=H(q); }
+	}
+	return (a,q);
+}
+def repeated(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	for i in 0..k{
+		t:=1;
+		q⊕=t∧a;
+		t=t⊕a;
+		t=t⊕dup(a);
+		q:=rotX(i,q);
+	}
+	return (a,q);
+}
+def named(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	i:=0;
+	while i<k{
+		n:=i%2;
+		t:=(n==0):𝔹;
+		t=t⊕a;
+		if t{ q:=Y(q); }
+		q:=H(q);
+		i+=1;
+	}
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(converted,2)&&inverts(repeated,2)&&inverts(named,3));
+}

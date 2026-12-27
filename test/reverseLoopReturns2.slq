@@ -1,0 +1,61 @@
+// args: --run
+
+def quantumCondition(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	k:=0;
+	while k<3 { t⊕=1; if t&&x { return y; } y:=H(y); k+=1; }
+	return X(y);
+}
+def stated(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	for i in 0..3 { t⊕=1; if t { return H(y); } y:=H(y); }
+	forget(t=X(dup(x)));
+	return y;
+}
+def changed(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	for i in 0..3 { t⊕=1; if t { return H(y); } y:=H(y); }
+	return X(y);
+}
+def inBranch(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	k:=0;
+	if w { while k<3 { t⊕=1; if t { return H(y); } k+=1; } }
+	forget(t=dup(x)⊕w);
+	return y;
+}
+def redefined(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	k:=0;
+	while k<3 {
+		t⊕=1;
+		m:=k+1;
+		if m==2 { y:=X(y); }
+		if t&&x { return y; }
+		forget(m);
+		m:=(k+5) as !uint[2];
+		if m+3==2 { y:=X(y); }
+		y:=H(y);
+		k+=1;
+	}
+	return X(y);
+}
+def classicalCondition(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	k:=0;
+	while k<3 { t:=dup(y); if k>1 { forget(t); return (y,k); } k+=1; }
+	return (y,k);
+}
+def copies(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	k:=0;
+	while k<3 { t:=dup(y); u:=dup(t); if k==1 { return (y,k); } forget(u); k+=1; }
+	return (y,k);
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(quantumCondition)&&inverts(stated)&&inverts(changed)&&inverts(inBranch)&&inverts(redefined)&&inverts(classicalCondition)&&inverts(copies));
+}

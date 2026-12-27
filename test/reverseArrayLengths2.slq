@@ -1,0 +1,94 @@
+// args: --run
+
+def hadamards(x:𝔹[])mfree{ for i in 0..x.length{ x[i]:=H(x[i]); } return x; }
+def zeros(k:!ℕ)mfree:𝔹[]{ return vector(k,0:𝔹):𝔹[]; }
+def returned(q:𝔹)mfree{
+	x:=[dup(q)]:𝔹[];
+	for i in 0..x.length { x[i]:=X(x[i]); }
+	return (q,x);
+}
+def local(q:𝔹)mfree{
+	x:=[dup(q)]:𝔹[];
+	for i in 0..x.length { x[i]:=X(x[i]); }
+	return q;
+}
+def passed(q:𝔹)mfree{
+	x:=[dup(q)]:𝔹[];
+	for i in 0..x.length { x[i]:=X(x[i]); }
+	y:=hadamards(x);
+	return (q,y);
+}
+def separateLength(q:𝔹)mfree{
+	x:=[dup(q)]:𝔹[];
+	if x[0] { q:=X(q); }
+	n:=x.length;
+	for i in 0..n { if x[i] { q:=H(q); } }
+	return (q,x);
+}
+def copied(q:𝔹)mfree{
+	x:=[dup(q)]:𝔹[];
+	y:=dup(x);
+	for i in 0..x.length { if y[i] { x[i]:=X(x[i]); } }
+	return (q,x);
+}
+def copiedLocal(q:𝔹)mfree{
+	x:=[1:𝔹,0:𝔹]:𝔹[];
+	y:=dup(x);
+	for i in 0..x.length { if y[i] { q:=H(q); } if x[i] { q:=X(q); } }
+	return q;
+}
+def appended(q:𝔹)mfree{
+	x:=[1:𝔹]:𝔹[];
+	x~=[0:𝔹];
+	for i in 0..x.length { if x[i] { q:=X(q); } }
+	return q;
+}
+def inLoop(q:𝔹)mfree{
+	for j in 0..2 { x:=[1:𝔹]:𝔹[]; for i in 0..x.length { if x[i] { q:=H(q); } } }
+	return q;
+}
+def ofResult(q:𝔹,k:!ℕ)mfree{
+	x:=zeros(k);
+	for i in 0..x.length { x[i]:=X(x[i]); }
+	return (q,x);
+}
+def checkOfResult(){
+	r:=ofResult(1:𝔹,2);
+	ofResult(z,2):=r;
+	return measure(z)==1;
+}
+def ownComponent(p:𝔹,q:𝔹)mfree{
+	x:=[dup(p),1:𝔹]:𝔹[];
+	if q { x[0]⊕=1; }
+	return (p,q);
+}
+def checkOwnComponent(){
+	r:=ownComponent(1:𝔹,1:𝔹);
+	ownComponent(z,y):=r;
+	return measure(z,y)==[1,1];
+}
+def update(k:!ℕ[],q0:𝔹^2,q1:𝔹)mfree{
+	x:=[1:𝔹]:𝔹[];
+	for i in 0..x.length { x[i]⊕=1; }
+	return (k,q0,q1);
+}
+def checkUpdate(){
+	(a,b):=(H(0),H(0));
+	x:=[0:𝔹,dup(b)];
+	y:=a⊕b;
+	r:=update([1,2]:!ℕ[],x,y);
+	update([1,2]:!ℕ[],x',y'):=r;
+	forget(x'=[0:𝔹,dup(b)]);
+	forget(y'=a⊕b);
+	return measure(H(a),H(b))==[0,0];
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(returned)&&inverts(local)&&inverts(passed)&&inverts(separateLength)&&inverts(copied)&&inverts(copiedLocal)&&inverts(appended)&&inverts(inLoop)&&checkOfResult()&&checkOwnComponent()&&checkUpdate());
+}

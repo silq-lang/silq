@@ -1,0 +1,76 @@
+// args: --run
+
+def cleared(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	g:=λ(const x:𝔹)lifted⇒x⊕t;
+	t=0;
+	q:=H(q);
+	if g(a){ q:=X(q); }
+	return (a,q);
+}
+def again(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	g:=λ(x:𝔹)mfree{ if t{ x:=X(x); } return x; };
+	q:=g(q);
+	t=0;
+	t=X(dup(a));
+	h:=λ(const x:𝔹)lifted⇒x∧t;
+	if h(a){ q:=Y(q); }
+	return (a,q);
+}
+def conditional(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	if k<4{
+		g:=λ(const x:𝔹)lifted⇒x⊕t;
+		if g(a){ q:=H(q); }
+	}
+	t=0;
+	q:=rotX(k,q);
+	return (a,q);
+}
+def loop(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=X(dup(a));
+	i:=0;
+	while i<k{
+		i+=1;
+		t=0;
+		g:=λ(const x:𝔹)lifted⇒x⊕t;
+		if g(a){ q:=H(q); }
+	}
+	t=0:𝔹;
+	return (a,q);
+}
+def before(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	g:=λ(const x:𝔹)lifted⇒x⊕t;
+	repeat k{ t=1; }
+	if g(a){ q:=Y(q); }
+	q:=H(q);
+	return (a,q);
+}
+def unused(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	i:=0;
+	while i<k{
+		i+=1;
+		t:=0;
+		g:=λ(const x:𝔹)lifted⇒x⊕t;
+	}
+	j:=0;
+	do{
+		j+=1;
+		g:=λ(x:𝔹)mfree⇒H(x);
+		h:=λ(x:𝔹)mfree⇒X(g(x));
+	}while j<k;
+	q:=rotX(i+j,q);
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(cleared,1)&&inverts(again,1)&&inverts(conditional,1)&&inverts(loop,2)&&inverts(before,2)&&inverts(unused,2));
+}

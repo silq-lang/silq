@@ -1,0 +1,30 @@
+// args: --run
+
+def condition(x:𝔹,z:𝔹)mfree{
+	def mk(y:𝔹)(w:𝔹)mfree { if y { w:=H(w); } return (y,w); }
+	return mk(x)(z);
+}
+def composed(x:𝔹,z:𝔹)mfree{
+	g:=λ()mfree⇒H(x);
+	h:=λ()mfree⇒(g(),z);
+	return h;
+}
+def captureAndResult(x:𝔹,z:𝔹)mfree{
+	g:=λ(w:𝔹)mfree⇒(H(x),w);
+	return (g,z);
+}
+def aliased(x:𝔹,z:𝔹)mfree{
+	g:=λ()mfree⇒x;
+	y:=g();
+	return (λ()mfree⇒y,z);
+}
+def inverts[τ:*](const f:𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w));
+	f(y,z):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(condition)&&inverts(composed)&&inverts(captureAndResult)&&inverts(aliased));
+}

@@ -1,0 +1,51 @@
+// args: --run
+
+def assigned(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	i:=0;
+	do{
+		i+=1;
+		g:=λ(const x:𝔹)lifted⇒dup(x);
+		j:=0;
+		do{
+			g=λ(const x:𝔹)lifted⇒x⊕a;
+			j+=1;
+		}while j<2;
+		q⊕=g(0:𝔹);
+	}while i<k;
+	return (a,q);
+}
+def captures(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	i:=0;
+	do{
+		i+=1;
+		if a{ q:=H(q); }
+		def g(){ return t⊕t; }
+		t=0;
+	}while i<k;
+	return (a,q);
+}
+def nested(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=X(dup(a));
+	i:=0;
+	do{
+		i+=1;
+		j:=0;
+		do{
+			j+=1;
+			if t{ q:=X(q); }
+			g:=λ(const x:𝔹)lifted⇒x⊕t;
+		}while j<1;
+		t=0;
+	}while i<k;
+	return (a,q);
+}
+def same(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ,flip:!𝔹){
+	(a,b):=(H(0),H(0));
+	(c,d):=f(dup(a),dup(b),k);
+	if flip{ d⊕=a; }
+	return measure(c,d)==measure(a,b);
+}
+def main(){
+	assert(same(assigned,1,true)&&same(assigned,2,false)&&same(nested,1,true)==false&&same(captures,2,false));
+}

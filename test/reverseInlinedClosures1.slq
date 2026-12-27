@@ -1,0 +1,31 @@
+// args: --run
+
+def called(x:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹,j:!ℕ)mfree { y:=rotX(j,y); return λ()mfree⇒H(y); }
+	g:=mk(x,k);
+	return g();
+}
+def returned(x:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹,j:!ℕ)mfree { y:=rotX(j,y); return λ()mfree⇒H(y); }
+	g:=mk(x,k);
+	return g;
+}
+def array(x:𝔹,k:!ℕ)mfree{
+	ks:=[k,k+1]:!ℕ[];
+	return λ()mfree⇒rotX(ks[0],x);
+}
+def inLoop(x:𝔹,k:!ℕ)mfree{
+	g:=λ()mfree⇒x;
+	for i in 0..k { g:=(λ()mfree { y:=g(); return H(y); }); }
+	return g;
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(called,3)&&inverts(returned,3)&&inverts(array,3)&&inverts(inLoop,3));
+}

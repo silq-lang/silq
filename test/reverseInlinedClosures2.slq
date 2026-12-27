@@ -1,0 +1,32 @@
+// args: --run
+
+def curried(x:𝔹,z:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹)(w:𝔹)(j:!ℕ)mfree { if y { w:=rotX(j,w); } return (y,w); }
+	(a,b):=mk(x)(z)(k);
+	return (b,a);
+}
+def curriedInLoop(x:𝔹,z:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹)(w:𝔹)mfree { if y { w:=rotX(k,w); } return (y,w); }
+	for i in 0..2 { (x,z):=mk(x)(z); }
+	return (z,x);
+}
+def branches(x:𝔹,z:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹)(w:𝔹)mfree { l:=k+1; if y { w:=rotX(l,w); } return (y,w); }
+	if k==1 { (x,z):=mk(x)(z); } else { h:=mk(z); (z,x):=h(x); }
+	return (z,x);
+}
+def classicalResult(x:𝔹,z:𝔹,k:!ℕ)mfree{
+	def mk(y:𝔹,j:!ℕ)(w:𝔹)mfree { if y { w:=rotX(j,w); } return (y,w,j+1); }
+	(x,z,l):=mk(x,k)(z);
+	return (rotX(l,z),x);
+}
+def inverts[τ:*](const f:𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w),n);
+	f(y,z,dup(n)):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(curried,3)&&inverts(curriedInLoop,3)&&inverts(branches,3)&&inverts(classicalResult,3));
+}

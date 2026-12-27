@@ -1,0 +1,37 @@
+// args: --run
+
+def classicalReturn(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree:𝔹{
+	if n>1 { return X(y); }
+	if x { return y; }
+	assert(0);
+}
+def otherReturn(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree:𝔹{
+	if n==0 { if x { return y; } } else { return X(y); }
+	assert(0);
+}
+def abortingBranch(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(x);
+	if n>0 { if n>2 { return y; } } else { u:=(y,true); assert(false); }
+	forget(t);
+	return X(y);
+}
+def redefined(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(y);
+	if n>0 {
+		y:=X(y);
+		if n>2 { return y; }
+		t:=H(y);
+		return t;
+	}
+	forget(t);
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0,n);
+	f(x,w,y,dup(n)):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(classicalReturn,2)&&inverts(otherReturn,2)&&inverts(abortingBranch,2)&&inverts(redefined,2)&&inverts(redefined,3));
+}

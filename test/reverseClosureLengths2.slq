@@ -1,0 +1,69 @@
+// args: --run
+
+def applied(const g:𝔹!→mfree 𝔹,x:𝔹)mfree⇒g(x);
+def rotated(x:𝔹,j:!ℕ)mfree:𝔹{ x:=rotY(j,x); return X(x); }
+def withLocal(q:𝔹,k:!ℕ[])mfree{
+	y:=[1,2]:!ℕ[];
+	return rotX(k.length+y.length,q);
+}
+def argument(q:𝔹,k:!ℕ[])mfree{
+	return applied(λ(x:𝔹)mfree{ y:=[1,2]:!ℕ[]; return rotX(k.length+y.length,x); },q);
+}
+def direct(q:𝔹)mfree{
+	y:=[1,2]:!ℕ[];
+	return rotX(y.length,q);
+}
+def checkDirect(){
+	r:=direct(0:𝔹);
+	direct(z):=r;
+	return measure(z)==0;
+}
+def argumentWithoutParameter(q:𝔹)mfree{
+	return applied(λ(x:𝔹)mfree{ y:=[1,2]:!ℕ[]; return rotX(y.length,x); },q);
+}
+def checkArgumentWithoutParameter(){
+	r:=argumentWithoutParameter(0:𝔹);
+	argumentWithoutParameter(z):=r;
+	return measure(z)==0;
+}
+def withParameter(q:𝔹,k:!ℕ)mfree{
+	return applied(λ(x:𝔹)mfree{ y:=[1,2]:!ℕ[]; return rotX(k+y.length,x); },q);
+}
+def checkWithParameter(){
+	r:=withParameter(0:𝔹,3);
+	withParameter(z,3):=r;
+	return measure(z)==0;
+}
+def component(q0:uint[2],q2:𝔹,q1:𝔹^2,k1:!ℕ,k0:!ℕ[])mfree{
+	q1[1]:=X(q1[1]);
+	if k0.length%2==0 { q2:=X(q2); q1[k1%2]:=(λ(x:𝔹)mfree { return rotated(x,k0.length); })(q1[k1%2]); }
+	q1[k1%2]⊕=0:𝔹;
+	if q0[0]&(q0==1) { q2:=X(q2); }
+	k0[0]+=1;
+	(q1[k1%2],q2):=(q2,q1[k1%2]);
+	k0~=[1];
+	if (k1%3)<3 { k0[0]=2; }
+	return (k1,q2,q0,k0,q1);
+}
+def checkComponent(){
+	(a,b):=(H(0),H(0));
+	x:=1 as uint[2];
+	y:=[0:𝔹,1:𝔹];
+	u:=1:𝔹;
+	r:=component(x,u,y,1:!ℕ,[3,1]:!ℕ[]);
+	component(x',u',y',1:!ℕ,[3,1]:!ℕ[]):=r;
+	forget(x'=1 as uint[2]);
+	forget(y'=[0:𝔹,1:𝔹]);
+	forget(u'=1:𝔹);
+	return measure(H(a),H(b))==[0,0];
+}
+def inverts[τ:*](const f:𝔹×!ℕ[]!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x),[3,1]);
+	f(y,[3,1]:!ℕ[]):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(withLocal)&&inverts(argument)&&checkDirect()&&checkArgumentWithoutParameter()&&checkWithParameter()&&checkComponent());
+}

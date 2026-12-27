@@ -1,0 +1,62 @@
+def flip(const x:𝔹,y:𝔹)mfree{
+	if x{ y:=X(y); }
+	return y;
+}
+def flips(const x:𝔹,y:𝔹^2)mfree{
+	if x{ y[1]:=X(y[1]); }
+	return y;
+}
+def same(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[0]); /// error
+	q[0]:=flip(t,q[0]);
+	return q;
+}
+def other(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[1]); /// error
+	q[0]:=flip(t,q[0]);
+	return q;
+}
+def conditional(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[0]); /// error
+	q[0]:=if t then X(q[0]) else q[0];
+	return q;
+}
+def through(p:𝔹^2)mfree{
+	q:=p;
+	s:=dup(q[0]);
+	t:=X(s); /// error
+	q[0]:=flip(t,q[0]);
+	return q;
+}
+def closure(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[0]); /// error
+	q[0]:=(λ(y:𝔹)mfree. flip(t,y))(q[0]);
+	return q;
+}
+def slice(p:𝔹^3)mfree{
+	q:=p;
+	t:=q[0]⊕q[2]; /// error
+	q[1..3]:=flips(t,q[1..3]);
+	return q;
+}
+def branch(q:𝔹^2,c:𝔹)mfree{
+	if c{ q[0]:=X(q[0]); }
+	else{
+		t:=dup(q[0]); /// error
+		q[0]:=flip(t,q[0]);
+	}
+	return (q,c);
+}
+def loop(p:𝔹^3)mfree{
+	q:=p;
+	for i in [0..2){
+		q[i]:=X(q[i]);
+		t:=dup(q[i]); /// error
+		q[i+1]:=flip(t,q[i+1]);
+	}
+	return q;
+}

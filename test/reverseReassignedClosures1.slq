@@ -1,0 +1,63 @@
+// args: --run
+
+def straight(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=λ(const x:𝔹)lifted⇒x⊕a;
+	if g(a){ q:=Y(q); }
+	g=λ(const x:𝔹)lifted⇒X(dup(x));
+	if g(a){ q:=H(q); }
+	return (a,q);
+}
+def declared(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	def g(const x:𝔹)lifted{ return x⊕a; }
+	if g(a){ q:=H(q); }
+	g=λ(const x:𝔹)lifted⇒dup(x);
+	if g(a){ q:=Y(q); }
+	return (a,q);
+}
+def entry(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=[λ(const x:𝔹)lifted⇒x⊕a,λ(const x:𝔹)lifted⇒dup(x)];
+	if g[1](a){ q:=H(q); }
+	return (a,q);
+}
+def chained(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=λ(const x:𝔹)lifted⇒dup(x);
+	i:=0;
+	while i<k{
+		i+=1;
+		if g(a){ q:=H(q); }
+		g=λ(const x:𝔹)lifted⇒g(x)⊕a;
+	}
+	g=λ(const x:𝔹)lifted⇒x∧a;
+	if g(a){ q:=Y(q); }
+	return (a,q);
+}
+def consuming(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=λ(x:𝔹)mfree⇒H(x);
+	for i in 0..k{
+		q:=g(q);
+		g=λ(x:𝔹)mfree{ if a{ x:=X(x); } return x; };
+	}
+	return (a,q);
+}
+def branch(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	if k<1{ q:=X(q); }
+	else{
+		def g(const x:𝔹)lifted{ return X(dup(a)); }
+		repeat k{
+			h:=λ(x:𝔹)mfree{ if g(a){ x:=X(x); } return x; };
+			g=λ(const x:𝔹)lifted⇒dup(x);
+			if g(a){ q:=h(q); }
+		}
+	}
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(straight,1)&&inverts(declared,1)&&inverts(entry,1)&&inverts(chained,2)&&inverts(consuming,2)&&inverts(branch,0)&&inverts(branch,2));
+}

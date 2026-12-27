@@ -1,0 +1,36 @@
+def nested(a:𝔹,c:𝔹)mfree{
+	t:=a|c;
+	if t{ a:=X(a); }
+	else{
+		if c{ u:=X(t); } /// error
+	}
+	return (a,c);
+}
+def operand(a:𝔹,c:𝔹)mfree{
+	t:=a|c;
+	if t{ u:=c&&X(t); } /// error
+	else{ a:=X(a); }
+	return (a,c);
+}
+def selected(a:𝔹,c:𝔹)mfree{
+	t:=a|c;
+	if t{ a:=X(a); }
+	else{ u:=if c then X(t) else !c; } /// error
+	return (a,c);
+}
+def forgotten(a:𝔹,c:𝔹)mfree{
+	t:=a|c;
+	if t{ a:=X(a); }
+	else{
+		if t{ forget(t); } /// error
+	}
+	return (a,c);
+}
+def independent(a:𝔹,b:𝔹,c:𝔹)mfree{
+	t:=a|c;
+	if t{ b:=X(b); }
+	else{
+		if c{ u:=X(t); }
+	}
+	return (a,b,c);
+}

@@ -1,0 +1,74 @@
+// args: --run
+
+def branch(const c:𝔹,q:𝔹,k:!ℕ){
+	s:=q⊕1;
+	t:=s;
+	u:=t;
+	if k<3 {
+		for i in 0..2 {
+			if c { q:=X(q); }
+		}
+	}
+	return (q,u);
+}
+def longer(const c:𝔹,q:𝔹,k:!ℕ){
+	s:=!q;
+	t:=s;
+	u:=t;
+	v:=u;
+	if k<3 {
+		for i in 0..3 {
+			if c { q:=X(q); }
+		}
+	} else { q:=X(q); }
+	return (q,v);
+}
+def whileLoop(const c:𝔹,q:𝔹,k:!ℕ)mfree{
+	s:=dup(q);
+	t:=s;
+	u:=X(t);
+	if k<3 {
+		i:=0;
+		while i<2 {
+			i+=1;
+			if c { q:=H(q); }
+		}
+	}
+	return (q,u);
+}
+def quantumCondition(const c:𝔹,q:𝔹){
+	s:=q⊕1;
+	t:=s;
+	u:=t;
+	if c {
+		for i in 0..3 {
+			if c { q:=X(q); }
+		}
+	}
+	return (q,u);
+}
+def forgotten(const c:𝔹,q:𝔹,k:!ℕ){
+	s:=q⊕1;
+	t:=s;
+	u:=X(t);
+	forget(u=q);
+	if k<3 {
+		for i in 0..2 {
+			if k<2 { q:=X(q); }
+		}
+	}
+	return q;
+}
+def main(){
+	assert(measure(branch(1,0,1))==(0,1)&&measure(branch(1,1,5))==(1,0));
+	assert(measure(longer(1,0,1))==(1,1)&&measure(longer(0,0,5))==(1,1));
+	assert(measure(whileLoop(1,1,1))==(1,0));
+	assert(measure(quantumCondition(1,0))==(1,1)&&measure(quantumCondition(0,0))==(0,1));
+	assert(measure(forgotten(0,1,1))==1);
+	c:=H(0:𝔹);
+	x:=H(0:𝔹);
+	(y,z):=quantumCondition(c,dup(x));
+	forget(y=x⊕c);
+	forget(z=!x);
+	assert(measure(H(c),H(x))==(0,0));
+}

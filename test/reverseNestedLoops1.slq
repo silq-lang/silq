@@ -1,0 +1,73 @@
+// args: --run
+
+def parity(q:𝔹,k:!ℕ){
+	v:=0:𝔹;
+	for i in 0..2 {
+		for j in 0..3 {
+			if (i+j)%2==k%2 { v:=X(v); }
+		}
+	}
+	return q;
+}
+def array(q:𝔹,k:!ℕ){
+	v:=0:𝔹;
+	for i in 0..2 {
+		w:=[dup(q),0:𝔹];
+		for j in 0..2 {
+			if w[j] { v:=X(v); }
+		}
+	}
+	if k==1 { q:=rotZ(π,q); }
+	return q;
+}
+def repeated(q:𝔹,k:!ℕ){
+	v:=0:𝔹;
+	for i in 0..k {
+		for j in 0..k {
+			for l in 0..j {
+				if (i+l)%3==1&&q { v:=X(v); }
+			}
+		}
+	}
+	return q;
+}
+def replaced(q:𝔹,k:!ℕ)mfree{
+	p:=0:𝔹;
+	for i in 0..2 {
+		q:=rotX(i+k,q);
+		v:=0:𝔹;
+		for j in 0..2 {
+			forget(v);
+			v:=!q;
+			if v { p:=X(p); }
+		}
+	}
+	forget(p=0);
+	return q;
+}
+def updated(q:𝔹,k:!ℕ)mfree{
+	p:=0:𝔹;
+	for i in 0..k {
+		q:=H(q);
+		v:=[0,0]:𝔹^2;
+		for j in 0..2 {
+			forget(v);
+			v:=[1,0]:!𝔹^2;
+			v[q]:=X(v[q]);
+			if v[0] { p:=X(p); }
+		}
+	}
+	forget(p=0);
+	return q;
+}
+def inverts(const f:𝔹×!ℕ!→mfree 𝔹,k:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),k);
+	f(y,dup(k)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(parity,1)&&inverts(array,1)&&inverts(repeated,3));
+	assert(inverts(replaced,2)&&inverts(updated,3));
+}

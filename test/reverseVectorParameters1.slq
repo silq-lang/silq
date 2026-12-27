@@ -1,0 +1,60 @@
+// args: --run
+
+def borrowed(q:𝔹,k:!ℕ^2)mfree{
+	with { t:=1:𝔹; c:=k[0]; } do { if t { q:=rotY(c,q); } }
+	return q;
+}
+def checkBorrowed(){
+	r:=borrowed(1:𝔹,[1,2]);
+	borrowed(z,[1,2]):=r;
+	return measure(z)==1;
+}
+def direct(q:𝔹,k:!ℕ^2)mfree{
+	with { c:=k[0]; } do { q:=rotY(c,q); }
+	return q;
+}
+def checkDirect(){
+	r:=direct(1:𝔹,[1,2]);
+	direct(z,[1,2]):=r;
+	return measure(z)==1;
+}
+def slice(q:𝔹,k:!ℕ^2)mfree{
+	with { t:=1:𝔹; c:=k[0..1]; } do { if t { q:=rotY(c[0],q); } }
+	return q;
+}
+def checkSlice(){
+	r:=slice(1:𝔹,[1,2]);
+	slice(z,[1,2]):=r;
+	return measure(z)==1;
+}
+def unchanged(q1:𝔹^2,q0:𝔹^2,k:!ℕ^2)mfree{
+	with { t:=q0[0]; } do { k[1]=k[1]; }
+	return (q1,k,q0);
+}
+def checkUnchanged(){
+	(a,b):=(H(0),H(0));
+	x:=[dup(a),dup(a)];
+	y:=[a&b,1:𝔹];
+	r:=unchanged(y,x,[2,2]);
+	unchanged(y',x',[2,2]):=r;
+	forget(x'=[dup(a),dup(a)]);
+	forget(y'=[a&b,1:𝔹]);
+	return measure(H(a),H(b))==[0,0];
+}
+def changedCondition(k1:!ℕ,q0:𝔹^2,q1:𝔹^2,k0:!ℕ^2)mfree{
+	with { t:=q0[0]; } do { if k1%2==0 { } else { k1+=1; } }
+	return (k0,q0,q1);
+}
+def checkChangedCondition(){
+	(a,b):=(H(0),H(0));
+	x:=[a⊕b,a⊕b];
+	y:=[a&b,dup(b)];
+	r:=changedCondition(2:!ℕ,x,y,[2,0]);
+	changedCondition(2:!ℕ,x',y',[2,0]):=r;
+	forget(x'=[a⊕b,a⊕b]);
+	forget(y'=[a&b,dup(b)]);
+	return measure(H(a),H(b))==[0,0];
+}
+def main(){
+	assert(checkBorrowed()&&checkDirect()&&checkSlice()&&checkUnchanged()&&checkChangedCondition());
+}

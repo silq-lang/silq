@@ -1,0 +1,43 @@
+// args: --run
+
+def conditional(const z:𝔹,q:𝔹)mfree{
+	if z { t:=0 as uint[2]; } else { t:=1 as uint[2]; }
+	for i in 1..3 { q:=X(q); with { s:=t[1]; } do { q:=X(q); } }
+	return q;
+}
+def readAfterwards(const z:𝔹,q:𝔹)mfree{
+	if z { t:=0 as uint[2]; } else { t:=1 as uint[2]; }
+	for i in 1..3 { with { s:=t[1]; } do { q:=X(q); } }
+	for i in 1..3 { if t==1 { q:=X(q); } }
+	return q;
+}
+def expression(const z:𝔹,q:𝔹)mfree{
+	t:=(if z then 0 else 1) as uint[2];
+	for i in 1..3 { q:=X(q); with { s:=t[1]; } do { q:=X(q); } }
+	return q;
+}
+def array(const z:𝔹,q:𝔹)mfree{
+	t:=[dup(z),1:𝔹];
+	for i in 1..3 { q:=X(q); with { s:=t[1]; } do { if s { q:=X(q); } } }
+	return q;
+}
+def conditionalArray(const z:𝔹,q:𝔹)mfree{
+	if z { t:=[0:𝔹,1:𝔹]; } else { t:=[1:𝔹,1:𝔹]; }
+	for i in 1..3 { q:=X(q); with { s:=t[1]; } do { q:=X(q); } }
+	return q;
+}
+def forgotten(const z:𝔹,q:𝔹)mfree{
+	t:=[dup(z),1:𝔹];
+	for i in 1..3 { with { s:=t[1]; } do { if s { q:=H(q); } } }
+	forget(t);
+	return q;
+}
+def unchanged(const f:const 𝔹×𝔹!→mfree 𝔹){
+	(z,x):=(H(0),H(0));
+	y:=f(z,dup(x));
+	forget(y=x);
+	return measure(H(x),H(z))==(0,0);
+}
+def main(){
+	assert(unchanged(conditional)&&unchanged(readAfterwards)&&unchanged(expression)&&unchanged(array)&&unchanged(conditionalArray)&&unchanged(forgotten));
+}

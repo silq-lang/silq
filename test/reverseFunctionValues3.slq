@@ -1,0 +1,48 @@
+// args: --run
+
+def turned(x:𝔹,k:!ℕ)mfree{ return (rotX(k,x),k+1); }
+def turnedPair(t:𝔹×!ℕ)mfree{
+	(x,k):=t;
+	return (rotX(k,x),k+1);
+}
+def flippedPair(t:𝔹×!ℕ)mfree{
+	(x,k):=t;
+	return (X(x),2*k);
+}
+def tupleParameter(q:𝔹,n:!ℕ)mfree{
+	f:=if n<4 then turnedPair else flippedPair;
+	(q,k):=f((q,n));
+	return rotX(k,q);
+}
+def tupleVariable(q:𝔹,n:!ℕ)mfree{
+	f:=if n<4 then turnedPair else flippedPair;
+	t:=(q,n);
+	for i in 0..2 { t:=f(t); }
+	(q,k):=t;
+	return rotX(k,q);
+}
+def withLocalFunction(q:𝔹,n:!ℕ)mfree{
+	def local(t:𝔹×!ℕ)mfree{ (x,k):=t; return (rotX(k,x),k+n); }
+	(q,k):=local((q,n));
+	fs:=[turned,turned];
+	for i in 0..2 { (q,k):=fs[i](q,k); }
+	return rotX(k,q);
+}
+def withRecomputation(q:𝔹,n:!ℕ)mfree{
+	t:=0:𝔹;
+	w:=0;
+	do { w+=1; s:=X(dup(t)); if s { q:=H(q); } forget(t); t:=s; } while w<n;
+	fs:=[turned,λ(x:𝔹,k:!ℕ)mfree⇒(X(x),k+n)];
+	for i in 0..2 { (q,n):=fs[i](q,n); }
+	return q;
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(tupleParameter,3)&&inverts(tupleVariable,3)&&inverts(withLocalFunction,3)&&inverts(withRecomputation,3));
+}

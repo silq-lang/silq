@@ -1,0 +1,72 @@
+// args: --run
+
+def forgotten(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w);
+	if x { forget(a); a:=0; }
+	if a { y:=X(y); }
+	return y;
+}
+def assigned(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w);
+	if x { a=0; }
+	if a { y:=X(y); }
+	return y;
+}
+def defined(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	if x { a:=0; } else { a:=dup(w); }
+	if a { y:=X(y); }
+	return y;
+}
+def constant(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=0:!𝔹;
+	if x { a=1; }
+	if a { y:=X(y); }
+	return y;
+}
+def unconditional(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w);
+	a=0;
+	if a { y:=X(y); }
+	return y;
+}
+def updatedInLoop(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w);
+	for i in 0..2 { a=a⊕x; if a { y:=X(y); } }
+	return y;
+}
+def replacedInLoop(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=dup(w);
+	for i in 0..2 { if a { y:=X(y); } if x { a=0; } }
+	return y;
+}
+def promotedInLoop(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=0:!𝔹;
+	for i in 0..2 { if a { y:=X(y); } if x { a=1; } }
+	return y;
+}
+def component(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	a:=[dup(w),dup(x)];
+	if w { a[0]=0; }
+	if a[0] { y:=X(y); }
+	return y;
+}
+def classicalCondition(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	c:=1:!𝔹;
+	if c { a:=0; } else { a:=dup(w); }
+	if a { y:=X(y); }
+	return y;
+}
+def array(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	if x { a:=[0,1]; } else { a:=[dup(w),0]; }
+	if a[0] { y:=X(y); }
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(forgotten)&&inverts(assigned)&&inverts(defined)&&inverts(constant)&&inverts(unconditional)&&inverts(updatedInLoop)&&inverts(replacedInLoop)&&inverts(promotedInLoop)&&inverts(component)&&inverts(classicalCondition)&&inverts(array));
+}

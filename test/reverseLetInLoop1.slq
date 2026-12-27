@@ -1,0 +1,34 @@
+// args: --run
+
+def updated(q:𝔹,k:!ℕ[])mfree{
+	L:=k;
+	for i in 0..2 { if i==0 { q:=X(q); } m:=let { c:=L; c[0]+=1; } in c; L=m; }
+	return (q,L);
+}
+def checkUpdated(){
+	(r,k):=updated(1:𝔹,[2,3]);
+	updated(z,[2,3]):=(r,k);
+	return (measure(z),k)==(1,[4,3]);
+}
+def inWithBody(q:𝔹,k:!ℕ[])mfree{
+	with { } do { L:=k; for i in 0..2 { if i==0 { q:=X(q); } m:=let { c:=L; c[0]+=1; } in c; L=m; } o:=L; }
+	return (q,o);
+}
+def checkInWithBody(){
+	(r,k):=inWithBody(1:𝔹,[2,3]);
+	inWithBody(z,[2,3]):=(r,k);
+	return (measure(z),k)==(1,[4,3]);
+}
+def withComponent(q:uint[2],k0:!ℕ[],k1:!ℕ[])mfree{
+	k:=k0;
+	with { t:=q[0]; } do { L:=k; for i in 0..2 { m:=let { c:=L; c[0]+=1; } in c; L=m; } o:=L; }
+	return (q,k1,o);
+}
+def checkWithComponent(){
+	(r,k,l):=withComponent(1:uint[2],[2,1],[3,2,1]);
+	withComponent(z,[2,1],[3,2,1]):=(r,k,l);
+	return (measure(z),k)==(1,[3,2,1]);
+}
+def main(){
+	assert(checkUpdated()&&checkInWithBody()&&checkWithComponent());
+}

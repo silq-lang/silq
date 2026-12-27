@@ -1,0 +1,44 @@
+// args: --run
+
+def use(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	d:=0:!𝔹;
+	if k==1{ d=dup(a); }
+	else{ t:=d∧a; }
+	return (a,q);
+}
+def condition(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	d:=1:!𝔹;
+	if k==1{ d=dup(a); }
+	else{ if d{ q:=X(q); } }
+	return (a,q);
+}
+def later(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	d:=1:!𝔹;
+	if k==1{ d=dup(a); }
+	else{ t:=d∧a; }
+	if d{ q:=X(q); }
+	return (a,q);
+}
+def loops(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	d:=0:!𝔹;
+	if k==1{ for i in 0..2{ d=dup(a); } }
+	else{ for i in 0..2{ q⊕=d; } }
+	return (a,q);
+}
+def closure(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	d:=λ(const x:𝔹)lifted⇒dup(x);
+	if k==1{ repeat 2{ d=λ(const x:𝔹)lifted⇒x⊕a; } }
+	else{ q⊕=d(a); }
+	return (a,q);
+}
+def result(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	(c,d):=f(dup(a),dup(b),k);
+	assert(measure(c==a));
+	r:=measure(d⊕b);
+	measure(a,b,c,d);
+	return r;
+}
+def main(){
+	assert(result(use,0)==0&&result(use,1)==0&&result(condition,0)==1&&result(condition,1)==0&&result(later,0)==1&&result(loops,0)==0&&result(loops,1)==0&&result(closure,1)==0);
+}

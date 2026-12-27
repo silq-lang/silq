@@ -2698,6 +2698,14 @@ struct QState{
 				assert(0);
 			case "dup":
 				return arg.dup(this);
+			case "captures": // (takes a closure apart, for the reversal of the function that created it, see `ast.reverse.lowerClosureDefine`)
+				enforce(arg.tag==Value.Tag.closure,"bad argument to `captures`");
+				auto captured=arg.closure.captures;
+				auto tt=type.isTupleTy();
+				auto separate=tt&&captured.length!=1;
+				enforce(captured.length&&(!separate||tt.length==captured.length)&&(separate||captured.length==1),"the function is not a result of the reversed function");
+				if(!separate) return *captured[0];
+				return makeTuple(type,captured.map!(v=>*v).array);
 			case "vector":
 				enforce(arg.tag==Value.Tag.array_ && arg.array_.length==2,"wrong number of arguments passed to `vector`");
 				return vector(type, arg[ℤ(0)], arg[ℤ(1)]);
@@ -4385,16 +4393,24 @@ struct Interpreter(QState){
 				enum common=q{
 					auto e1=doIt(b.e1),e2=doIt(b.e2);
 				};
+				QState.Value rightOperand(ALogicExp b,bool evaluated){ // (or an invalid value; the variables that its evaluation consumes are forgotten where it is not evaluated, e.g., `x` for `c&&dup(move(x))==1` with `c=false`)
+					auto scope_=evaluated?b.blscope_:b.forgetScope;
+					if(scope_) qstate.forgetVars(scope_.forgottenVarsOnEntry);
+					auto r=evaluated?doIt(b.e2):QState.Value.init;
+					if(scope_&&scope_.forgottenVars.length){
+						if(r.isValid&&!r.isClassical()) r=r.toVar(qstate,false); // (as for the result of a `let` expression)
+						qstate.forgetVars(scope_.forgottenVars);
+					}
+					return r;
+				}
 				if(auto b=cast(AndThenExp)e){
 					auto e1=doIt(b.e1);
-					if(e1.isClassical()&&e1.eqZImpl) return e1;
-					auto e2=doIt(b.e2);
-					return e1&e2;
+					if(e1.isClassical()&&e1.eqZImpl){ rightOperand(b,false); return e1; }
+					return e1&rightOperand(b,true);
 				}else if(auto b=cast(OrElseExp)e){
 					auto e1=doIt(b.e1);
-					if(e1.isClassical()&&e1.neqZImpl) return e1;
-					auto e2=doIt(b.e2);
-					return e1|e2;
+					if(e1.isClassical()&&e1.neqZImpl){ rightOperand(b,false); return e1; }
+					return e1|rightOperand(b,true);
 				}else if(auto b=cast(LtExp)e){
 					mixin(common);
 					return e1.lt(e2);
@@ -4776,6 +4792,10 @@ struct Interpreter(QState){
 						enforce(fv.closure.fun.scope_&&ft&&ft.captureAnnotation<=CaptureAnnotation.const_&&ft.annotation>=Annotation.mfree,"reversed function call not yet supported");
 						auto constForReverse=constForReversedCall(ft,oft);
 						auto rf=reverseFunction(fv.closure.fun,constForReverse), rft=rf.ftype;
+						if(constForReverse.length!=ft.nargs){
+							if(auto version_=fv.closure.fun.componentParameters) if(version_ !is fv.closure.fun) ft=version_.ftype;
+							if(constForReverse.length!=ft.nargs) constForReverse=null;
+						}
 						auto context=qstate.reverseClosureContext(rf,fv);
 						auto rfv=qstate.makeClosure(rft,QState.Closure(rf,context));
 						//auto rfv=qstate.makeFunction(rf);

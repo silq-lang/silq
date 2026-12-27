@@ -1,0 +1,49 @@
+// args: --run
+
+def value(x:𝔹)mfree{
+	return λ(z:𝔹)qfree⇒(x,X(z));
+}
+def localFunction(x:𝔹)mfree{
+	y:=H(x);
+	def f(const z:𝔹)qfree⇒(y,dup(z));
+	return (f,1:𝔹);
+}
+def composed(x:𝔹)mfree{
+	f:=λ(const z:𝔹)qfree⇒(x,dup(z));
+	g:=λ(const w:𝔹)qfree⇒f(w);
+	return g;
+}
+def branches(x:𝔹)mfree{
+	k:=2;
+	for i in 0..k { x:=H(x); }
+	if k==2 { return λ(const z:𝔹)qfree⇒(x,dup(z)); }
+	return λ(const z:𝔹)qfree⇒(X(x),dup(z));
+}
+def curried(x:𝔹)(){
+	y:=dup(x);
+	return (x,y);
+}
+def generic[n:!ℕ](x:𝔹^n)(y:𝔹){
+	y:=X(y);
+	return (x,y);
+}
+def ofGeneric(x:𝔹)mfree{
+	return generic([dup(x),x]);
+}
+def component(xs:𝔹^2)(){
+	with t:=X(xs[0]) { t⊕=1; }
+	return xs;
+}
+def ofComponent(x:𝔹)mfree{
+	return component([x,1:𝔹]);
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(value)&&inverts(localFunction)&&inverts(composed)&&inverts(branches)&&inverts(curried)&&inverts(ofGeneric)&&inverts(ofComponent));
+}

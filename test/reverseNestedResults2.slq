@@ -1,0 +1,33 @@
+// args: --run
+
+def cycle(xs:(𝔹×!ℕ)^3)mfree{ ((a,i),(b,j),(c,k)):=xs; if a{ b:=rotX(i+j,b); } return ((b,j+k),(c,i),(a,k)); }
+def rotated(q:𝔹^3,c:!ℕ)mfree{
+	(a,b,d):=q;
+	xs:=((a,c),(b,c+1),(d,c+2));
+	for i in 0..2 { xs:=cycle(xs); }
+	((a,c1),(b,c2),(d,c3)):=xs;
+	a:=rotX(c1+c2+c3,a);
+	return (a,b,d);
+}
+def checkRotated(){
+	r:=rotated((0:𝔹,1:𝔹,1:𝔹),3:!ℕ);
+	rotated(z,3:!ℕ):=r;
+	return measure(z)==[0,1,1];
+}
+def local(q:𝔹^3,c:!ℕ)mfree{
+	def g(xs:(𝔹×!ℕ)^3)mfree { ((a,i),(b,j),(c,k)):=xs; if a { b:=rotX(i+j,b); } return ((b,j+k),(c,i),(a,k)); }
+	(a,b,d):=q;
+	xs:=((a,c),(b,c+1),(d,c+2));
+	for i in 0..2 { xs:=g(xs); }
+	((a,c1),(b,c2),(d,c3)):=xs;
+	a:=rotX(c1+c2+c3,a);
+	return (a,b,d);
+}
+def checkLocal(){
+	r:=local((0:𝔹,1:𝔹,1:𝔹),3:!ℕ);
+	local(z,3:!ℕ):=r;
+	return measure(z)==[0,1,1];
+}
+def main(){
+	assert(checkRotated()&&checkLocal());
+}

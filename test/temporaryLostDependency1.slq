@@ -1,0 +1,48 @@
+def controlled(const c:𝔹,x:𝔹)mfree{
+	if c { x:=X(x); }
+	return x;
+}
+def update(q:𝔹){
+	t:=q⊕1;
+	s:=dup(t);
+	q⊕=X(s); /// error
+	return q;
+}
+def condition(q:𝔹){
+	t:=q⊕1;
+	s:=dup(t);
+	if X(s) { q:=X(q); } /// error
+	return q;
+}
+def conditionalDefinition(q:𝔹){
+	if q { t:=1:𝔹; } else { t:=0:𝔹; }
+	s:=dup(t);
+	q⊕=X(s); /// error
+	return q;
+}
+def argument(q:𝔹){
+	t:=q⊕1;
+	s:=dup(t);
+	return controlled(X(s),q); /// error
+}
+def index(q:𝔹){
+	t:=q⊕1;
+	s:=dup(t);
+	v:=[0:𝔹,1];
+	q⊕=v[X(s)]; /// error
+	return (q,v);
+}
+def nested(q:𝔹,y:𝔹){
+	t:=dup(q);
+	s:=dup(t);
+	if X(X(s)&y)==1 { q:=X(q); } /// error
+	return (q,y);
+}
+def direct(q:𝔹){
+	t:=q⊕1;
+	q⊕=X(t); /// error
+	return q;
+}
+def main(){
+	return (update(0),condition(0),conditionalDefinition(0),argument(0),index(0),nested(0,0),direct(0));
+}

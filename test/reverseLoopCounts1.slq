@@ -1,0 +1,55 @@
+// args: --run
+
+def branch(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	i:=0;
+	while i<2{
+		i+=1;
+		if k==1{ t=X(dup(a)); }else{ q:=X(q); }
+	}
+	return (a,q);
+}
+def index(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	i:=0;
+	while i<3{
+		i+=1;
+		if k==i{ t=0; }else{ q:=H(q); }
+	}
+	if t{ q:=Y(q); }
+	return (a,q);
+}
+def nested(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	i:=0;
+	do{
+		i+=1;
+		j:=0;
+		while j<k{
+			j+=1;
+			if j==i{ t=flipped(a,j); }
+			if t{ q:=rotX(j,q); }
+		}
+	}while i<2;
+	return (a,q);
+}
+def flipped(const a:𝔹,j:!ℕ)lifted{ return if j%2==0 then dup(a) else X(dup(a)); }
+def closure(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	f:=λ(const x:𝔹)lifted⇒x⊕a;
+	i:=0;
+	while i<2{
+		i+=1;
+		if k==1{ f=λ(const x:𝔹)lifted⇒dup(x); }else{ q:=X(q); }
+	}
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(branch,1)&&inverts(branch,2)&&inverts(index,1)&&inverts(index,2)&&inverts(nested,2)&&inverts(nested,3)&&inverts(closure,1));
+}

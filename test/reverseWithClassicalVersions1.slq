@@ -1,0 +1,23 @@
+// args: --run
+
+def assigned(q:𝔹,n:!ℕ)mfree{
+	k:=n;
+	with { } do { k=5; for i in 0..2 { k:=k; q:=X(q); } }
+	return (k,q);
+}
+def fromArray(q:𝔹,n:!ℕ)mfree{
+	ks:=[n,1]:!ℕ[];
+	k:=n;
+	with { } do { k=ks[ks.length-1]; w:=2; while w>0 { w-=1; k:=k; q:=X(q); } }
+	return (ks,k,q);
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(assigned,2)&&inverts(fromArray,3));
+}

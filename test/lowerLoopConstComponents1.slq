@@ -1,0 +1,26 @@
+// args: --run
+
+def f(a:𝔹,m:𝔹^2,p:𝔹^2)mfree{
+	if m[0]{
+		if p[1]{
+			i:=0;
+			while i<3{ i+=1; a:=X(a); }
+			k:=0;
+			while k<2{ k+=1; m[1]⊕=1; }
+		}
+		j:=0;
+		while j<3{
+			j+=1;
+			if a{ m[1]:=X(m[1]); p[1]:=X(p[1]); }
+		}
+	}
+	return (a,m,p);
+}
+def main(){
+	(a,m,p):=(H(0),[H(0),H(0)],[H(0),H(0)]);
+	(b,n,q):=f(dup(a),dup(m),dup(p));
+	forget((b,n,q)=(λ(const a:𝔹,const m:𝔹^2,const p:𝔹^2)lifted⇒(a⊕(m[0]&p[1]),[dup(m[0]),m[1]⊕(m[0]&(a⊕p[1]))],[dup(p[0]),p[1]⊕(m[0]&(a⊕p[1]))]))(a,m,p));
+	(x,y):=m;
+	(z,w):=p;
+	assert(measure(H(a),H(x),H(y),H(z),H(w))==(0,0,0,0,0));
+}

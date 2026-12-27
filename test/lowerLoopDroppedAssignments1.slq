@@ -1,0 +1,93 @@
+// args: --run
+
+def literal(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=dup(a);
+	repeat 2{
+		g=0;
+		g=X(dup(a));
+		q:=H(q);
+	}
+	return (a,q);
+}
+def read(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=dup(a);
+	repeat 3{
+		g=1;
+		h:=g⊕a;
+		g=X(dup(a));
+		q:=H(q);
+		if h{ q:=X(q); }
+	}
+	if g{ q:=Y(q); }
+	return (a,q);
+}
+def branches(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=dup(a);
+	repeat 2{
+		g=0;
+		if k==1{ g=X(dup(a)); }
+		else{ g=dup(a); }
+		q:=H(q);
+	}
+	return (a,q);
+}
+def several(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,h):=(dup(a),X(dup(a)));
+	repeat 2{
+		g=0;
+		(g,h)=(X(dup(h)),dup(a));
+		q:=H(q);
+		if g{ q:=X(q); }
+	}
+	return (a,q);
+}
+def mixed(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,m):=(dup(a),0);
+	repeat 2{
+		g=0;
+		m=k+2;
+		(g,m)=(X(dup(a)),m+1);
+		q:=H(q);
+		q:=rotX(m,q);
+	}
+	return (a,q);
+}
+def cleared(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,h,m):=(dup(a),X(dup(a)),0);
+	i:=0;
+	while i<2{
+		j:=0;
+		do{
+			j+=1;
+			if h{ q:=H(q); }
+			h=true;
+		}while j<2;
+		(m,g)=(k+i,dup(h));
+		q:=rotX(m,q);
+		i+=1;
+	}
+	if g{ q:=X(q); }
+	return (a,q);
+}
+def closure(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=λ(const x:𝔹)lifted⇒x⊕a;
+	i:=0;
+	do{
+		i+=1;
+		g=λ(const x:𝔹)lifted⇒dup(x);
+		g=λ(const x:𝔹)lifted⇒x∧a;
+		q:=H(q);
+	}while i<2;
+	if g(a){ q:=X(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(literal,1)&&inverts(read,1)&&inverts(branches,1)&&inverts(branches,2)&&inverts(several,1)&&inverts(mixed,1)&&inverts(cleared,1)&&inverts(closure,1));
+}

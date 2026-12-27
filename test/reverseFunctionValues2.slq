@@ -1,0 +1,21 @@
+// args: --run
+
+def applied(q:𝔹^2,c:!ℕ)mfree{
+	def app(const f:𝔹!→mfree 𝔹×!ℕ,x:𝔹^2)mfree { (a,b):=x; (a,k):=f(a); (b,l):=f(b); if k==l { a:=H(a); } return (a,b); }
+	return app(λ(y:𝔹)mfree⇒(rotX(c,y),c+1),q);
+}
+def mapped(q:𝔹^2,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return rotX(k,x); }
+	def m(const h:𝔹×!ℕ!→mfree 𝔹,xs:𝔹^2)mfree { (a,b):=xs; return (h(a,1),h(b,c)); }
+	return m(g,q);
+}
+def inverts[τ:*](const f:𝔹^2×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],n);
+	f(y,dup(n)):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(applied,3)&&inverts(mapped,3));
+}

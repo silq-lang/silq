@@ -1,0 +1,67 @@
+// args: --run
+
+def conditional(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	return (if (X(x)&z) then dup(c) else dup(y),z,c,y);
+}
+def array(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	r:=[if c then X(x) else dup(z),z];
+	return (r,y,c);
+}
+def statement(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	z⊕=(if c then (dup(move(x))==1) else 0:𝔹);
+	return (z,c,y);
+}
+def condition(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	if (if c then (dup(move(x))==1) else 0:𝔹) { z:=X(z); }
+	return (z,c,y);
+}
+def conjunction(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	if c&&dup(move(x))==1 { z:=X(z); }
+	return (z,c,y);
+}
+def operand(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	return ((X(x)&z)⊕c,z,c,y);
+}
+def components(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	(r,s):=(X(x)&z,z);
+	return (r,s,c,y);
+}
+def branches(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	w:=dup(z);
+	r:=if c then (X(x)&z) else (X(w)|y);
+	return (r,z,c,y);
+}
+def tupleBranches(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	w:=dup(z);
+	(r,s):=if c then (X(x)&y,X(w)&z) else (w,x);
+	return (r,s,z,c,y);
+}
+def otherOperand(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	r:=c&&(z||X(x));
+	return (r,z,c,y);
+}
+def branchDefinition(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	if c||z { r:=X(x)&z; } else { r:=x⊕c; }
+	return (r,z,c,y);
+}
+def inverts[τ:*](const f:𝔹×𝔹×𝔹!→mfree τ){
+	(x,w,v):=(H(0),H(0),H(0));
+	r:=f(dup(x),dup(w),dup(v));
+	f(a,b,c):=r;
+	forget((a,b,c)=(x,w,v));
+	return measure(H(x),H(w),H(v))==(0,0,0);
+}
+def main(){
+	assert(inverts(conditional)&&inverts(array)&&inverts(statement)&&inverts(condition)&&inverts(conjunction)&&inverts(operand)&&inverts(components)&&inverts(branches)&&inverts(tupleBranches)&&inverts(otherOperand)&&inverts(branchDefinition));
+}

@@ -1,0 +1,30 @@
+// args: --run
+
+def conditional(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=if c then (dup(move(x))==1) else 0:𝔹;
+	return (r,y);
+}
+def conjunction(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c&&dup(move(x))==1;
+	return (r,y);
+}
+def returnedConjunction(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	return (c&&dup(move(x))==1,y);
+}
+def disjunction(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	return (c||dup(move(x))==1,y);
+}
+def inverts[τ:*](const f:!𝔹×𝔹!→mfree τ,c:!𝔹){
+	x:=H(0);
+	r:=f(c,dup(x));
+	f(dup(c),y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(conditional,true)&&inverts(conjunction,false)&&inverts(returnedConjunction,true)&&inverts(disjunction,false));
+}

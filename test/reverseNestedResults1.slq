@@ -1,0 +1,50 @@
+// args: --run
+
+def swap(a:𝔹,i:!ℕ,b:𝔹,j:!ℕ)mfree{ if a{ b:=rotX(i+j,b); } return ((b,j+i),(a,i)); }
+def rotated(t:𝔹×!ℕ,const y:𝔹)mfree{ (x,k):=t; if y{ x:=rotX(k,x); } return x; }
+def first(q:𝔹,k:!ℕ)mfree:𝔹×!ℕ⇒(rotX(k,q),k+1);
+def second(q:𝔹,k:!ℕ)mfree⇒H(rotX(k,q));
+def two(const x:𝔹,y:𝔹)mfree{ if x{ y:=X(y); } return y; }
+def swapped(a:𝔹,b:𝔹,c:!ℕ)mfree{
+	((a,k),(b,l)):=swap(a,c,b,c+1);
+	a:=rotX(k+l,a);
+	return (a,b);
+}
+def local(a:𝔹,b:𝔹,c:!ℕ)mfree{
+	def g(a:𝔹,i:!ℕ,b:𝔹,j:!ℕ)mfree { if a { b:=rotX(i+j,b); } return ((b,j+i),(a,i)); }
+	((a,k),(b,l)):=g(a,c,b,c+1);
+	a:=rotX(k+l,a);
+	return (a,b);
+}
+def inLoop(a:𝔹,b:𝔹,c:!ℕ)mfree{
+	(k,l):=(c,c+1);
+	for i in 0..2 { ((a,k),(b,l)):=swap(a,k,b,l); }
+	a:=rotX(k+l,a);
+	return (a,b);
+}
+def localInLoop(a:𝔹,b:𝔹,c:!ℕ)mfree{
+	def g(a:𝔹,i:!ℕ,b:𝔹,j:!ℕ)mfree { if a { b:=rotX(i+j,b); } return ((b,j+i),(a,i)); }
+	(k,l):=(c,c+1);
+	for i in 0..2 { ((a,k),(b,l)):=g(a,k,b,l); }
+	a:=rotX(k+l,a);
+	return (a,b);
+}
+def condition(q:𝔹,y:𝔹,c:!ℕ)mfree{
+	for i in 0..3 { if i%2==0 { q:=rotated((q,c+i),y); } else { q:=H(rotated((H(q),i),y)); } }
+	return (q,y);
+}
+def arguments(q:𝔹,p:𝔹,c:!ℕ)mfree{
+	p:=two(q,second(first(p,c)));
+	(q,p):=(second(first(q,c)),second(first(p,c+1)));
+	return (rotX(c,second(first(q,c))),p);
+}
+def inverts[τ:*](const f:𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w),n);
+	f(y,z,dup(n)):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(swapped,3)&&inverts(local,3)&&inverts(inLoop,3)&&inverts(localInLoop,3)&&inverts(condition,3)&&inverts(arguments,3));
+}

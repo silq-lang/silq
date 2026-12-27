@@ -1,0 +1,37 @@
+// args: --run
+
+def appended(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	r:=[]:𝔹[];
+	r~=[X(x)&z];
+	r~=[z,c];
+	return (r coerce 𝔹^3,y);
+}
+def negated(c:𝔹,y:𝔹,z:𝔹){
+	x:=dup(y);
+	r:=!(c&&X(x));
+	return (r,z,c,y);
+}
+def localInLoop(c:𝔹,y:𝔹,z:𝔹){
+	for i in 0..2 { x:=dup(y); z⊕=c&&X(x); }
+	return (z,c,y);
+}
+def hadamard(c:𝔹,y:𝔹,z:𝔹)mfree{
+	x:=dup(y);
+	r:=if c then (H(z),X(x)&y) else (z,x);
+	return (r,c,y);
+}
+def returned(c:𝔹,y:𝔹,z:𝔹)mfree{
+	x:=dup(y);
+	return (if c then H(z) else X(z),X(x)&c,c,y);
+}
+def inverts[τ:*](const f:𝔹×𝔹×𝔹!→mfree τ){
+	(x,w,v):=(H(0),H(0),H(0));
+	r:=f(dup(x),dup(w),dup(v));
+	f(a,b,c):=r;
+	forget((a,b,c)=(x,w,v));
+	return measure(H(x),H(w),H(v))==(0,0,0);
+}
+def main(){
+	assert(inverts(appended)&&inverts(negated)&&inverts(localInLoop)&&inverts(hadamard)&&inverts(returned));
+}

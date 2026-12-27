@@ -1,0 +1,86 @@
+// args: --run
+
+def unused(q:𝔹){
+	k:=0;
+	do {
+		k+=1;
+		q:=X(q);
+		u:=X(dup(q));
+	} while k<2;
+	return q;
+}
+def copied(q:𝔹){
+	k:=0;
+	do {
+		k+=1;
+		q:=X(q);
+		u:=X(dup(q));
+	} while k<2;
+	v:=dup(u);
+	return (q,v);
+}
+def chained(q:𝔹){
+	k:=0;
+	do {
+		q:=H(q);
+		t:=dup(q);
+		u:=X(dup(t));
+		k+=1;
+	} while k<2;
+	return q;
+}
+def forgotten(q:𝔹){
+	k:=0;
+	do {
+		k+=1;
+		q:=X(q);
+		with { t:=0:𝔹; } do { u:=dup(q); }
+	} while k<2;
+	forget(u);
+	return q;
+}
+def renamed(q:𝔹){
+	k:=0;
+	do {
+		k+=1;
+		q:=X(q);
+		with { t:=dup(q); } do { u:=!t; }
+		v:=u;
+	} while k<3;
+	return q;
+}
+def control(const c:𝔹,q:𝔹){
+	k:=0;
+	do {
+		k+=1;
+		q:=X(q);
+		t:=q&c;
+	} while k<3;
+	r:=0:𝔹;
+	if t { r:=X(r); }
+	return (q,r);
+}
+def inner(q:𝔹,k:!ℕ){
+	do {
+		j:=0;
+		do {
+			j+=1;
+			q:=X(q);
+			t:=(!q,k%2==0);
+		} while j<2;
+		k+=1;
+	} while k<3;
+	return q;
+}
+def keeps(const f:𝔹!→mfree 𝔹){
+	x:=H(0);
+	y:=f(dup(x));
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(keeps(unused)&&keeps(chained)&&keeps(forgotten));
+	assert(keeps(λ(x:𝔹)⇒inner(x,1))&&keeps(λ(x:𝔹)⇒X(renamed(x))));
+	assert(measure(copied(0))==(0,1)&&measure(copied(1))==(1,0));
+	assert(measure(control(1,0))==(1,1)&&measure(control(1,1))==(0,0));
+}

@@ -1,0 +1,50 @@
+// args: --run
+
+def flip(const x:𝔹,y:𝔹)mfree{
+	if x{ y:=X(y); }
+	return y;
+}
+def direct(p:𝔹^2)mfree{
+	q:=p;
+	q[0]:=flip(q[1],q[0]);
+	q[1]:=if q[0] then X(q[1]) else q[1];
+	return q;
+}
+def temporary(p:𝔹^2)mfree{
+	q:=p;
+	q[0]:=let{ t:=X(dup(q[1])); } in flip(t,q[0]);
+	return q;
+}
+def stated(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[1]);
+	q[0]:=flip(t,q[0]);
+	forget(t=dup(q[1]));
+	return q;
+}
+def before(p:𝔹^2)mfree{
+	q:=p;
+	t:=dup(q[1]);
+	r:=X(t);
+	q[0]:=X(q[0]);
+	return (q,r);
+}
+def known(const a:𝔹,const b:𝔹)mfree{
+	q:=[dup(a),dup(b)];
+	t:=q[0]∧q[1];
+	q[0]:=H(q[0]);
+	q[1]:=flip(t,q[1]);
+	q[0]:=H(q[0]);
+	return q;
+}
+def equal(q:𝔹^2,r:𝔹^2)⇒measure(q)==measure(r);
+def main(){
+	(a,b):=(H(false),H(false));
+	assert(equal(direct([dup(a),dup(b)]),[a⊕b,dup(a)]));
+	assert(equal(temporary([dup(a),dup(b)]),[a⊕X(dup(b)),dup(b)]));
+	assert(equal(stated([dup(a),dup(b)]),[a⊕b,dup(b)]));
+	(q,r):=before([dup(a),dup(b)]);
+	assert(measure((q[0]==X(dup(a)))&&q[1]==b&&r==X(dup(b))));
+	assert(equal(known(a,b),[dup(a),b⊕(a∧b)]));
+	measure(q,r,a,b);
+}

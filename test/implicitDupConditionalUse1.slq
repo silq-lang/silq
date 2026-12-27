@@ -1,0 +1,60 @@
+// args: --run
+
+def condition(a:𝔹,v:𝔹,z:𝔹){
+	t:=!v;
+	y:=X(t);
+	if a&&t { z:=X(z); }
+	return (a,v,y,z);
+}
+def operand(a:𝔹,v:𝔹,z:𝔹){
+	t:=!v;
+	y:=X(t);
+	z⊕=a||!t;
+	v:=H(v);
+	return (a,v,y,z);
+}
+def branch(a:𝔹,v:𝔹,z:𝔹){
+	t:=!v;
+	y:=X(t);
+	z⊕=if a then dup(t) else dup(v);
+	return (a,v,y,z);
+}
+def negated(a:𝔹,v:𝔹){
+	t:=!v;
+	y:=X(t);
+	s:=!(if a then !t else dup(v));
+	return (a,v,y,s);
+}
+def flip(const c:𝔹,z:𝔹)mfree{
+	if c { z:=X(z); }
+	return z;
+}
+def argument(a:𝔹,v:𝔹,z:𝔹)mfree{
+	t:=!v;
+	y:=X(t);
+	z:=flip(a&&t,z);
+	v:=H(v);
+	return (a,v,y,z);
+}
+def measured(a:𝔹,v:𝔹){
+	t:=!v;
+	m:=measure(t);
+	if m { s:=flip(if a then dup(v) else dup(t),0:𝔹); } else { s:=0:𝔹; }
+	return (a,v,m,s);
+}
+def main(){
+	assert(measure(condition(1,0,0))==(1,0,0,1)&&measure(condition(1,1,0))==(1,1,1,0));
+	assert(measure(branch(1,0,0))==(1,0,0,1)&&measure(branch(0,0,0))==(0,0,0,0));
+	assert(measure(negated(1,0))==(1,0,0,1)&&measure(negated(0,1))==(0,1,1,0));
+	assert(measure(measured(0,0))==(0,0,1,1)&&measure(measured(1,0))==(1,0,1,0));
+	(a,v):=(H(0:𝔹),H(0:𝔹));
+	(b,w,y,z):=operand(dup(a),dup(v),0);
+	w:=H(w);
+	forget(z=a||v);
+	forget((b,w,y)=(a,v,v));
+	(b,w,y,z):=argument(dup(a),dup(v),0);
+	w:=H(w);
+	forget(z=a&!v);
+	forget((b,w,y)=(a,v,v));
+	assert(measure(H(a),H(v))==(0,0));
+}

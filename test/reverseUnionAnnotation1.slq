@@ -1,0 +1,27 @@
+// args: --run
+
+def arrays(a:𝔹){
+	with a:=X(a) do{
+		const n:=2;
+		xs:=vector(3,vector(n,1:𝔹));
+	}
+	return (a,xs:(𝔹[])^3);
+}
+def filled(a:𝔹){
+	with a:=X(a) do{
+		const n:=2;
+		xs:=[vector(n,1:𝔹),vector(n,a⊕1)];
+	}
+	n:=4;
+	return (a,xs:(𝔹[])^2,n);
+}
+def inverts[τ](const f:𝔹!→mfree τ){
+	a:=H(0);
+	r:=f(dup(a));
+	f(b):=r;
+	forget(b=a);
+	return measure(H(a))==0;
+}
+def main(){
+	assert(inverts(arrays)&&inverts(filled));
+}

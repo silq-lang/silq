@@ -1,0 +1,33 @@
+// args: --run
+
+def integers(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	(a,b,c):=([dup(x),dup(w)] as uint[2],[dup(w),dup(x)] as uint[2],0:uint[2]);
+	i:=0;
+	do { a+=1; c+=[dup(w),dup(x)] as uint[2]; b=a xorb c; i+=1; } while i<3;
+	c[0]:=H(c[0]);
+	return (y,b,c);
+}
+def nested(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	(a,b,c):=(dup(x),dup(x),dup(w));
+	repeat 2 {
+		repeat 2 {
+			with b:=X(b) do { y:=X(y); }
+			if a==c { a:=X(a); d:=3; assert(d==3); }
+		}
+	}
+	return (a,b,c,y);
+}
+def closure(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	repeat 2 { def flip()⇒X(t); t:=flip(); if t { } else { t:=X(t); } }
+	return (y,t);
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(integers)&&inverts(nested)&&inverts(closure));
+}

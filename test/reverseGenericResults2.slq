@@ -1,0 +1,45 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree{ for i in 0..n{ x[i]:=X(x[i]); } return (x,n+1); }
+def capture(q:𝔹^2,c:!ℕ)mfree{
+	def g[n:!ℕ](x:𝔹^n,k:!ℕ)mfree { for i in 0..n { x[i]:=rotX(k+i+c,x[i]); } return (x,k+n+c); }
+	(p,l):=g[2](q,c);
+	p[0]:=rotX(l,p[0]);
+	return p;
+}
+def earlyReturn(q:𝔹^2,c:!ℕ)mfree{
+	def g[n:!ℕ](x:𝔹^n,k:!ℕ)mfree { if n>1 { return (x,k+c); } for i in 0..n { x[i]:=rotX(k+i+c,x[i]); } return (x,k+n+c); }
+	(p,l):=g(q,c);
+	p[0]:=rotX(l,p[0]);
+	(p,m):=g(p,l+1);
+	p[1]:=rotX(m,p[1]);
+	return p;
+}
+def constantLength(q:𝔹^2,c:!ℕ)mfree{
+	def g[n:!ℕ](x:𝔹^n,k:!ℕ)mfree { for i in 0..n { x[i]:=rotX(k+i+c,x[i]); } return (x,k+2+c); }
+	(p,l):=g(q,c);
+	p[0]:=rotX(l,p[0]);
+	(p,m):=g(p,l+1);
+	p[1]:=rotX(m,p[1]);
+	return p;
+}
+def withoutArgument(q:𝔹^2)mfree{
+	(p,l):=flipped(q);
+	p[0]:=rotX(l,p[0]);
+	return p;
+}
+def checkWithoutArgument(){
+	r:=withoutArgument((0:𝔹,1:𝔹));
+	withoutArgument(z):=r;
+	return measure(z)==[0,1];
+}
+def inverts[τ:*](const f:𝔹^2×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],n);
+	f(y,dup(n)):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(capture,3)&&inverts(earlyReturn,3)&&inverts(constantLength,3)&&checkWithoutArgument());
+}

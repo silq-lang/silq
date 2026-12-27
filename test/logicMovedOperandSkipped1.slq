@@ -1,0 +1,47 @@
+// args: --run
+
+def conjunction(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c&&x==1;
+	return (r,y);
+}
+def disjunction(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c||x==1;
+	return (r,y);
+}
+def explicit(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c&&dup(move(x))==1;
+	return (r,y);
+}
+def letOperand(c:!𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c&&(let { t:=move(x); } in t)==1;
+	return (r,y);
+}
+def quantumConjunction(const c:𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c&&x==1;
+	return (r,y);
+}
+def quantumDisjunction(const c:𝔹,y:𝔹){
+	x:=dup(y);
+	r:=c||dup(move(x))==1;
+	return (r,y);
+}
+def skipped(const f:!𝔹×𝔹!→𝔹×𝔹,c:!𝔹){
+	a:=H(0);
+	(r,y):=f(c,dup(a));
+	forget(y=a);
+	return measure(r,H(a))==(c,0);
+}
+def main(){
+	assert(skipped(conjunction,false)&&skipped(disjunction,true)&&skipped(explicit,false)&&skipped(letOperand,false));
+	(a,b):=(H(0),H(0));
+	(r,y):=quantumConjunction(b,dup(a));
+	(s,z):=quantumDisjunction(b,dup(a));
+	forget((r,s,y,z)=(a&b,a|b,a,a));
+	t:=measure(H(a),H(b));
+	assert(t==(0,0));
+}

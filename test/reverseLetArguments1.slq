@@ -1,0 +1,47 @@
+// args: --run
+
+def component(q:𝔹,c:𝔹)mfree{
+	t:=[dup(q),dup(c)];
+	u:=let{ w:=X(t[0]); }in w⊕c;
+	return (q,c,u);
+}
+def entries(q:𝔹,c:𝔹)mfree{
+	t:=(dup(q),[dup(c),0:𝔹]);
+	u:=let{ (w,z):=(X(t[1][0]),dup(q)); }in w⊕z;
+	return (q,c,u);
+}
+def rotated(x:𝔹,const y:𝔹)mfree{
+	if y{ x:=H(x); }
+	return x;
+}
+def argument(q:𝔹,c:𝔹)mfree{
+	r:=[]:𝔹[];
+	for i in 0..2{
+		c:=X(c);
+		t:=(dup(q),[dup(c),0:𝔹]);
+		u:=let{ w:=rotated(t[1][0],q); }in H(w);
+		r~=[u];
+	}
+	return (q,c,r);
+}
+def conditional(q:𝔹,c:𝔹)mfree{
+	t:=dup(c);
+	u:=let{ w:=H(if q then X(t) else dup(c)); }in H(w);
+	return (q,c,u);
+}
+def condition(q:𝔹,c:𝔹)mfree{
+	t:=dup(c);
+	if (let{ l:=X(t); }in l){ u:=X(t); }
+	return (q,c);
+}
+def inverts[τ](const f:𝔹×𝔹!→mfree τ){
+	(x,c):=(H(0),H(0));
+	r:=f(dup(x),dup(c));
+	f(y,d):=r;
+	forget((y,d)=(x,c));
+	return measure(H(x),H(c))==(0,0);
+}
+def main(){
+	assert(inverts(component)&&inverts(entries)&&inverts(argument)&&inverts(conditional));
+	assert(inverts(condition));
+}

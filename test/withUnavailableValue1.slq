@@ -1,0 +1,6 @@
+def main(){
+	x:=H(0);
+	v:=dup(x);
+	with { if v { t:=v; } } do { x:=Z(x); } /// error
+	return (x,v);
+}

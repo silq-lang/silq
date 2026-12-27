@@ -1,0 +1,36 @@
+// args: --run
+
+def pair(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	for i in 0..3 {
+		(t,y):=(X(t),H(y));
+		if t { y:=X(y); }
+	}
+	return y;
+}
+def branches(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	(t,u):=(dup(x),dup(w));
+	for i in 0..4 {
+		if i%3==0 { (t,y):=(X(t),H(y)); }
+		else if i%3==1 { s:=dup(t); u⊕=s; y:=H(y); forget(s); }
+		if t&&u { y:=X(y); }
+	}
+	return y;
+}
+def withBody(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	(t,u):=(dup(x),dup(w));
+	for i in 0..3 {
+		with s:=dup(u) do { t⊕=s; y:=H(y); }
+		if t { y:=X(y); }
+	}
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(pair)&&inverts(branches)&&inverts(withBody));
+}

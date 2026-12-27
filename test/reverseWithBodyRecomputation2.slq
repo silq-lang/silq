@@ -1,0 +1,46 @@
+// args: --run
+
+def otherVariable(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	y:=X(y);
+	with { u:=dup(y); } do { t:=X(t); }
+	if t { y:=X(y); }
+	return y;
+}
+def twice(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	y:=X(y);
+	with { u:=dup(y); } do { t:=X(t); t:=X(t); }
+	if t { y:=X(y); }
+	return y;
+}
+def updated(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	y:=X(y);
+	with { u:=dup(y); } do { t⊕=1; }
+	if t { y:=X(y); }
+	return y;
+}
+def afterLoop(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	for i in 1..3 { t:=X(t); y:=X(y); }
+	with { u:=dup(y); } do { t:=X(t); }
+	if t { y:=X(y); }
+	return y;
+}
+def afterBranches(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	if x { t:=0 as uint[2]; } else { t:=1 as uint[2]; }
+	for i in 1..3 { t-=1; y:=X(y); }
+	with { u:=dup(y); } do { t⊕=1; }
+	if t[0] { y:=X(y); }
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(otherVariable)&&inverts(twice)&&inverts(updated)&&inverts(afterLoop)&&inverts(afterBranches));
+}

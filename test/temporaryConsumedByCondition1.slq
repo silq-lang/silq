@@ -1,0 +1,10 @@
+def controlled(const c:𝔹,x:𝔹)mfree{
+	if c { x:=X(x); }
+	return x;
+}
+def main(){
+	q:=H(0);
+	t:=dup(q);
+	if X(t) { q:=controlled(X(t),q); } /// error
+	return q;
+}

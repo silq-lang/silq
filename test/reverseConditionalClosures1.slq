@@ -1,0 +1,46 @@
+// args: --run
+
+def unused(q:𝔹,k:!ℕ)mfree{
+	for i in 0..2{
+		f:=if k<3 then λ(x:𝔹)mfree⇒x else λ(x:𝔹)mfree⇒rotX(3,x);
+		for j in 0..2{ q:=rotX(k,q); k=k+j; }
+	}
+	return q;
+}
+def called(q:𝔹,k:!ℕ)mfree{
+	for i in 0..2{
+		f:=if k<3 then λ(x:𝔹)mfree⇒rotY(k,x) else λ(x:𝔹)mfree⇒rotX(3,x);
+		q:=f(q);
+		for j in 0..2{ q:=rotX(k,q); k=k+j; }
+	}
+	return q;
+}
+def numbers(q:𝔹,k:!ℕ)mfree{
+	for i in 0..2{
+		f:=if k<3 then λ(const j:!ℕ)lifted⇒j else λ(const j:!ℕ)lifted⇒j+1;
+		q:=rotY(f(1),q);
+		for j in 0..2{ q:=rotX(k,q); k=k+j; }
+	}
+	return q;
+}
+def inArrays(q:𝔹,k:!ℕ)mfree{
+	i:=0;
+	do{
+		i+=1;
+		f:=if k<3 then λ(x:𝔹)mfree⇒x else λ(x:𝔹)mfree⇒H(x);
+		q:=f(q);
+		fs:=[λ(x:𝔹,j:!ℕ)mfree⇒(rotX(j,x),j+1),λ(x:𝔹,j:!ℕ)mfree⇒(rotZ(1,x),j)];
+		for j in 0..2{ (q,k):=fs[j](q,k); }
+	}while i<2;
+	return q;
+}
+def inverts(const f:𝔹×!ℕ!→mfree 𝔹,k:!ℕ){
+	a:=H(0);
+	r:=f(dup(a),k);
+	f(b,dup(k)):=r;
+	forget(b=a);
+	return measure(H(a))==0;
+}
+def main(){
+	assert(inverts(unused,1)&&inverts(called,2)&&inverts(numbers,2)&&inverts(inArrays,1));
+}

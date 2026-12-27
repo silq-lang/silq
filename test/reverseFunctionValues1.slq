@@ -1,0 +1,63 @@
+// args: --run
+
+def turned(x:𝔹,k:!ℕ)mfree{ return (rotX(k,x),k+1); }
+def applied(const h:𝔹×!ℕ!→mfree 𝔹×!ℕ,x:𝔹,k:!ℕ)mfree{ return h(x,k); }
+def turnedTwice(x:𝔹,k:!ℕ)mfree{ return (rotX(k,x),k+2); }
+def appliedOnce(h:𝔹×!ℕ!→mfree 𝔹×!ℕ,x:𝔹,k:!ℕ)mfree{ return h(x,k); }
+def constParameter(q:𝔹,c:!ℕ)mfree{
+	(q,c):=applied(turned,q,c);
+	return q;
+}
+def conditional(q:𝔹,c:!ℕ)mfree{
+	h:=if c%2==0 then turned else turnedTwice;
+	(q,c):=h(q,c);
+	return rotX(c,q);
+}
+def array(q:𝔹,c:!ℕ)mfree{
+	hs:=[turned,turned];
+	for i in 0..2 { (q,c):=hs[i](q,c); }
+	return rotX(c,q);
+}
+def parameter(q:𝔹,c:!ℕ)mfree{
+	(q,c):=appliedOnce(turned,q,c);
+	return rotX(c,q);
+}
+def lambdas(q:𝔹,c:!ℕ)mfree{
+	h:=if c==1 then λ(x:𝔹)mfree⇒(H(x),3) else λ(x:𝔹)mfree⇒(X(x),4);
+	(q,d):=h(q);
+	return rotX(d,q);
+}
+def recursive(q:𝔹,c:!ℕ)mfree{
+	def it(n:!ℕ,const f:𝔹×!ℕ!→mfree 𝔹×!ℕ,x:𝔹,k:!ℕ)mfree:𝔹×!ℕ { if n==0 { return (x,k); } (x,k):=f(x,k); return it(n-1,f,x,k); }
+	(q,d):=it(c,λ(x:𝔹,k:!ℕ)mfree⇒(rotX(k,x),k+1),q,1);
+	return rotX(d,q);
+}
+def arrayOfLambdas(q:𝔹,c:!ℕ)mfree{
+	hs:=[(λ(x:𝔹)mfree⇒(H(x),3)),(λ(x:𝔹)mfree⇒(X(x),4))];
+	d:=dup(c);
+	for i in 0..2 { (q,e):=hs[i](q); d+=e; }
+	return rotX(d,q);
+}
+def capture(q:𝔹,c:!ℕ)mfree{
+	def g(x:𝔹,k:!ℕ)mfree { return (rotX(k+c,x),k*2,k+c); }
+	h:=g;
+	(q,a,b):=h(q,3);
+	return rotX(a+b,q);
+}
+def tuple(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return rotX(k,x); }
+	def app(const h:𝔹×!ℕ!→mfree 𝔹,x:𝔹)mfree { return h((x,2)); }
+	q:=g((q,c));
+	q:=app(g,q);
+	return q;
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(constParameter,3)&&inverts(conditional,3)&&inverts(array,3)&&inverts(parameter,3)&&inverts(lambdas,3)&&inverts(recursive,3)&&inverts(arrayOfLambdas,3)&&inverts(capture,3)&&inverts(tuple,3));
+}

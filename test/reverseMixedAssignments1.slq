@@ -1,0 +1,60 @@
+// args: --run
+
+def straight(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,m):=(dup(a),0);
+	(g,m)=(X(dup(a)),m+k);
+	q:=H(q);
+	q:=rotX(m,q);
+	return (a,q);
+}
+def loop(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,m):=(dup(a),0);
+	repeat 2{
+		if g{ q:=H(q); }
+		m=k+2;
+		(m,g)=(m+1,X(dup(g)));
+		q:=rotX(m,q);
+	}
+	return (a,q);
+}
+def literal(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	(g,m):=(dup(a),k);
+	for i in 0..k{
+		g=0;
+		(g,m)=(a⊕g,m+i);
+		q:=rotY(m,q);
+		if g{ q:=H(q); }
+	}
+	return (a,q);
+}
+def update(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	if t{ q:=Y(q); }
+	t=0;
+	t⊕=a;
+	if t{ q:=H(q); }
+	return (a,q);
+}
+def components(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=1;
+	x:=[dup(a),dup(t),X(dup(a))];
+	q:=H(q);
+	(t,x[2])=(X(dup(a)),dup(a));
+	return (a,q);
+}
+def literals(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[0,1];
+	(x[0],x[1])=(dup(a),X(dup(a)));
+	q:=rotX(k,q);
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(straight,1)&&inverts(loop,1)&&inverts(literal,2)&&inverts(update,1)&&inverts(components,1)&&inverts(literals,1));
+}

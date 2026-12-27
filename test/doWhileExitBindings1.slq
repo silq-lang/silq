@@ -1,0 +1,67 @@
+// args: --run
+
+def nested(a:𝔹,b:𝔹)mfree{
+	k:=0;
+	do{
+		t:=dup(b);
+		j:=0;
+		do{
+			a⊕=1;
+			u:=a==t;
+			j+=1;
+		}while j<2;
+		k+=1;
+	}while k<2;
+	b⊕=u;
+	return (a,b,t);
+}
+def single(a:𝔹,b:𝔹)mfree{
+	k:=0;
+	do{
+		t:=dup(b);
+		a⊕=1;
+		u:=a==t;
+		k+=1;
+	}while k<3;
+	b⊕=u;
+	return (a,b,t);
+}
+def unused(a:𝔹,b:𝔹)mfree{
+	k:=0;
+	do{
+		t:=dup(b);
+		a⊕=1;
+		u:=a==t;
+		k+=1;
+	}while k<2;
+	b:=H(b);
+	return (a,b,t);
+}
+def recomputed(){
+	(n,a,sum):=(2:int[4],1:int[4],0:int[4]);
+	j:=0;
+	do{
+		s:=n+a;
+		(a,s)=(n+3,n-1);
+		u:=dup(s);
+		sum+=u;
+		j+=1;
+	}while j<2;
+	return (sum,a,n,j);
+}
+def main(){
+	assert(recomputed()==(2,5,2,2));
+	(a,b):=(H(0:𝔹),H(0:𝔹));
+	(c,d,s):=nested(dup(a),dup(b));
+	assert(measure(c==a));
+	assert(measure(s==b));
+	assert(measure(d==(b⊕(a==b))));
+	(e,f,t):=single(dup(a),dup(b));
+	assert(measure(e==X(dup(a))));
+	assert(measure(t==b));
+	assert(measure(f==(b⊕(e==b))));
+	(g,h,u):=unused(dup(a),1:𝔹);
+	assert(measure(g==a));
+	assert(measure((H(h),u))==(1,1));
+	measure(a,b,c,d,e,f,g,s,t);
+}

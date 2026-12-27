@@ -1,0 +1,52 @@
+// args: --run
+
+def counted(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	if k<3{
+		t=0;
+		for i in 0..k{
+			t=dup(a);
+			t=1;
+		}
+	}else{ t=X(dup(t)); }
+	q⊕=t;
+	return (a,q);
+}
+def conditional(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=X(dup(a));
+	i:=0;
+	if a{ q:=H(q); }
+	while i<k{
+		if i%2==0{ t=0; }
+		else{
+			t=X(dup(t));
+			t=dup(a);
+			t=true;
+		}
+		i+=1;
+	}
+	if t⊕a{ q:=Y(q); }
+	return (a,q);
+}
+def branches(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	t:=dup(a);
+	if k%2==0{
+		t=0;
+		if k<3{
+			t=X(dup(a));
+			t=1;
+		}
+	}else{ t=X(dup(t)); }
+	if t{ q:=H(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(counted,1)&&inverts(counted,3)&&inverts(conditional,2)&&inverts(conditional,3)&&inverts(branches,2)&&inverts(branches,4));
+}

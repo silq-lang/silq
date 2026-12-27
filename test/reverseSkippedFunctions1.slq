@@ -1,0 +1,36 @@
+// args: --run
+
+def next(x:𝔹,j:!ℕ)mfree{ return (rotX(j,x),j+1); }
+def last(x:𝔹,j:!ℕ)mfree:𝔹{ return rotZ(j,x); }
+def local(q:𝔹^2,k:!ℕ)mfree{
+	for w in 0..3 {
+		if 1<3 { q[1]:=last(next(next(q[1],w+k))); }
+		else {
+			def f(x:𝔹)mfree{ return (x,w); }
+			(q[1],c):=f(q[1]);
+		}
+	}
+	return q;
+}
+def generic(q:𝔹^2,k:!ℕ)mfree{
+	w:=0;
+	do {
+		w+=1;
+		if 2=2 { q[0]:=last(next(next(q[0],w%3))); }
+		else {
+			def f[n:!ℕ](x:𝔹^n,j:!ℕ)mfree{ return (x,n+w+k); }
+			(q,k):=f(q,k);
+		}
+	} while w<3;
+	return q;
+}
+def inverts(const f:𝔹^2×!ℕ!→mfree 𝔹^2,k:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],k);
+	f(y,dup(k)):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(local,1)&&inverts(generic,2));
+}

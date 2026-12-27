@@ -1,0 +1,35 @@
+def closure(a:𝔹,b:𝔹,c:𝔹)mfree{
+	t:=dup(a);
+	with{ h:=c||dup(move(t)); }
+	do{
+		if h{
+			def f(const y:𝔹)lifted{ return c⊕y; }
+			u:=f(if b then dup(c) else dup(t)); /// error
+		}
+	}
+	return (a,b,c);
+}
+def branch(a:𝔹,b:𝔹,c:𝔹)mfree{
+	t:=dup(b);
+	if c{
+		with{ h:=a&&X(t); }
+		do{
+			if t{ b:=X(b); } /// error
+		}
+	}
+	return (a,b,c);
+}
+def again(a:𝔹,b:𝔹,c:𝔹)mfree{
+	t:=!a;
+	if c{
+		if t{ u:=if b then X(t) else dup(b); }
+		with{ h:=dup(t); } /// error
+		do{
+			if h{
+				v:=X(t); /// error
+				if b{ a:=X(a); }
+			}
+		}
+	}
+	return (a,b,c);
+}

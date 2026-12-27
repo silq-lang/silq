@@ -1,0 +1,29 @@
+// args: --run
+
+def turned(x:𝔹,k:!ℕ)mfree{ return (rotX(k,x),k+1); }
+def turnedBy(t:𝔹×!ℕ)mfree{ (x,k):=t; return rotX(k,x); }
+def alias(q:𝔹,c:!ℕ)mfree{
+	h:=turned;
+	(q,c):=h(q,c);
+	(q,c):=h(q,c);
+	return q;
+}
+def aliases(q:𝔹,c:!ℕ)mfree{
+	h:=turned;
+	h2:=h;
+	v:=turnedBy;
+	(q,c):=h(q,c);
+	(q,c):=h2(q,c);
+	q:=v((q,c));
+	return q;
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(alias,3)&&inverts(aliases,3));
+}

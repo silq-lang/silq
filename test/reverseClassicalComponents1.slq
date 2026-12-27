@@ -1,0 +1,52 @@
+// args: --run
+
+def replaced(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[dup(a),X(dup(a))];
+	x[0]=0;
+	if x[1]{ q:=rotX(k,q); }
+	x[0]=dup(a);
+	if x[0]{ q:=H(q); }
+	return (a,q);
+}
+def tuple(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=(0,(k,dup(a)));
+	x[0]=dup(a);
+	x[1][0]+=1;
+	if x[0]{ q:=rotX(x[1][0],q); }
+	return (a,q);
+}
+def versions(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[dup(a),dup(a)];
+	x[0]=0;
+	w:=x[0]⊕a;
+	(y,z):=x;
+	x:=(w,z);
+	if x[0]⊕x[1]{ q:=rotY(k,q); }
+	return (a,q);
+}
+def literals(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[0,1];
+	x[0]=dup(a);
+	repeat k{ if x[0]{ q:=H(q); } }
+	x[0]=1;
+	q:=rotX(x[0]+k,q);
+	return (a,q);
+}
+def closures(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=[λ(const y:𝔹)lifted⇒y⊕q,λ(const y:𝔹)lifted⇒y⊕a];
+	x:=[0:𝔹,g[0](a)];
+	x[0]=g[1](a);
+	if k==1{ x[1]=g[0](x[0]); }
+	q:=H(q);
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(replaced,1)&&inverts(tuple,1)&&inverts(versions,2)&&inverts(literals,3)&&inverts(closures,1));
+}

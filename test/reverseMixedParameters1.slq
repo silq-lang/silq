@@ -1,0 +1,73 @@
+// args: --run
+
+def added(t:𝔹×!ℕ,const c:!ℕ)mfree{ (x,k):=t; return (x,k+c); }
+def next(t:𝔹×!ℕ)mfree{ (x,k):=t; return (x,k+1); }
+def rotated(t:𝔹×!ℕ)mfree{ (x,k):=t; return rotX(k,x); }
+def recursively(t:𝔹×!ℕ)mfree:𝔹{ (x,k):=t; if k>5{ return x; } return recursively((rotX(k,x),k+2)); }
+def constParameter(q:𝔹,c:!ℕ)mfree{
+	(p,l):=added((q,1),c);
+	p:=rotX(l,p);
+	return (p,l);
+}
+def tuple(q:𝔹,c:!ℕ)mfree{
+	(p,l):=next((q,c));
+	p:=rotX(l,p);
+	return (p,l);
+}
+def result(q:𝔹,c:!ℕ)mfree{
+	p:=rotated((q,c));
+	return p;
+}
+def local(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return rotX(k,x); }
+	p:=g((q,c));
+	return p;
+}
+def variable(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return rotX(k,x); }
+	s:=(q,c+1);
+	p:=g(s);
+	return p;
+}
+def asLambda(q:𝔹,c:!ℕ)mfree{
+	g:=λ(t:𝔹×!ℕ)mfree{ (x,k):=t; return rotX(k,x); };
+	s:=(q,c+1);
+	p:=g(s);
+	return p;
+}
+def nested(q:𝔹,c:!ℕ)mfree{
+	def g(t:(𝔹×!ℕ)^2)mfree { ((x,k),(y,l)):=t; if x { y:=X(y); } return (rotX(k,x),rotX(l,y)); }
+	s:=((q,c+1),(0:𝔹,c));
+	p:=g(s);
+	return p;
+}
+def recursiveLocal(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; if k>5 { return x; } return g((rotX(k,x),k+2)); }
+	return g((q,c));
+}
+def recursive(q:𝔹,c:!ℕ)mfree{
+	return recursively((q,c));
+}
+def capture(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return (x,k+c); }
+	(p,l):=g((q,1));
+	p:=rotX(l,p);
+	return (p,l);
+}
+def captureVariable(q:𝔹,c:!ℕ)mfree{
+	def g(t:𝔹×!ℕ)mfree { (x,k):=t; return (x,k+c); }
+	s:=(q,1);
+	(p,l):=g(s);
+	p:=rotX(l,p);
+	return (p,l);
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(constParameter,3)&&inverts(tuple,3)&&inverts(result,3)&&inverts(local,3)&&inverts(variable,3)&&inverts(asLambda,3)&&inverts(nested,3)&&inverts(recursiveLocal,3)&&inverts(recursive,3)&&inverts(capture,3)&&inverts(captureVariable,3));
+}

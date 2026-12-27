@@ -1,0 +1,25 @@
+// args: --run
+
+def flipped(x:𝔹,k:!ℕ)mfree{
+	if k%2==0 { x:=X(x); }
+	return x;
+}
+def arrayLength(q:𝔹)mfree{
+	k:=[2]:!ℕ[];
+	for i in 0..2 { flipped(t,k.length):=q; q:=t; }
+	return q;
+}
+def localFunction(q:𝔹)mfree{
+	for i in 0..3 { def f(){ return X(q); } q:=f(); }
+	return X(q);
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(arrayLength)&&inverts(localFunction));
+}

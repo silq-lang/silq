@@ -1,0 +1,64 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def length(const x:𝔹[])lifted⇒x.length;
+def next(const x:𝔹,k:!ℕ)lifted⇒k+1;
+def both(const x:𝔹^2,const y:𝔹×uint[3],k:!ℕ)lifted⇒(k,x.length+k);
+def sizes(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[a,q];
+	x~=[0:𝔹];
+	n:=size(x);
+	for i in 0..length(x){ x[i]:=rotX(n+i,x[i]); }
+	x[2]:=rotX(-n-2,x[2]);
+	(a,q,t):=x as 𝔹×𝔹×𝔹;
+	forget(t=0:𝔹);
+	return (a,q);
+}
+def updates(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	n:=k;
+	for i in 0..next(a,k){
+		n+=next(q,n);
+		q:=rotX(n,q);
+		a:=rotY(i,a);
+	}
+	return (a,q);
+}
+def results(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	x:=[dup(a),X(dup(a))];
+	(n,m):=both(x,(q,1:uint[3]),k);
+	q:=rotX(n,q);
+	if n<m{ q:=rotY(m,q); }
+	return (a,q);
+}
+def closure(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	g:=λ(const x:𝔹)lifted⇒k+2;
+	repeat g(q){
+		k+=1;
+		q:=rotX(k,q);
+	}
+	i:=0;
+	while i<next(a,k){
+		q:=H(q);
+		i+=1;
+	}
+	return (a,q);
+}
+def known(a:𝔹,q:𝔹,k:!ℕ)mfree{
+	h:=λ(const x:𝔹)lifted⇒X(dup(x));
+	t:=1;
+	n:=h(t);
+	if n==0{ q:=rotX(k,q); }
+	t=dup(a);
+	if h(t){ q:=H(q); }
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹×!ℕ!→mfree 𝔹×𝔹,k:!ℕ){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b),k);
+	f(c,d,dup(k)):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(sizes,1)&&inverts(updates,2)&&inverts(results,1)&&inverts(closure,1)&&inverts(known,1));
+}

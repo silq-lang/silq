@@ -1,0 +1,17 @@
+def condition(a:𝔹)mfree{
+	t:=dup(a);
+	if (let{ def g()⇒X(t); }in g()){ a:=X(a); } /// error
+	return a;
+}
+def conditional(a:𝔹,b:𝔹)mfree{
+	t:=dup(a);
+	u:=let{ def g()⇒X(t); }in if b then g() else X(g());
+	if (let{ def g()⇒X(u); }in g()){ (a,b):=(b,a); } /// error
+	return (a,b);
+}
+def independent(a:𝔹,b:𝔹)mfree{
+	t:=dup(a);
+	b⊕=X(t);
+	if (let{ def g()⇒X(t); }in g()){ b:=X(b); }
+	return (a,b);
+}

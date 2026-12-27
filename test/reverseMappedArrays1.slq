@@ -1,0 +1,31 @@
+// args: --run
+
+def map[a,b](const f:a→mfree b)[n:!ℕ](xs:a^n):b^n{
+	ys:=();
+	for i in 0..n {
+		[x]~xs:=xs;
+		ys~=[f(x)];
+	}
+	():=xs;
+	return ys coerce b^n;
+}
+def copied[n:!ℕ](q:𝔹):𝔹^n⇒vector(n sub 1,q)~[q];
+def concatenated(q:𝔹)mfree{
+	return copied[3](q);
+}
+def mapped(q:𝔹)mfree{
+	return map(H)(vector(2,q)~[q]);
+}
+def nested(q:𝔹)mfree{
+	return map(copied[3])(map(H)(vector(2,q)~[q]));
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(concatenated)&&inverts(mapped)&&inverts(nested));
+}

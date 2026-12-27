@@ -1,0 +1,79 @@
+// args: --run
+
+def turned(x:𝔹,j:!ℕ)mfree:𝔹×!ℕ{ return (rotX(j,x),j+1); }
+def doubled(x:𝔹,j:!ℕ)mfree:𝔹×!ℕ{ t:=(rotX(j,x),2*j); return t; }
+def next(j:!ℕ){ if j<2{ return j+1; } return 0; }
+def flipped(x:𝔹,j:!ℕ)mfree{ for i in 0..j%3{ x:=X(x); j=j+1; } return (x,j); }
+def recursive(j:!ℕ):!ℕ⇒if j==0 then 1 else recursive(j sub 1)%2;
+def rephased(x:𝔹,j:!ℕ)mfree:𝔹{ t:=dup(x); x:=X(x); if t{ x:=rotZ(j,x); } forget(t=x⊕1); return x; }
+def array(q:𝔹^2,p:𝔹)mfree{
+	(q[0],c):=turned(q[0],1);
+	t:=dup(p);
+	w:=1;
+	repeat c%3 { t⊕=w%2==0; }
+	r:=(t,c);
+	r[0]:=X(r[0]);
+	(t,c):=r;
+	return (q,p);
+}
+def checkArray(){
+	r:=array([0:𝔹,1:𝔹],1:𝔹);
+	array(z,y):=r;
+	return measure(z,y)==([0,1],1);
+}
+def earlyReturn(k1:!ℕ^2,const z0:uint[2],q1:uint[2],q2:𝔹^2,k0:!𝔹,q0:𝔹^2)mfree{
+	(q0[0],c):=doubled(doubled(doubled(q0[0],1)));
+	q0[1]:=if 1:𝔹 then X(q0[1]) else H(q0[1]);
+	if k1[1]%2==0 { q2[1]⊕=q1==0; return (q1,q2,q0); }
+	t:=q1==1;
+	w:=1;
+	repeat (next(c))%3 { s:=X(dup(t)); if s { q2[c%2]:=X(q2[c%2]); } forget(t); t:=s⊕(w%2==0); }
+	p:=(t,c);
+	p[0]:=X(p[0]);
+	p[0]:=X(p[0]);
+	(t,c):=p;
+	t⊕=q0[0];
+	return (q1,q2,q0);
+}
+def checkEarlyReturn(){
+	(a,b):=(H(0),H(0));
+	x:=[1:𝔹,a⊕b];
+	y:=2 as uint[2];
+	u:=[1:𝔹,dup(a)];
+	yz0:=2 as uint[2];
+	r:=earlyReturn([3,0],yz0,y,u,true,x);
+	earlyReturn([3,0],yz0,y',u',true,x'):=r;
+	forget(x'=[1:𝔹,a⊕b]);
+	forget(y'=2 as uint[2]);
+	forget(u'=[1:𝔹,dup(a)]);
+	forget(yz0=2 as uint[2]);
+	return measure(H(a),H(b))==[0,0];
+}
+def localFunction(q0:𝔹,q1:𝔹,k:!ℕ^2,const z0:𝔹)mfree{
+	t1:=0:𝔹;
+	if t1 { q0:=X(q0); }
+	forget(t1=0:𝔹);
+	c:=0;
+	q0⊕=1:𝔹;
+	q1⊕=1:𝔹;
+	k[1]+=1;
+	for i in 1..3 { (q0,c):=flipped(q0,c); }
+	t6:=((recursive(c))%4) as uint[2];
+	if z0 { w:=1; while w>0 { w-=1; (q1,q0):=(q0,q1); q0⊕=q1⊕1; def g() { return rephased(q0,(w%3)); } q0:=g(); } }
+	return (q1,k,q0);
+}
+def checkLocalFunction(){
+	(a,b):=(H(0),H(0));
+	x:=a⊕b;
+	y:=a&b;
+	yz0:=a&b;
+	r:=localFunction(x,y,[3,1],yz0);
+	localFunction(x',y',[3,1],yz0):=r;
+	forget(x'=a⊕b);
+	forget(y'=a&b);
+	forget(yz0=a&b);
+	return measure(H(a),H(b))==[0,0];
+}
+def main(){
+	assert(checkArray()&&checkEarlyReturn()&&checkLocalFunction());
+}

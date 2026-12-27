@@ -1,0 +1,37 @@
+// args: --run
+
+def local(q:𝔹^2,k:!ℕ)mfree{
+	for i in 0..2 {
+		def turned(x:𝔹^2,j:!ℕ)mfree{
+			for l in 0..2 { j+=l; x[l]:=rotY(j,x[l]); }
+			return (x,j+k);
+		}
+		(q,k):=turned(q,k);
+	}
+	return q;
+}
+def generic(q:𝔹^2,k:!ℕ)mfree{
+	for i in 0..2 {
+		if k%2==0 { q[0]:=X(q[0]); k+=1; }
+		else {
+			def turned[n:!ℕ](x:𝔹^n,j:!ℕ)mfree{
+				m:=j;
+				for l in 0..n { m+=l; x[l]:=rotY(m,x[l]); }
+				j=m%4;
+				return (x,j+1+k);
+			}
+			(q,k):=turned(q,k);
+		}
+	}
+	return q;
+}
+def inverts[τ:*](const f:𝔹^2×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],n);
+	f(y,dup(n)):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(local,1)&&inverts(generic,1)&&inverts(generic,2));
+}

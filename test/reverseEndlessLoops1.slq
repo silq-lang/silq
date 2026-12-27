@@ -1,0 +1,51 @@
+// args: --run
+
+def afterReturn(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(x);
+	if n>1 { if n>2 { return (y,1); } while true { } }
+	forget(t);
+	return (y,0);
+}
+def repeated(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(x);
+	if t {
+		repeat 2 {
+			k:=0;
+			repeat 2 { if w { return (t,y); } if k==0 { return (t,X(y)); } }
+			while true { y:=X(y); }
+		}
+	}
+	return (t,y);
+}
+def nested(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(x);
+	if t {
+		for i in 0..2 {
+			for j in 0..2 { if w { return (t,y); } if j==i { return (t,X(y)); } }
+			while true { }
+		}
+	}
+	return (t,y);
+}
+def continued(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	t:=dup(x);
+	if t {
+		for i in 0..2 {
+			k:=0;
+			repeat 2 { if w { return (t,y); } if k==i { return (t,X(y)); } }
+			k+=1;
+			while true { y:=X(y); }
+			y:=X(y);
+		}
+	}
+	return (t,y);
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0,n);
+	f(x,w,y,dup(n)):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(afterReturn,1)&&inverts(repeated,1)&&inverts(nested,1)&&inverts(continued,1));
+}

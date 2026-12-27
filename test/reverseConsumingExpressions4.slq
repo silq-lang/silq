@@ -1,0 +1,33 @@
+// args: --run
+
+def update(q:𝔹,z:𝔹){
+	t:=dup(z);
+	b:=(q&&X(t))⊕z;
+	return (q,z,b);
+}
+def components(q:𝔹,z:𝔹){
+	t:=dup(z);
+	(a,b):=(dup(z),(q&&X(t)));
+	return (q,z,a,b);
+}
+def changedAfterwards(q:𝔹,z:𝔹){
+	t:=dup(z);
+	(a,b):=(dup(z),(q&&X(t))⊕(1:𝔹));
+	z:=X(z);
+	return (q,z);
+}
+def unused(q:𝔹,z:𝔹){
+	t:=dup(z);
+	b:=(q&&X(t));
+	return (q,z);
+}
+def inverts[τ:*](const f:𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w));
+	f(y,z):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(update)&&inverts(components)&&inverts(changedAfterwards)&&inverts(unused));
+}

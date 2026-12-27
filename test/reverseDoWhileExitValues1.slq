@@ -1,0 +1,69 @@
+// args: --run
+
+def returned(q:𝔹)mfree{
+	w:=0;
+	do{ w+=1; q:=X(q); u:=X(dup(q)); }while w<2;
+	return (q,u);
+}
+def copied(q:𝔹)mfree{
+	w:=0;
+	do{ w+=1; q:=H(q); u:=(dup(q),w); }while w<3;
+	v:=dup(u[0]);
+	return (q,v,u);
+}
+def forgotten(q:𝔹)mfree{
+	w:=0;
+	do{ w+=1; q:=X(q); with{ t:=0:𝔹; }do{ u:=dup(q); } }while w<2;
+	forget(u);
+	return q;
+}
+def closure(q:𝔹,c:𝔹)mfree{
+	k:=0;
+	do{
+		q:=H(q);
+		def f(const y:𝔹)lifted{ return c⊕y; }
+		t:=f(q);
+		k+=1;
+	}while k<2;
+	c⊕=X(dup(q));
+	q:=rotZ(π/2,q);
+	return (q,c);
+}
+def chained(q:𝔹,c:𝔹)mfree{
+	i:=0;
+	do{ i+=1; t:=dup(c); }while i<2;
+	j:=0;
+	do{ u:=X(t); v:=dup(u); j+=1; }while j<2;
+	q⊕=v;
+	return (q,c,u);
+}
+def nested(q:𝔹,c:𝔹)mfree{
+	k:=0;
+	do{
+		k+=1;
+		i:=0;
+		do{ t:=X(dup(q)); i+=1; }while i<2;
+		j:=0;
+		do{ u:=dup(t); j+=1; }while j<2;
+		if c{ q:=X(q); }
+	}while k<3;
+	return (q,c);
+}
+def inverts[τ](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def invertsPair[τ](const f:𝔹×𝔹!→mfree τ){
+	(x,c):=(H(0),H(0));
+	r:=f(dup(x),dup(c));
+	f(y,d):=r;
+	forget((y,d)=(x,c));
+	return measure(H(x),H(c))==(0,0);
+}
+def main(){
+	assert(inverts(returned)&&inverts(copied)&&inverts(forgotten));
+	assert(invertsPair(closure)&&invertsPair(chained)&&invertsPair(nested));
+}

@@ -6,10 +6,10 @@ def main(){
 		return (rotX(c+k,q),k+c);
 	}
 	def f(q:𝔹)mfree{
-		(q,k):=g(q,1); /// TODO
-		return rotX(k,q); /// TODO
+		(q,k):=g(q,1);
+		return rotX(k,q);
 	}
 	y:=f(0:𝔹);
-	f(z):=y; /// TODO
+	f(z):=y;
 	forget(z=0);
 }

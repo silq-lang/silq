@@ -1,0 +1,66 @@
+// args: --run
+
+def turned(x:𝔹,j:!ℕ)mfree:𝔹×!ℕ{ return (rotX(j,x),j+1); }
+def tuple(q:𝔹,p:𝔹)mfree{
+	(q,c):=turned(q,1);
+	t:=dup(p);
+	t⊕=c%2==0;
+	r:=(t,c);
+	(t,c):=r;
+	t⊕=p;
+	return (q,p);
+}
+def renamed(q:𝔹,p:𝔹)mfree{
+	(q,c):=turned(q,1);
+	t:=dup(p);
+	t⊕=c%2==0;
+	r:=(t,c);
+	(t,d):=r;
+	t⊕=p;
+	return (q,p);
+}
+def afterLoop(q:𝔹,p:𝔹)mfree{
+	(q,c):=turned(q,1);
+	t:=dup(p);
+	repeat c%3 { t⊕=c%2==0; }
+	r:=(t,c);
+	(t,d):=r;
+	t⊕=p;
+	return (q,p);
+}
+def component(q:𝔹,p:𝔹)mfree{
+	(q,c):=turned(q,1);
+	t:=dup(p);
+	w:=1;
+	repeat c%3 { s:=X(dup(t)); if s { q:=X(q); } forget(t); t:=s⊕(w%2==0); }
+	r:=(t,c);
+	r[0]:=X(r[0]);
+	(t,c):=r;
+	t⊕=p;
+	return (q,p);
+}
+def letCopy(q:𝔹,p:𝔹)mfree{
+	if q { t:=1; } else { t:=0; }
+	p⊕=(let{ s:=dup(t); s⊕=(t⊕1); } in s);
+	return (q,p);
+}
+def condition(q:𝔹,p:𝔹)mfree{
+	if q { t:=1; } else { t:=0; }
+	p⊕=t;
+	return (q,p);
+}
+def letNegation(q:𝔹,p:𝔹)mfree{
+	if q { t:=1; } else { t:=0; }
+	p⊕=(let{ s:=t⊕1; } in s);
+	return (q,p);
+}
+def inverts[τ:*](const f:𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w));
+	f(y,z):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(tuple)&&inverts(renamed)&&inverts(afterLoop)&&inverts(component)&&inverts(letCopy)&&inverts(condition)&&inverts(letNegation));
+}

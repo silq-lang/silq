@@ -1,0 +1,15 @@
+def main(){
+	(a,b):=(H(0),H(0));
+	t:=!b;
+	if a{
+		if t{
+			if b{
+				u:=let{ X(t); }in dup(b); /// warning
+			}
+			for i in 0..2{
+				t()(b); /// error
+			}
+		}
+	}
+	return (a,b);
+}

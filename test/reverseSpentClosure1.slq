@@ -1,0 +1,18 @@
+// args: --run
+
+def forgotten(x:𝔹,y:𝔹)mfree{
+	f:=λ()qfree{ x⊕=y; return x; };
+	r:=f();
+	forget(f);
+	return (r,y);
+}
+def inverts[τ:*](const f:𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(dup(x),dup(w));
+	f(y,z):=r;
+	forget((y,z)=(x,w));
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(forgotten));
+}

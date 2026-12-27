@@ -1,0 +1,51 @@
+// args: --run
+
+def appended(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=x[0]; } do { k~=[1]; }
+	return x;
+}
+def component(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=x[0]; } do { k[1]=k[0]; }
+	return (x,k);
+}
+def branch(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=x[0]; } do { if k.length%2==0 { k~=[1]; } }
+	return (k,x);
+}
+def loop(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=x[1]; } do { for i in 1..3 { k~=[i]; } }
+	return (k,x);
+}
+def updates(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=x[0]; } do { for i in 0..k[0]%3 { k[0]+=1; } }
+	return (k,x);
+}
+def borrowed(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=1:𝔹; c:=k[0]; } do { if t { x[0]:=rotY(c,x[0]); } }
+	return x;
+}
+def slices(x:𝔹^2,k:!ℕ[])mfree{
+	with { t:=1:𝔹; c:=k[0..1]; } do { if t { x[0]:=rotY(c[0],x[0]); } }
+	return x;
+}
+def nested(x:𝔹^2,k:!ℕ[])mfree{
+	s:=(k[0]%4) as uint[2];
+	for i in 1..3 { with { t:=s[0]; } do { k=[2,i]:!ℕ[]; } }
+	return x;
+}
+def vector(x:𝔹^2,k:!ℕ[])mfree{
+	n:=k[0]%3;
+	with { t:=x[0]; } do { v:=[n+1,n]; }
+	for i in 0..v[1] { x[1]:=X(x[1]); }
+	return x;
+}
+def inverts[τ:*](const f:𝔹^2×!ℕ[]!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f([dup(x),dup(w)],[1,2]);
+	f(y,[1,2]:!ℕ[]):=r;
+	forget(y=[x,w]);
+	return measure(H(x),H(w))==(0,0);
+}
+def main(){
+	assert(inverts(appended)&&inverts(component)&&inverts(branch)&&inverts(loop)&&inverts(updates)&&inverts(borrowed)&&inverts(slices)&&inverts(nested)&&inverts(vector));
+}

@@ -1,0 +1,37 @@
+// args: --run
+
+def applied(const g:𝔹!→mfree 𝔹,x:𝔹)mfree⇒g(x);
+def appended(q:𝔹,k:!ℕ[])mfree{
+	q:=(λ(x:𝔹)mfree{ return rotX(k.length,x); })(q);
+	k~=[1];
+	return (q,k);
+}
+def conditional(q:𝔹,k:!ℕ[])mfree{
+	if k.length%2==0 { q:=(λ(x:𝔹)mfree { return rotX(k.length,x); })(q); }
+	k~=[1];
+	return (q,k);
+}
+def changed(q:𝔹,k:!ℕ[])mfree{
+	if k.length%2==0 { q:=(λ(x:𝔹)mfree { return rotX(k.length,x); })(q); }
+	k[0]+=1;
+	k~=[1];
+	if true { k[0]=2; }
+	return (q,k);
+}
+def nested(q:𝔹,k:!ℕ[])mfree{
+	q:=X((λ(x:𝔹)mfree{ return rotX(k.length,x); })(q));
+	q:=applied(λ(x:𝔹)mfree{ y:=[1,2]:!ℕ[]; return rotX(k.length+y.length,x); },q);
+	if k.length%2==0 { k~=[1,2,3]; q:=(λ(x:𝔹)mfree { return (λ(y:𝔹)mfree⇒rotX(k.length,y))(x); })(q); }
+	k~=[1];
+	return (q,k);
+}
+def inverts[τ:*](const f:𝔹×!ℕ[]!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x),[3,1]);
+	f(y,[3,1]:!ℕ[]):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(appended)&&inverts(conditional)&&inverts(changed)&&inverts(nested));
+}

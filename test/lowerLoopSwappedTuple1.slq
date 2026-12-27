@@ -1,0 +1,37 @@
+// args: --run
+
+def array(x:𝔹,q:𝔹^2,k:!ℕ)mfree{
+	t:=dup(x);
+	w:=0;
+	do { w+=1; p:=(t,k); (t,k):=p; q[1]:=X(q[1]); } while w<k;
+	return (x,q,k);
+}
+def changedAfterwards(x:𝔹,q:𝔹^2,k:!ℕ)mfree{
+	t:=dup(x);
+	w:=0;
+	do { w+=1; p:=(t,k); (t,k):=p; q[0]:=X(q[0]); } while w<k;
+	forget(t);
+	return (x,q,k);
+}
+def separated(x:𝔹,q:𝔹^2,k:!ℕ)mfree{
+	t:=dup(x);
+	w:=0;
+	do { w+=1; p:=(t,k); q[0]:=X(q[0]); (t,k):=p; } while w<k;
+	q[1]:=X(q[1]);
+	return (x,q,k);
+}
+def components(x:𝔹,q:𝔹^2,k:!ℕ)mfree{
+	if x { t:=1; } else { t:=0; }
+	w:=0;
+	do { w+=1; for i in 0..2 { p:=(t,k); p[1]+=1; p[0]:=X(p[0]); (t,k):=p; q[1]:=X(q[1]); } } while w<3;
+	return (x,q,k);
+}
+def main(){
+	x:=H(0);
+	(x,q,k):=array(x,[0,1],2);
+	(x,q,k):=changedAfterwards(x,q,k);
+	(x,q,k):=separated(x,q,k);
+	(x,q,k):=components(x,q,k);
+	r:=(measure(q),k,measure(H(x)));
+	assert(r==([0,0],8,0));
+}

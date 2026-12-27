@@ -42,7 +42,7 @@ def __reverse_qfree[τ:*,χ:qtype,φ:*](const f: const τ×χ →qfree φ)(const
 	f(c,y):=x;
 	return y;
 }
-
+def __captures[ρ:*,φ:*](f:φ) @[extern="primitive.captures"] qfree: ρ; // (the captured values, for the reversal of a function that returns a closure)
 def __circuit_mfree[T: qtype](const f: B[] x const !B x T !-> wild B[] x T) @[extern="primitive.wrap_circuit"] qfree: T !-> mfree T;
 def __circuit_qfree[T: qtype](const f: B[] x const !B x T !-> wild B[] x T) @[extern="primitive.wrap_circuit"] qfree: T !-> qfree T;
 

@@ -1,0 +1,43 @@
+// args: --run
+
+def unusedClassical(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a1:=dup(w);
+	if x { forget(a1); a1:=0; }
+	a2:=(n%4) as uint[2];
+	return (y,a2);
+}
+def emptyBranch(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a1:=dup(w);
+	if a1 { } else { a1=dup(x); }
+	a2:=a1⊕1;
+	return y;
+}
+def quantumZero(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=(0:𝔹);
+	if a { forget(a); a:=(0:𝔹); }
+	return (y,a);
+}
+def ownCondition(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a:=(n%4) as uint[2];
+	if a==0 { } else { forget(a); a:=1:uint[2]; }
+	return y;
+}
+def arrayOfComparison(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	a1:=1:uint[2];
+	a2:=[a1==1,(0:𝔹)];
+	return y;
+}
+def withResult(const x:𝔹,const w:𝔹,y:𝔹,n:!ℕ)mfree{
+	if x { a:=[dup(w),x⊕w]; } else { a:=[1,n%2==0]; }
+	a[1]=n%2==0;
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹×!ℕ!→mfree τ,n:!ℕ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0,n);
+	f(x,w,y,dup(n)):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(unusedClassical,0)&&inverts(emptyBranch,0)&&inverts(quantumZero,2)&&inverts(ownCondition,2)&&inverts(arrayOfComparison,1)&&inverts(withResult,3));
+}

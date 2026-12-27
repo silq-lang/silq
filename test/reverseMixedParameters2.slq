@@ -1,0 +1,63 @@
+// args: --run
+
+def flipped(q:𝔹,k:!ℕ)mfree:𝔹×!ℕ⇒(X(q),k+1);
+def rotated[n:!ℕ](t:𝔹^n×!ℕ,b:𝔹)mfree{
+	(x,k):=t;
+	for i in 0..n { x[i]:=rotX(k+i,x[i]); }
+	if b { x[0]:=X(x[0]); }
+	return (x,k+n,b);
+}
+def repeated(x:𝔹,j:!ℕ)mfree:𝔹×!ℕ{ for i in 0..j%3{ x:=X(x); j=2*j; } return (x,j); }
+def rephased(x:𝔹,j:!ℕ)mfree:𝔹{ t:=dup(x); x:=X(x); if t{ x:=rotZ(j,x); } forget(t=x⊕1); return x; }
+def twoCalls(q:𝔹,c:!ℕ)mfree{
+	(p,l):=flipped(flipped(q,c));
+	p:=rotX(l,p);
+	return p;
+}
+def composed(q:𝔹,c:!ℕ)mfree{
+	def h(q:𝔹,k:!ℕ)mfree:𝔹×!ℕ⇒(rotX(k+c,q),k+1);
+	def g(q:𝔹,k:!ℕ)mfree⇒H(rotX(k,q));
+	for i in 0..2 { s:=h(q,i); s:=h(s); q:=X(g(h(s))); }
+	return X(g(h(h(q,c))));
+}
+def generic(q:𝔹^2,b:𝔹,c:!ℕ)mfree{
+	(q,k,b):=rotated((q,c),b);
+	s:=(q,k);
+	(q,l,b):=rotated(s,b);
+	q[1]:=rotX(l,q[1]);
+	return (q,b);
+}
+def checkGeneric(){
+	r:=generic((0:𝔹,1:𝔹),1:𝔹,3:!ℕ);
+	generic(z,y,3:!ℕ):=r;
+	return measure(z,y)==([0,1],1);
+}
+def components(k:!ℕ,q1:𝔹^2,const z0:𝔹,q0:𝔹)mfree{
+	q0:=X(q0);
+	q1[k%2]:=rephased(repeated(q1[k%2],2));
+	def g(x:𝔹)mfree { l:=(k%2); l+=(k%3); l=l+1; if (l%2)%2==1 { x:=X(x); } return (x,l); }
+	(q0,c):=g(q0);
+	return (q1,k,q0);
+}
+def checkComponents(){
+	(a,b):=(H(0),H(0));
+	x:=dup(b);
+	y:=[dup(a),a&b];
+	yz0:=0:𝔹;
+	r:=components(0:!ℕ,y,yz0,x);
+	components(0:!ℕ,y',yz0,x'):=r;
+	forget(x'=dup(b));
+	forget(y'=[dup(a),a&b]);
+	forget(yz0=0:𝔹);
+	return measure(H(a),H(b))==[0,0];
+}
+def inverts[τ:*](const f:𝔹×!ℕ!→mfree τ,n:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),n);
+	f(y,dup(n)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(twoCalls,3)&&inverts(composed,3)&&checkGeneric()&&checkComponents());
+}

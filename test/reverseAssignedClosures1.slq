@@ -1,0 +1,54 @@
+// args: --run
+
+def replaced(a:𝔹,q:𝔹)mfree{
+	f:=λ(const x:𝔹)lifted⇒dup(x);
+	for i in 0..2{
+		q⊕=f(a);
+		f=λ(const x:𝔹)lifted⇒x⊕a;
+	}
+	return (a,q);
+}
+def composed(a:𝔹,q:𝔹)mfree{
+	c:=dup(a);
+	f:=λ(const x:𝔹)qfree⇒dup(x);
+	for i in 0..3{
+		c⊕=1;
+		f=λ(const x:𝔹)qfree⇒f(x)⊕c;
+		if f(a){ q:=H(q); }
+	}
+	return (a,q);
+}
+def restricted(a:𝔹,q:𝔹)mfree{
+	c:=dup(a);
+	for i in 0..3{
+		c⊕=1;
+		def g()qfree⇒dup(c);
+		f:=g:𝟙 once→qfree 𝔹;
+		q:=H(q);
+		if f(){ q:=H(q); }
+	}
+	return (a,q);
+}
+def discarded(a:𝔹,q:𝔹)mfree{
+	c:=dup(a);
+	for i in 0..3{
+		c⊕=1;
+		def g()qfree⇒dup(c);
+		f:=g:𝟙 once→qfree 𝔹;
+		q:=H(q);
+		b:=f();
+		if b{ q:=H(q); }
+		forget(f);
+	}
+	return (a,q);
+}
+def inverts(const f:𝔹×𝔹!→mfree 𝔹×𝔹){
+	(a,b):=(H(0),H(0));
+	r:=f(dup(a),dup(b));
+	f(c,d):=r;
+	forget((c,d)=(a,b));
+	return measure(H(a),H(b))==(0,0);
+}
+def main(){
+	assert(inverts(replaced)&&inverts(composed)&&inverts(restricted)&&inverts(discarded));
+}

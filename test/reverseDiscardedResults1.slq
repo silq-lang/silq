@@ -1,0 +1,55 @@
+// args: --run
+
+def successor(j:!ℕ):!ℕ{
+	assert(j<9);
+	return j+1;
+}
+def pair(const x:𝔹)lifted{ return (dup(x),3); }
+def flipped(x:𝔹)qfree{ return (X(x),3); }
+def discarded(q:𝔹,k:!ℕ){
+	t:=dup(q);
+	X(t); /// warning
+	return q;
+}
+def tuples(q:𝔹,k:!ℕ){
+	pair(q);
+	t:=dup(q);
+	flipped(t);
+	dup(q);
+	return q;
+}
+def numbers(q:𝔹,k:!ℕ)mfree{
+	successor(k);
+	for i in 0..2 {
+		successor(i+k);
+		q:=H(q);
+	}
+	if k<3 { successor(k+1); }
+	return q;
+}
+def branches(q:𝔹,k:!ℕ)mfree{
+	t:=dup(q);
+	(if k<3 then X(t) else dup(t)); /// warning
+	(if q then X(dup(q)) else dup(q));
+	if k<2 { (if q then X(dup(q)) else dup(q)); }
+	return rotX(k,q);
+}
+def nested(q:𝔹,k:!ℕ)mfree{
+	(if k<3 then (if q then X(dup(q)) else dup(q)) else dup(q));
+	with { t:=dup(q); } do {
+		X(dup(t));
+		successor(k);
+	}
+	return rotY(k,q);
+}
+def inverts(const f:𝔹×!ℕ!→mfree 𝔹,k:!ℕ){
+	x:=H(0);
+	r:=f(dup(x),k);
+	f(y,dup(k)):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(discarded,1)&&inverts(tuples,1)&&inverts(numbers,2));
+	assert(inverts(branches,1)&&inverts(branches,5)&&inverts(nested,4));
+}

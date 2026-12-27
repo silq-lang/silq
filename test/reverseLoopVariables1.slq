@@ -1,0 +1,37 @@
+// args: --run
+
+def parity(j:!ℕ)⇒j%2;
+def recursive(j:!ℕ):!ℕ⇒if j==0 then 1 else recursive(j sub 1)%2;
+def next(j:!ℕ)⇒(j+1)%4;
+def flippedIfEven(x:𝔹,j:!ℕ)mfree:𝔹{ if j%2==0{ x:=X(x); } return x; }
+def converted(q:𝔹)mfree{
+	for i in 1..3 { t:=i as uint[2]; }
+	return q;
+}
+def called(q:𝔹)mfree{
+	for i in 1..3 { t:=parity(i) as uint[2]; }
+	return q;
+}
+def annotated(q:𝔹)mfree{
+	for i in 1..3 { t:=(recursive(i) as uint[2]):uint[2]; }
+	return q;
+}
+def nested(q:𝔹)mfree{
+	for i in 0..3 { t:=next(i)==1:𝔹; if t { q:=X(q); } for j in 0..2 { u:=next(j) as uint[2]; if u==1 { q:=H(q); } } }
+	return q;
+}
+def counted(q:𝔹)mfree{
+	w:=3;
+	while w>0 { w-=1; q:=flippedIfEven(q,w+1); }
+	return q;
+}
+def inverts[τ:*](const f:𝔹!→mfree τ){
+	x:=H(0);
+	r:=f(dup(x));
+	f(y):=r;
+	forget(y=x);
+	return measure(H(x))==0;
+}
+def main(){
+	assert(inverts(converted)&&inverts(called)&&inverts(annotated)&&inverts(nested)&&inverts(counted));
+}

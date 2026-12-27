@@ -1,0 +1,55 @@
+// args: --run
+
+def both(const a:𝔹,const b:𝔹)qfree:𝔹⇒a&b;
+def andOperand(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=x⊕w;
+	u:=dup(x);
+	y⊕=move(t)&u;
+	return y;
+}
+def notOperand(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=x⊕w;
+	y⊕=¬move(t);
+	return y;
+}
+def nestedOperands(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=x⊕w;
+	u:=dup(x);
+	y⊕=(move(t)⊕w)&u;
+	return y;
+}
+def argument(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=x⊕w;
+	u:=dup(x);
+	y⊕=both(move(t)&u,u);
+	return y;
+}
+def condition(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=x⊕w;
+	u:=dup(x);
+	if move(t)&u { y:=X(y); }
+	return y;
+}
+def comparison(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	r:=w&(dup(move(t))==1);
+	return (y,r);
+}
+def inLoop(const x:𝔹,const w:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	for i in 0..3 {
+		t⊕=1;
+		s:=dup(t);
+		if X(s) { t⊕=1; y:=H(y); }
+	}
+	return y;
+}
+def inverts[τ:*](const f:const 𝔹×const 𝔹×𝔹!→mfree τ){
+	(x,w):=(H(0),H(0));
+	r:=f(x,w,0);
+	f(x,w,y):=r;
+	return measure(y,H(x),H(w))==(0,0,0);
+}
+def main(){
+	assert(inverts(andOperand)&&inverts(notOperand)&&inverts(nestedOperands)&&inverts(argument)&&inverts(condition)&&inverts(comparison)&&inverts(inLoop));
+}

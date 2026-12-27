@@ -1,0 +1,63 @@
+// args: --run
+
+def kept(q:𝔹){
+	t:=q⊕1;
+	s:=dup(t);
+	q⊕=X(s);
+	return (q,t);
+}
+def otherTarget(q:𝔹){
+	y:=0:𝔹;
+	t:=q⊕1;
+	s:=dup(t);
+	y⊕=X(s);
+	q:=X(q);
+	return (q,y);
+}
+def condition(q:𝔹){
+	y:=0:𝔹;
+	t:=q⊕1;
+	s:=dup(t);
+	if X(s) { y:=X(y); }
+	q:=X(q);
+	return (q,y);
+}
+def readAfterwards(q:𝔹){
+	y:=0:𝔹;
+	t:=q⊕1;
+	s:=dup(t);
+	if X(s) { y:=X(y); }
+	z:=dup(s);
+	return (q,y,z);
+}
+def transformation(q:𝔹){
+	y:=0:𝔹;
+	t:=q⊕1;
+	s:=dup(t);
+	with { u:=X(s); } do { y⊕=u; }
+	q:=X(q);
+	return (q,y);
+}
+def loop(q:𝔹){
+	(y,c):=(0:𝔹,1:𝔹);
+	t:=dup(q);
+	for i in 0..2 { y⊕=X(t)&c; c:=X(c); }
+	forget(c=1);
+	return (q,y);
+}
+def opposite(const f:𝔹!→𝔹×𝔹){
+	(x,y):=f(H(0));
+	y⊕=x;
+	r:=measure(y,H(x));
+	return r==(1,0);
+}
+def main(){
+	(q,t):=kept(H(0));
+	r:=measure(q,H(t));
+	assert(r==(0,0)&&opposite(otherTarget)&&opposite(condition)&&opposite(transformation)&&opposite(loop));
+	(x,y,z):=readAfterwards(H(0));
+	y⊕=x;
+	z⊕=x;
+	s:=measure(H(x),y,z);
+	assert(s==(0,0,1));
+}

@@ -1,0 +1,37 @@
+// args: --run
+
+def vectors(a:𝔹,b:𝔹)qfree{
+	x:=[dup(b),dup(a)];
+	y:=[dup(b),dup(a)];
+	(x[0],y[0])=(dup(a),dup(a));
+	return (a,b);
+}
+def tuples(a:𝔹,b:𝔹)qfree{
+	x:=(1,dup(a));
+	y:=((dup(b),2),dup(a));
+	z:=[dup(a),dup(b)];
+	(x[1],y[0][0],z[1])=(dup(b),x[1]⊕b,dup(a));
+	return (a,b);
+}
+def updates(a:𝔹,b:𝔹)mfree{
+	(x,y):=((a,dup(b)),[dup(b),dup(b)]);
+	(x[0],y[1]):=(H(x[0]),X(y[1]));
+	(a,c):=x;
+	forget(c=b);
+	return (H(a),b);
+}
+def quantumIndices(a:𝔹,b:𝔹)qfree{
+	x:=[dup(b),dup(a),dup(b)];
+	y:=[dup(b),dup(a)];
+	(x[a],y[b])=(dup(a),dup(b));
+	return (a,b);
+}
+def main(){
+	(a,b):=(H(0:𝔹),H(0:𝔹));
+	(c,d):=vectors(dup(a),dup(b));
+	(c,d):=tuples(c,d);
+	(c,d):=updates(c,d);
+	(c,d):=quantumIndices(c,d);
+	forget((c,d)=(a,b));
+	assert(measure(H(a),H(b))==(0,0));
+}
