@@ -1,0 +1,59 @@
+// args: --run
+
+def last(const y:int[3]^3)lifted:int[3]{
+	z:=dup(y);
+	z[0]=y[1];
+	return z[0]+z[2];
+}
+def consumedIndex(const y:int[3]^3,const p:𝔹,const i:!ℕ)lifted:int[3]{
+	k:=dup(i);
+	z:=dup(y);
+	if z[k]>0{
+		forget(k);
+		return z[0];
+	}else if p{ return z[k+1]; }
+	forget(k);
+	return last(z);
+}
+def consumedTuple(const y:int[3]^3,const p:𝔹,const i:!ℕ,n:!ℕ)lifted:int[3]^3{
+	k:=dup(i);
+	z:=dup(y);
+	if n=0{ return z; }
+	if z[k]>0{
+		z[1]=y[0];
+		forget((k,));
+		return z;
+	}else if p{ return z; }
+	forget((k,));
+	z[i+1]=2:int[3];
+	return consumedTuple(z,p,i+1,n-1 coerce !ℕ);
+}
+def inLoop(const y:int[3]^3,const n:int[3],const p:𝔹)lifted:int[3]^3{
+	z:=dup(y);
+	for i in 0..1{
+		for k in 0..2{
+			if z[1+i]>k{
+				z[1+k]=n;
+				return z;
+			}else{ if p{ return z; } }
+		}
+	}
+	return z;
+}
+def test(const p:𝔹,const q:𝔹)lifted:𝔹{
+	n:=if q then 1:int[3] else -3:int[3];
+	y:=[3:int[3],n,-2:int[3]];
+	a:=consumedIndex(y,p,1);
+	b:=consumedTuple(y,p,1,1);
+	c:=inLoop(y,n,p);
+	r:=if q then a==3 else if p then a==-2 else a==3;
+	s:=if q then b==[3,3,-2] else if p then b==[3,-3,-2] else b==[3,-3,2];
+	t:=if q then c==[3,1,-2] else c==[3,-3,-2];
+	return r&&s&&t;
+}
+def main(){
+	p:=H(0:𝔹);
+	q:=H(0:𝔹);
+	assert(measure(test(p,q)));
+	assert(measure((H(p),H(q)))==(0,0));
+}

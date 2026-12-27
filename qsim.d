@@ -385,7 +385,8 @@ struct QState{
 	Record vars;
 	QVar[] popFrameCleanup;
 	bool unreachable=false;
-	bool ghost=false; // executes a branch whose control has amplitude zero
+	size_t ghostDepth=0; // (the number of branches around the code whose control has amplitude zero: it runs with copies of the basis states before the branch, which the merge with the other branch discards, so that its classical code computes its values)
+	@property bool ghost(){ return ghostDepth>0; }
 
 	static Value dupValue(Value v){
 		if(!v.type) return Value.init;
@@ -460,7 +461,7 @@ struct QState{
 	}
 
 	QState dup(){
-		return QState(state.dup,dupValue(vars),popFrameCleanup,unreachable,ghost);
+		return QState(state.dup,dupValue(vars),popFrameCleanup,unreachable,ghostDepth);
 	}
 	void copyNonState(ref QState rhs){
 		this.tupleof[1..$]=rhs.tupleof[1..$];
@@ -529,8 +530,12 @@ struct QState{
 	void opOpAssign(string op:"+")(QState r){
 		if(r.unreachable) return;
 		if(unreachable||state.length==0&&!ghost){ this=r; return; }
-		if(r.ghost) return; // (quantum effects of ghost states are discarded)
-		if(ghost){ this=r; return; }
+		if(r.ghostDepth>ghostDepth) return; // (quantum effects of ghost states are discarded)
+		if(ghostDepth>r.ghostDepth){ this=r; return; }
+		if(ghost){ // (both branches of a conditional in a ghost state)
+			if(!r.state.length) return;
+			if(!state.length){ this=r; return; }
+		}
 		foreach(k,ref v;r.vars){
 			if(k in vars) prepareMerge(vars[k],v,r);
 			else vars[k]=v;
@@ -562,12 +567,17 @@ struct QState{
 			if(!othw.state.length) othw.unreachable=true;
 		}else{
 			foreach(k,v;state){
-				if(cond.classicalValue(k).asBoolean) then.add(k,v);
+				bool value;
+				if(ghost){ // (see `map`)
+					try value=cond.classicalValue(k).asBoolean;
+					catch(Exception) continue;
+				}else value=cond.classicalValue(k).asBoolean;
+				if(value) then.add(k,v);
 				else othw.add(k,v);
 			}
 			// a branch whose control has amplitude zero is executed in a ghost state
-			if(ghost||!then.state.length){ then.state=ghostCopy(state); then.ghost=true; }
-			if(ghost||!othw.state.length){ othw.state=ghostCopy(state); othw.ghost=true; }
+			if(!then.state.length){ then.state=ghostCopy(state); then.ghostDepth++; }
+			if(!othw.state.length){ othw.state=ghostCopy(state); othw.ghostDepth++; }
 		}
 		return q(then,othw);
 	}
@@ -576,7 +586,7 @@ struct QState{
 		QState r;
 		r.copyNonState(this);
 		foreach(k,v;state) if(cond.classicalValue(k.dup()).asBoolean) r.add(k,v);
-		if(ghost||!r.state.length){ r.state=ghostCopy(state); r.ghost=true; }
+		if(!r.state.length){ r.state=ghostCopy(state); if(!ghost) r.ghostDepth=1; }
 		return r;
 	}
 	R totalProb(){ return state.values.map!sqAbs.sum; }
@@ -2600,14 +2610,14 @@ struct QState{
 		Record nvars,nnvars;
 		foreach(k,v;vars) nvars[k]=v.inFrame();
 		nnvars["`parent"]=makeRecord(nvars);
-		return QState(state,nnvars,[],unreachable,ghost);
+		return QState(state,nnvars,[],unreachable,ghostDepth);
 	}
 	QState popFrame(QVar[] previousPopFrameCleanup){
 		foreach(qvar;popFrameCleanup) qvar.forget(this);
 		auto frame=vars["`parent"];
 		enforce(frame.tag==Value.Tag.record,"frame is a bad value");
 		Record nvars=frame.record.dup;
-		return QState(state,nvars,previousPopFrameCleanup,unreachable,ghost);
+		return QState(state,nvars,previousPopFrameCleanup,unreachable,ghostDepth);
 	}
 	static Value inFrame(Value v){
 		return v.inFrame();
@@ -2649,6 +2659,9 @@ struct QState{
 			return callPrimitive(prim, arg, type, loc, argType);
 		}
 		enforce(fun.body_,text("need function body to simulate function ",fun));
+		auto vacuum=ghost&&!state.length&&type.isClassical()&&arg.isClassical()&&(!context||context.isClassical()); // (the operations on the quantum data of a ghost state failed, see `map`, but the call does not read them)
+		if(vacuum) state[Σ.init]=C(1.0);
+		scope(exit) if(vacuum) state=typeof(state).init;
 		auto ncur=pushFrame();
 		enforce(!fun.isConstructor,"constructor calls not yet supported");
 		if(fun.boolAttribute(Id.s!"trace")){
@@ -5332,6 +5345,9 @@ struct Interpreter(QState){
 			//closeScope(re.scope_);
 			if(functionDef.isNested) // caller takes care of context
 				qstate.vars.remove(functionDef.contextName);
+			string[] locals; // (classical variables that the analysis does not forget where nested branches return: their values can differ between the paths that return, e.g., the length of `ks` for `if a { ks~=[1]; if b { return x; } else { return y; } } else { … }`)
+			foreach(name,ref v;qstate.vars) if(!name.startsWith("`")&&(!v.type||v.isClassical())) locals~=name;
+			foreach(name;locals) qstate.vars.remove(name);
 			if(hasFrame){
 				assert("`parent" in qstate.vars);
 				//assert(qstate.vars.length==2); // `value and `parent

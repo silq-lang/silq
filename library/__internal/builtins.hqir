@@ -764,6 +764,48 @@ def primitive.int.gcd($a, $b) [artificial]
 	$r := int_gcd($a, $b)
 	return $r
 
+def silq_builtin.clog2_double($n, $k)
+	$lit2 := literal[2]
+	$p := int_pow($lit2, $k)
+	$less := int_cmp_lt($p, $n)
+	if[$less=1] $k2 := int_linear[0,2]($k)
+	if[$less=1] $r := classical_call[silq_builtin.clog2_double]($n, $k2)
+	$res := cond($less, $k, $r)
+	return $res
+
+def silq_builtin.clog2_bisect($n, $lo, $hi)
+	$lit1 := literal[1]
+	$lit2 := literal[2]
+	$d := int_linear[0,1,-1]($hi, $lo)
+	$done := int_cmp_eq($d, $lit1)
+	if[$done=0] $s := int_linear[0,1,1]($lo, $hi)
+	if[$done=0] $mid := int_div($s, $lit2)
+	if[$done=0] $p := int_pow($lit2, $mid)
+	if[$done=0] $less := int_cmp_lt($p, $n)
+	if[$done=0] $lo2 := cond($less, $lo, $mid)
+	if[$done=0] $hi2 := cond($less, $mid, $hi)
+	if[$done=0] $r := classical_call[silq_builtin.clog2_bisect]($n, $lo2, $hi2)
+	$res := cond($done, $r, $hi)
+	return $res
+
+def silq_builtin.clog2($n)
+	$lit0 := literal[0]
+	$lit1 := literal[1]
+	$lit2 := literal[2]
+	$large := int_cmp_lt($lit1, $n)
+	if[$large=1] $hi := classical_call[silq_builtin.clog2_double]($n, $lit1)
+	if[$large=1] $lo := int_div($hi, $lit2)
+	if[$large=1] $r := classical_call[silq_builtin.clog2_bisect]($n, $lo, $hi)
+	$res := cond($large, $lit0, $r)
+	return $res
+
+def silq_builtin.zstar_bits($n)
+	$lit0 := literal[0]
+	$zero := int_cmp_eq($n, $lit0)
+	if[$zero=1] $r1 := abort()
+	$r := classical_call[silq_builtin.clog2]($n)
+	return $r
+
 def primitive.rational.qfromnd($num, $den) [artificial]
 	$d := classical_call[primitive.int.gcd]($num, $den)
 	$nnum := int_div($num, $d)

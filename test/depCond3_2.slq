@@ -7,7 +7,7 @@ def foo(a:𝔹,const cond:𝔹,const cond2:𝔹){
 			x=1:𝔹;
 			__show(__query("dep",x)); // {}
 		}
-		__show(__query("dep",x)); // {cond,cond2}. better: {cond2}
+		__show(__query("dep",x)); // {cond2}
 	}else{
 		x:=0:𝔹;
 		__show(__query("dep",x)); // {}

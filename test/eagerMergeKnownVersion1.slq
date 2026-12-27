@@ -1,0 +1,83 @@
+// args: --run
+
+def constant(const q:𝔹,p:𝔹)mfree{
+	w:=false:𝔹;
+	(x,y):=(true:𝔹,true:𝔹);
+	if q { if w { x:=X(x); } }
+	else { w:=H(w); if w { y:=X(y); } }
+	w:=H(w);
+	if x { p:=X(p); }
+	return (p,w,y);
+}
+def constantOtherBranch(const q:𝔹,p:𝔹)mfree{
+	w:=false:𝔹;
+	(x,y):=(true:𝔹,true:𝔹);
+	if !q { w:=H(w); if w { y:=X(y); } }
+	else { if w { x:=X(x); } }
+	w:=H(w);
+	if x { p:=X(p); }
+	return (p,w,y);
+}
+def copied(const v:𝔹,const q:𝔹,p:𝔹)mfree{
+	w:=dup(v);
+	(x,y):=(true:𝔹,true:𝔹);
+	if q { w:=X(w); if w { x:=X(x); } }
+	else { w:=H(w); if w { y:=X(y); } }
+	w:=H(w);
+	if x { p:=X(p); }
+	return (p,w,y);
+}
+def bothConditions(const q:𝔹,r:𝔹,p:𝔹)mfree{
+	(x,z):=(true:𝔹,true:𝔹);
+	w:=false:𝔹;
+	if !q { if r&&w { z:=X(z); } }
+	else { w:=H(w); if w { x:=X(x); r:=H(r); } }
+	if z { p:=X(p); }
+	return (r,w,p,x);
+}
+def laterConditions(const q:𝔹,r:𝔹)mfree{
+	(y,z):=(true:𝔹,true:𝔹);
+	w:=[false,true]:𝔹^2;
+	if q { if w[0] { z:=X(z); } }
+	else { w[0]:=H(w[0]); if w[0] { y:=X(y); } }
+	if q {
+		if r { y:=X(y); w[0]:=H(w[0]); }
+		if z { r:=X(r); }
+	}
+	return (r,w);
+}
+def nestedConditions(const q:𝔹,const r:𝔹,x:𝔹)mfree{
+	(y,z):=(false:𝔹,true:𝔹);
+	if !q { if r { y:=H(y); if y { z:=X(z); } } }
+	if z { x:=X(x); }
+	return (x,y);
+}
+def main(){
+	(q,v,s):=(H(false),H(false),H(false));
+	for i in 0..2{
+		(p,w,y):=if i==0 then constant(q,false) else constantOtherBranch(q,false);
+		if !q { w:=H(w); if w { y:=X(y); } }
+		assert(measure(p,H(w),y)==(true,false,true));
+	}
+	(p,w,y):=copied(v,q,false);
+	if !q { w:=H(w); if w { y:=X(y); } }
+	w:=H(w);
+	if q { w:=X(w); if !v { p:=X(p); } }
+	forget(w=v);
+	assert(measure(p,y)==(true,true));
+	(r,w,p,x):=bothConditions(q,dup(s),false);
+	if q { if w { x:=X(x); r:=H(r); } w:=H(w); }
+	forget(r=s);
+	assert(measure(p,w,x)==(true,false,true));
+	(r,w):=laterConditions(q,dup(s));
+	if q { r:=X(r); if r { w[0]:=H(w[0]); } }
+	else { w[0]:=H(w[0]); }
+	forget(r=s);
+	assert(measure(w)==(false,true));
+	(x,y):=nestedConditions(q,v,dup(s));
+	if q||!v||!y { x:=X(x); }
+	if !q&&v { y:=H(y); }
+	forget(x=s);
+	assert(measure(y)==false);
+	assert(measure(H(q),H(v),H(s))==(false,false,false));
+}

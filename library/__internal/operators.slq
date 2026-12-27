@@ -914,7 +914,21 @@ def qint_sltq[n:!N](a: B^n, b: B^n) lifted: B {
 	return qint_ultq[n](a', b');
 }
 
-def ℤmodBits(N:!ℕ):!ℕ ⇒ ceil(log₂(N)) coerce !ℕ;
+def ℤmodBits(N:!ℕ) lifted: !ℕ{ // (the least `n` with `2^n≥N`, exactly, which floating point does not give for all `N`, e.g., `2^49+1`)
+	if N≤1{ return 0; }
+	lo:=0:!ℕ;
+	hi:=1:!ℕ;
+	while 2^hi<N{
+		lo=hi;
+		hi=2·hi;
+	}
+	while hi sub lo>1{ // (2^lo < N ≤ 2^hi)
+		mid:=(lo+hi) div 2;
+		if 2^mid<N{ lo=mid; }
+		else{ hi=mid; }
+	}
+	return hi;
+}
 
 // unary operators
 

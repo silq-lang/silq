@@ -1,0 +1,32 @@
+// args: --run
+
+ON:=0;
+def literal(const n:int[3])lifted{
+	(x,y):=(dup(n),dup(n));
+	for k in 0..3{
+		if y>1{ x+=y; if x>1{ if false{ y=1:int[3]; } } }
+	}
+	return (x,y);
+}
+def constant(const n:int[3])lifted{
+	(x,y):=(dup(n),dup(n));
+	for k in 0..3{
+		if y>1{ x+=y; if x>1{ if ON=0{ }else{ y=1:int[3]; } } }
+	}
+	return (x,y);
+}
+def otherwise(const n:int[3])lifted{
+	(x,y,z):=(dup(n),dup(n),1:int[3]);
+	for k in 0..3{
+		if z=y{ }else{ x+=z; if x>1{ if true{ z=dup(x); }else{ y=dup(n); } } }
+	}
+	return (x,y,z);
+}
+def main(){
+	assert(literal(2:!int[3])=(0:!int[3],2:!int[3]));
+	assert(literal(3:!int[3])=(-4:!int[3],3:!int[3]));
+	assert(constant(3:!int[3])=(-4:!int[3],3:!int[3]));
+	assert(constant(1:!int[3])=(1:!int[3],1:!int[3]));
+	assert(otherwise(1:!int[3])=(1:!int[3],1:!int[3],1:!int[3]));
+	assert(otherwise(2:!int[3])=(1:!int[3],2:!int[3],3:!int[3]));
+}

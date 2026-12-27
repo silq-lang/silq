@@ -1,0 +1,19 @@
+def unavailable(w:𝔹^2,const n:𝔹)mfree{
+	z:=dup(n);
+	if ((const a:𝔹)lifted⇒a&&z)(w[0]){ /// error
+		w[1]:=X(w[1]);
+		forget(z);
+	}else{
+		forget(z);
+	}
+	return w;
+}
+def retyped(w:𝔹^2,const n:𝔹)mfree{
+	z:=1:!𝔹;
+	if ((const a:𝔹)lifted⇒a&&z)(w[0]){ /// error
+		w[1]:=X(w[1]);
+	}else{
+		z=dup(n);
+	}
+	return (w,z);
+}

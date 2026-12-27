@@ -1,0 +1,31 @@
+// args: --run
+
+def f(w:𝔹^2,const n:𝔹,const m:𝔹)mfree{
+	z:=dup(n);
+	if w[0]{
+		if m{ z=!n; }
+		w[1]:=X(w[1]);
+		z=dup(m);
+	}
+	return (w,z);
+}
+def g(w:𝔹^2,const n:𝔹,const m:𝔹)mfree{
+	z:=dup(n);
+	if m||w[1]{
+		for k in 0..2{
+			w[0]:=X(w[0]);
+			z=z⊕m;
+			w[0]:=X(w[0]);
+		}
+	}else{
+		z=n&&m;
+	}
+	return (w,z);
+}
+def main(){
+	for i in 0..16{
+		(x,y,n,m):=(i%2=1,(i div 2)%2=1,(i div 4)%2=1,i div 8=1);
+		assert(measure(f([x,y],n,m))=([x,y⊕x],if x then m else n));
+		assert(measure(g([x,y],n,m))=([x,y],if m||y then n else n&&m));
+	}
+}

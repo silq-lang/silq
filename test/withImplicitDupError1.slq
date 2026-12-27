@@ -1,0 +1,24 @@
+def main(){
+	x:=H(0);
+	v:=dup(x);
+	with { if v { t:=v; } } do { }
+	return (x,v); /// error
+}
+def laterUse(c:!𝔹){
+	x:=H(0);
+	v:=dup(x);
+	if c { t:=v; u:=!v; }
+	return (x,v); /// error
+}
+def otherBranch(c:!𝔹){
+	x:=H(0);
+	v:=dup(x);
+	if c { u:=!v; } else { t:=v; }
+	return (x,v); /// error
+}
+def afterLoop(c:!𝔹){
+	x:=H(0);
+	v:=dup(x);
+	if c { for i in 0..2 { t:=v; } }
+	return (x,v); /// error
+}

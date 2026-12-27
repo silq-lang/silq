@@ -1,0 +1,64 @@
+// args: --run
+
+def larger(const a:int[32],const b:int[32])lifted:int[32]{
+	return if a>b then dup(a) else dup(b);
+}
+def smaller(const a:int[32],const b:int[32])lifted:int[32]{
+	if a<b{ return dup(a); }
+	return dup(b);
+}
+def sign(const a:int[32])lifted:int[32]{
+	r:=0:int[32];
+	if a>0{ r=1:int[32]; }else if a<0{ r=-1:int[32]; }
+	return r;
+}
+def count(const x:𝔹^4)lifted:uint[3]{
+	n:=0:uint[3];
+	for i in 0..4{ if x[i]{ n+=1; } }
+	return n;
+}
+def select(const x:int[8]^4,const i:uint[2])lifted:int[8]×𝔹{
+	return if x[i]=0 then (1:int[8],true) else (dup(x[i]),x[i]>5);
+}
+def f(const q:𝔹){
+	if q{
+		k:=larger(0:!int[32],1:!int[32]);
+		assert(k==1);
+		assert(larger(3:!int[32],2:!int[32])==3);
+		assert(smaller(4:!int[32],k)==1);
+		assert(smaller(k,4:!int[32])==1);
+		assert(sign(-5:!int[32])==-1&&sign(5:!int[32])==1&&sign(0:!int[32])==0);
+		assert(count([true,false,true,true])==3);
+		assert(select([3:!int[8],0:!int[8],7:!int[8],1:!int[8]],2:!uint[2])==(7,true));
+		assert(select([3:!int[8],0:!int[8],7:!int[8],1:!int[8]],1:!uint[2])==(1,true));
+	}else{
+		assert(larger(0:!int[32],1:!int[32])==1);
+	}
+}
+def nested(const q:𝔹,const r:𝔹,x:𝔹)mfree{
+	if q{
+		if r{
+			assert(sign(larger(-3:!int[32],-2:!int[32]))==-1);
+			x:=X(x);
+		}else{
+			assert(smaller(-3:!int[32],-2:!int[32])==-3);
+			x:=H(x);
+		}
+		if !r{ assert(larger(-3:!int[32],-2:!int[32])==-2); }
+	}
+	return x;
+}
+def main(){
+	for i in 0..4{
+		(q,r):=(i%2=1,i div 2=1);
+		f(q);
+		y:=nested(q,false,H(false));
+		if !q{ y:=H(y); }
+		assert(measure(y)==false);
+		x:=nested(q,true,false);
+		assert(measure(x)==q);
+	}
+	q:=H(false);
+	f(q);
+	measure(q);
+}

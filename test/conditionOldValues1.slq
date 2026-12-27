@@ -1,0 +1,56 @@
+// args: --run
+
+def redefined(w:𝔹^2,const n:𝔹)mfree{
+	z:=dup(n);
+	if w[0]&&z{ w[1]:=X(w[1]); }else{ z=true:𝔹; }
+	return (w,z);
+}
+def both(w:𝔹^2,const n:𝔹)mfree{
+	z:=dup(n);
+	if w[0]&&z{ w[1]:=X(w[1]); z=false:𝔹; }
+	return (w,z);
+}
+def forgotten(w:𝔹^2,const n:𝔹)mfree{
+	z:=dup(n);
+	if w[0]&&z{ w[1]:=X(w[1]); forget(z); }else{ forget(z); }
+	return w;
+}
+def captured(w:𝔹^2,const n:𝔹)mfree{
+	z:=dup(n);
+	if ((const a:𝔹)lifted⇒a&&z)(w[0]){ w[1]:=X(w[1]); }else{ z=true:𝔹; }
+	return (w,z);
+}
+def aggregate(const a:int[3]^4,const n:int[3])lifted{
+	(w,v):=(dup(a),dup(a));
+	if w[0]<=v[1]{ w[1]=dup(n); }else{ v=vector(4,1:int[3]); }
+	return (w,v);
+}
+def classicalComponent(a:𝔹×!𝔹×!𝔹,const n:𝔹)mfree{
+	if a[0]&&a[2]{ a[1]:=X(a[1]); a[2]=dup(n); }
+	return a;
+}
+def loop(const a:int[3]^4,const n:int[3])lifted{
+	(w,z):=(dup(a),dup(n));
+	for k in 0..3{
+		if w[k]<=z{ w[k+1]=dup(n); }else{ z=1:int[3]; }
+	}
+	return (w,z);
+}
+def main(){
+	for i in 0..8{
+		(x,y,n):=(i%2=1,(i div 2)%2=1,i div 4=1);
+		c:=x&&n;
+		assert(measure(redefined([x,y],n))=([x,y⊕c],true));
+		assert(measure(both([x,y],n))=([x,y⊕c],n&&!c));
+		assert(measure(forgotten([x,y],n))=[x,y⊕c]);
+		assert(measure(captured([x,y],n))=([x,y⊕c],true));
+		assert(measure(classicalComponent((x,false,y):𝔹×!𝔹×!𝔹,n))=(x,x&&y,if x&&y then n else y));
+	}
+	a:=[1:!int[3],2:!int[3],0:!int[3],-1:!int[3]];
+	b:=[3:!int[3],2:!int[3],0:!int[3],-1:!int[3]];
+	m:=-3:!int[3];
+	assert(aggregate(a,m)=([1,-3,0,-1] as !int[3]^4,a));
+	assert(aggregate(b,m)=(b,vector(4,1:!int[3])));
+	assert(loop(a,m)=([1,2,0,-3] as !int[3]^4,1:!int[3]));
+	assert(loop(a,1:!int[3])=(vector(4,1:!int[3]),1:!int[3]));
+}

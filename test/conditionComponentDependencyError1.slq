@@ -1,0 +1,41 @@
+def replaced(w:𝔹^2)mfree{
+	z:=[dup(w[1])];
+	if z[0]{ w[1]:=H(w[1]); }
+	else{ z[0]=true:𝔹; } /// error
+	return w;
+}
+def redefined(w:𝔹^2,const a:𝔹^2,const n:𝔹)mfree{
+	v:=dup(a);
+	if w[1]{ v=[n,n]; }
+	if w[0]&&v[0]{ w[1]:=H(w[1]); }
+	else{ v[0]=false:𝔹; } /// error
+	return w;
+}
+def sameBranch(w:𝔹^2,const n:𝔹)mfree{
+	z:=[dup(w[1])];
+	if n&&z[0]{
+		z[0]=dup(n); /// error
+		w[1]:=H(w[1]);
+	}
+	return (w,z);
+}
+def nested(w:𝔹^2,const n:𝔹)mfree{
+	z:=[dup(w[1]),dup(n)];
+	if z[0]{
+		if n{ z[0]=dup(n); } /// error
+		else{ w[1]:=H(w[1]); }
+	}
+	return w;
+}
+def unchangedDependency(w:𝔹^2,const n:𝔹)mfree{
+	z:=[dup(n)];
+	if z[0]{ w[1]:=H(w[1]); }
+	else{ z[0]=dup(w[1]); }
+	return (w,z);
+}
+def otherComponent(w:𝔹^2,const n:𝔹)mfree{
+	z:=[dup(w[1]),dup(n)];
+	if z[0]{ z[1]:=H(z[1]); }
+	else{ z[1]=true:𝔹; }
+	return (w,z);
+}

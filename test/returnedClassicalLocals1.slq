@@ -1,0 +1,32 @@
+// args: --run
+
+def f(const a:𝔹,const b:𝔹,n:!ℕ){
+	ks:=[n,2];
+	if a{ ks~=[n]; if b{ return 1:int[8]; }else{ return ks[0] as int[8]; } }
+	else{ if b{ return 7:int[8]; }else{ return 8:int[8]; } }
+}
+def g(const a:𝔹,const b:𝔹,x:𝔹)mfree{
+	ks:=[x,H(false)];
+	k:=[1];
+	if a{
+		k~=[2,3];
+		if b{ k=[]; return ks; }
+		else{ ks[k.length-3]:=X(ks[k.length-3]); return ks; }
+	}
+	h:=(y:!ℕ)⇒y+k[0];
+	if b{ k~=[h(1)]; ks[k[1]-1]:=Z(ks[k[1]-1]); return ks; }
+	return ks;
+}
+def main(){
+	for i in 0..4{
+		(a,b):=(i%2=1,i div 2=1);
+		assert(measure(f(a,b,5))==(if a then (if b then 1 else 5) else if b then 7 else 8));
+		(x,y):=g(a,b,false):𝔹^2;
+		assert(measure(x)==(a&&!b));
+		assert(measure(H(y))==(b&&!a));
+	}
+	(a,b):=(H(false),H(false));
+	r:=f(a,b,5);
+	(a,b,r):=measure(a,b,r);
+	assert(r==(if a then (if b then 1 else 5) else if b then 7 else 8));
+}

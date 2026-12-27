@@ -1,0 +1,88 @@
+// args: --run
+
+def conditions(const q:𝔹,r:𝔹,a:𝔹^2,x:uint[3])mfree{
+	c:=true;
+	if q {
+		a[1]:=H(a[1]);
+		if a[0] { for i in [0..1) { x+=0; } r:=X(r); }
+	} else { if r { a[0]:=X(a[0]); c:=H(c); } }
+	return (r,x,a,c);
+}
+def bothRead(const q:𝔹,r:𝔹,a:𝔹)mfree{
+	(x,y):=(false,false);
+	if q { a:=H(a); if a { x:=X(x); r:=H(r); } }
+	else { if r { y:=X(y); a:=H(a); } }
+	return (r,a,x,y);
+}
+def independent(const q:𝔹,r:𝔹,a:𝔹)mfree{
+	(x,y):=(false,false);
+	if q { a:=H(a); if a { x:=X(x); } r:=H(r); }
+	else { if r { y:=X(y); } a:=H(a); }
+	return (r,a);
+}
+def chain(const q:𝔹,r:𝔹,a:𝔹,b:𝔹)mfree{
+	(x,y,z):=(false,false,false);
+	if q { a:=H(a); if a&&b { x:=X(x); } if !x||a { r:=H(r); } b:=H(b); }
+	else { if r==1 { y:=X(y); } if y!=r { b:=H(b); } if b { z:=X(z); } }
+	return (r,a,b);
+}
+def fromBefore(const c:𝔹,q:𝔹)mfree{
+	(y,z):=(true,true);
+	w:=[true,true]:𝔹^2;
+	if c { if q { z:=X(z); w[1]:=H(w[1]); } if !w[0] { y:=X(y); } }
+	else { w[0]:=H(w[0]); if !w[0] { z:=X(z); q:=X(q); } }
+	return (q,w,y,z);
+}
+def forgottenInBranches(const q:𝔹,x:𝔹)mfree{
+	(y,z):=(true:𝔹,true:𝔹);
+	if q { x:=H(x); if x { z:=X(z); } }
+	else { if z { if !x { y:=X(y); } } if x { z:=X(z); } }
+	x:=H(x);
+	return (x,y);
+}
+def consumedAfterRead(const q:𝔹,x:𝔹,y:𝔹)mfree{
+	(s,t):=(true:𝔹,false:𝔹);
+	if q { if x { s:=X(s); y:=H(y); } }
+	else { if y { s:=X(s); } if y { if x { t:=X(t); } } x:=X(x); }
+	return (x,y,s,t);
+}
+def computedAgain(const q:𝔹,x:𝔹)mfree{
+	(y,s,t):=(true:𝔹,true:𝔹,false:𝔹);
+	if q { if y { s:=X(s); x:=X(x); } if x { t:=X(t); } }
+	else { if !t { if x { s:=X(s); } } y:=H(y); if y { t:=X(t); } }
+	return (x,y,s);
+}
+def unused(const q:𝔹,x:𝔹)mfree{
+	(y,z):=(false:𝔹,true:𝔹);
+	if q { if x { y:=X(y); } if y { } else { z:=X(z); } x:=X(x); }
+	return x;
+}
+def nested(const q:𝔹,const r:𝔹,x:𝔹,y:𝔹)mfree{
+	z:=false:𝔹;
+	if q { y:=H(y); if y { z:=X(z); x:=H(x); } }
+	else { if r { x:=H(x); if x { z:=X(z); y:=H(y); } } }
+	return (x,y,z);
+}
+def classicalCondition(const c:!𝔹,r:𝔹,a:𝔹)mfree{
+	(x,y):=(false,false);
+	if c { a:=H(a); if a { x:=X(x); r:=H(r); } }
+	else { if r { y:=X(y); a:=H(a); } }
+	return (r,a,x,y);
+}
+def main(){
+	q:=H(false);
+	measure(conditions(q,H(false),[H(false),false],0:uint[3]));
+	measure(bothRead(q,H(false),H(false)));
+	measure(independent(q,H(false),H(false)));
+	measure(chain(q,H(false),H(false),H(false)));
+	measure(fromBefore(q,H(false)));
+	measure(forgottenInBranches(q,H(false)));
+	measure(consumedAfterRead(q,H(false),H(false)));
+	measure(computedAgain(q,H(false)));
+	measure(unused(q,H(false)));
+	r:=H(false);
+	measure(nested(q,r,H(false),H(false)));
+	measure(r);
+	for c in 0..2{ measure(classicalCondition(c==1,H(false),H(false))); }
+	return measure(q);
+}

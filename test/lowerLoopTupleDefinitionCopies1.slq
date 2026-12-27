@@ -1,0 +1,52 @@
+// args: --run
+
+def redefined(const a:int[3]^3,const n:int[3])lifted{
+	k:=0;
+	w:=dup(a);
+	do{
+		(x,y):=(w[k],n+1);
+		x=w[k+1];
+		k+=1;
+	}while k<2;
+	return (x,y);
+}
+def inBranch(const a:int[3]^3,const n:int[3])lifted{
+	k:=0;
+	w:=dup(a);
+	do{
+		(x,y):=(w[k],w[k+1]);
+		if y=n{ (x,y)=(w[0],w[k]); }
+		k+=1;
+	}while k<2;
+	return (x,y);
+}
+def notQfree(const a:int[3]^3,const n:int[3],q:𝔹)mfree{
+	k:=0;
+	w:=dup(a);
+	do{
+		(x,y):=(w[k],n+k);
+		x=w[k+1];
+		if x=y{ q:=X(q); }
+		q:=H(q);
+		k+=1;
+	}while k<2;
+	return (x,y,q);
+}
+def undone(const a:int[3]^3,const n:int[3],q:𝔹)mfree{
+	(x,y,q):=notQfree(a,n,q);
+	forget((x,y)=(a[2],n+1));
+	return q;
+}
+def main(){
+	p:=H(0:𝔹);
+	n:=if p then 1:int[3] else -1:int[3];
+	a:=[2:int[3],n,-1:int[3]];
+	r:=redefined(a,n);
+	forget(r=(-1:int[3],n+1));
+	s:=inBranch(a,n);
+	forget(s=(if p then 1:int[3] else 2:int[3],-1:int[3]));
+	q:=undone(a,n,0:𝔹);
+	q:=reverse(undone)(a,n,q);
+	assert(measure(q)==0);
+	assert(measure(H(p))==0);
+}

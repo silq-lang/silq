@@ -1,0 +1,32 @@
+// args: --run
+
+def f(const n:𝔹,const q:𝔹)lifted{
+	a:=dup(q);
+	b:=dup(a);
+	c:=!b;
+	for k in 0..2{
+		if n&&b{ if n{ return a; } }
+		c=dup(n);
+	}
+	return a⊕c;
+}
+def g(const n:𝔹,const q:𝔹)lifted{
+	a:=dup(q);
+	b:=dup(a);
+	c:=!b;
+	k:=0;
+	while k<2{
+		if n{ if b{ return a; } }
+		if n&&b{ return a; }
+		c:=X(c);
+		k+=1;
+	}
+	return a⊕c;
+}
+def main(){
+	for i in 0..4{
+		(n,q):=(i%2=1,i div 2=1);
+		assert(f(n,q)=(if n&&q then q else q⊕n));
+		assert(g(n,q)=(if n&&q then q else true));
+	}
+}

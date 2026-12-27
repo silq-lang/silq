@@ -159,10 +159,14 @@ def montgomery_bits[w:!ℕ][n:!ℕ]()lifted:!ℕ{assert(w>=1);assert(2^floor(log
 // Map: Classically maps p to its required bit width.
 def field_bits(p:!ℕ) lifted:!ℕ{
     if p=0{return 0:!ℕ;}
-    n := (floor(log₂(p))+1) coerce !ℕ;
-    if p<2^(n sub 1){n = n sub 1;}
-    if p>=2^n{n += 1;}
-    return n;
+    // Exactly, which floating point does not give for all p: 2^lo <= p < 2^hi.
+    lo := 0:!ℕ; hi := 1:!ℕ;
+    while p>=2^hi{lo = hi;hi = 2*hi;}
+    while hi sub lo>1{
+        mid := (lo+hi) div 2;
+        if p>=2^mid{lo = mid;}else{hi = mid;}
+    }
+    return hi;
 }
 
 // Map: Classically maps a to a*R mod p.

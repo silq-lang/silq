@@ -1,0 +1,31 @@
+// args: --run
+
+def steps[N:!ℕ](x:ℤmod[N])mfree{
+	x-=1;
+	y:=dup(x);
+	x+=2;
+	return (x,y);
+}
+def check[N:!ℕ](){
+	(x,y):=steps(0:ℤmod[N]);
+	assert(measure(x)==((1%N) as !ℤmod[N]));
+	assert(measure(y)==((N sub 1) as !ℤmod[N]));
+}
+def product[N:!ℕ](a:!ℕ,b:!ℕ){
+	x:=a as ℤmod[N];
+	y:=b as ℤmod[N];
+	z:=x·y;
+	return measure(x,y,z)==(a as !ℤmod[N],b as !ℤmod[N],(a·b%N) as !ℤmod[N]);
+}
+def main(){
+	for k in [1,2,3,8,31,32,33,48,49,50,52,53,54,63,64,65,100]{
+		for N in [2^k sub 1,2^k,2^k+1]{ check[N](); }
+	}
+	x:=0:ℤmod[562949953421313];
+	x-=1;
+	x+=1;
+	assert(measure(x)==0);
+	assert(product[2^53+5](2^53+4,2^53+3));
+	assert(product[2^49+1](2^49,2^49));
+	assert(product[7](5,6));
+}
