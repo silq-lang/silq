@@ -1,0 +1,48 @@
+// args: --run
+
+def swapped(n:!ℕ,y:𝔹){
+	x:=vector(1,0:𝔹);
+	for i in 0..n{
+		(x[0],y):=(y,x[0]);
+		measure(x);
+		x:=vector(i+1,0:𝔹);
+	}
+	return (x,y);
+}
+def applied(n:!ℕ,y:𝔹){
+	x:=vector(1,0:𝔹);
+	for i in 0..n{
+		(y,x[0]):=(X(x[0]),H(y));
+		measure(x);
+		x:=vector(i+1,1:𝔹);
+	}
+	return (x,y);
+}
+def exchange(a:𝔹,b:𝔹)⇒(b,a);
+def exchanged(n:!ℕ){
+	x:=(0:𝔹,1:𝔹);
+	r:=0;
+	for i in 0..n{
+		(x[0],x[1]):=exchange(x[0],x[1]);
+		r=2·r+measure(x)[0];
+		x:=vector(i+2,(i%2=1):𝔹);
+	}
+	measure(x);
+	return r;
+}
+def classicalSwap(n:!ℕ){
+	x:=[1,2]:!ℕ[];
+	y:=[5]:!ℕ[];
+	for i in 0..n{
+		(x[0],y[0])=(y[0],x[0]);
+		x~=[i];
+	}
+	return (x,y);
+}
+def main(){
+	assert(measure(swapped(1,1))==([0],0));
+	assert(measure(swapped(3,1))==([0,0,0],0));
+	assert(measure(applied(2,0))==([1,1],0));
+	assert(exchanged(3)==5);
+	assert(classicalSwap(3)==([5,2,0,1,2],[1]));
+}

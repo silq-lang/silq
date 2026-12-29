@@ -1,0 +1,13 @@
+// args: --run
+
+def loop(x:𝔹,k:!ℕ)mfree{
+	g:=λ()mfree⇒x; /// run_error
+	for i in 0..k { g:=(λ()mfree { y:=g(); return H(y); }); }
+	return g;
+}
+def main(){
+	x:=H(0:𝔹);
+	f:=loop(x,2);
+	loop(y,1):=f;
+	return y;
+}

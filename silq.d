@@ -56,13 +56,10 @@ scope class QSimBackend: Backend {
 			auto error=be.run(fun,err,qstate);
 			final switch(opt.printFormat){
 				case PrintFormat.pretty:
-					if("`value" in qstate.vars)
+					if("`value" in qstate.vars&&(qstate.state.length||!qstate.vars["`value"].isClassical()))
 						writeln(qstate.formatQValue(qstate.vars["`value"],fun.ftype?fun.ftype.cod:null));
-					if(opt.projectForget){
-						auto total=qstate.totalProb();
-						if(total>zeroThreshold)
-							writefln("Pr[error] = %f",1.0L-total);
-					}
+					if(opt.projectForget&&error is null)
+						writefln("Pr[error] = %f",max(0.0L,1.0L-qstate.totalProb()));
 					break;
 				case PrintFormat.jsonStream:
 					auto event=error is null?qstate.toJSON():JSONValue(["event": "error", "message": error]);

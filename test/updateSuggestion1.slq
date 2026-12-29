@@ -1,0 +1,31 @@
+def definedComponents(x:!ℕ^3,y:uint[4]^2,z:𝔹^2){
+	x[2]:=x[2]+1; /// error
+	y[0]:=1+y[0]; /// error
+	z[0]:=z[0]⊕z[1]; /// error
+	return (x,y,z);
+}
+def notInvertible(x:!ℕ^3,y:uint[4]^2,z:𝔹^2){
+	x[2]:=x[2]·2; /// error
+	y[0]:=y[0]·3; /// error
+	z[0]:=!z[0]; /// error
+	return (x,y,z);
+}
+def definedVariables(n:!ℕ,x:uint[4],y:uint[4]){
+	n:=n+1; /// error
+	for i in 0..2{
+		x:=x-y; /// error
+	}
+	return (n,x,y);
+}
+def assigned(x:uint[4],y:𝔹^2){
+	x=x+1; /// error
+	y[0]=y[0]⊕y[1]; /// error
+	return (x,y);
+}
+def suggested(x:!ℕ^3,y:uint[4]^2,z:𝔹^2,n:!ℕ){
+	x[2]+=1;
+	y[0]+=1;
+	z[0]⊕=z[1];
+	n+=1;
+	return (x,y,z,n);
+}

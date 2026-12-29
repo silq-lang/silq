@@ -1,0 +1,47 @@
+// args: --run
+
+def doubled[m:!ℕ](x:𝔹^(2^m+2^m)):𝔹^(2^(m+1))⇒x;
+def halves[m:!ℕ](x:𝔹^(2^(m+1))):𝔹^(2·2^m)⇒x;
+def squares[m:!ℕ](x:𝔹^(4^m)):𝔹^(2^(2·m))⇒x;
+def product[m:!ℕ,k:!ℕ](x:𝔹^(2^(m+k))):𝔹^(2^m·2^k)⇒x;
+def difference[m:!ℕ](x:𝔹^(2^(m+1) sub 2^m)):𝔹^(2^m)⇒x;
+def reversed[n:!ℕ](x:𝔹^(2^n)):𝔹^(2^n){
+	if n=0{ return x; }
+	k:=n sub 1;
+	return reversed(x[2^k..2^n])~reversed(x[0..2^k]);
+}
+def split[n:!ℕ](x:𝔹^(2^n)){
+	if n=0{ return x; }
+	k:=n sub 1;
+	(a,b):=(x[0..2^k],x[2^k..2^n]);
+	return a~split[k](b);
+}
+def root[k:!ℕ](const x:ℤmod[4^k])⇒k;
+def lookup[n:!ℕ](const a:𝔹^n,const x:𝔹^(2^n))lifted:𝔹{
+	if n=0{ return dup(x[0]); }
+	k:=n sub 1;
+	return if a[k] then lookup(a[0..k],x[2^k..2^n]) else lookup(a[0..k],x[0..2^k]);
+}
+def main(){
+	x:=[0,1,1,0]:𝔹^4;
+	x:=doubled[1](x);
+	x:=halves[1](x);
+	x:=squares[1](x);
+	x:=product[1,1](x);
+	x:=difference[2](x);
+	assert(measure(x)=[0,1,1,0]);
+	assert(measure(reversed[3]([0,0,0,1,0,1,1,1]:𝔹^8))=[1,1,1,0,1,0,0,0]);
+	assert(measure(split[2]([0,0,1,1]:𝔹^4))=[0,0,1,1]);
+	k:=measure(H(0:𝔹)) as !ℕ;
+	assert(root(0:ℤmod[2^(2·k)])=k);
+	t:=[0,1,0,0,1,0,0,1]:!𝔹^8;
+	for i in 0..8{
+		a:=i as uint[3] as 𝔹^3;
+		assert(measure(lookup(a,t))=t[i]);
+	}
+	a:=(H(0:𝔹),0:𝔹,H(0:𝔹));
+	r:=lookup(a,t);
+	forget(r=a[0]⊕a[2]);
+	(b,c,d):=a;
+	assert(measure(H(b),c,H(d))=(0,0,0));
+}

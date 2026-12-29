@@ -1,0 +1,43 @@
+// args: --run
+
+def what[k:!ℕ,n:!ℕ](const y:!ℕ^(k·n+1))⇒(k,n);
+def quantumWhat[k:!ℕ,n:!ℕ](y:𝔹^(k·n+1)){
+	measure(y);
+	return (k,n);
+}
+def replaceFirst(xs:(⋃[k:!ℕ][n:!ℕ]. !ℕ^(k·n+1))[],a:!ℕ,b:!ℕ){
+	xs[0]=vector(a·b+1,1:!ℕ);
+	return xs;
+}
+def main(){
+	a:=2:!ℕ;
+	b:=3:!ℕ;
+	ys:=vector(2,vector(b·a+1,1:!ℕ)):(⋃[k:!ℕ][n:!ℕ]. !ℕ^(k·n+1))[];
+	ys[1]=vector(a·(b+1)+1,1:!ℕ);
+	assert([what(y) for y in ys]==[(3,2),(2,4)]);
+	ys[0..1]=[vector(b·(b+1)+1,1:!ℕ)];
+	assert([what(y) for y in ys]==[(3,4),(2,4)]);
+	v:=vector(a·a+1,1:!ℕ);
+	(ys[0],v):=(v,ys[0]);
+	assert([what(y) for y in ys]==[(2,2),(2,4)]&&what(v)==(3,4));
+	for i in 0..2{ ys[i]=vector((i+1)·(b+i)+1,1:!ℕ); }
+	assert([what(y) for y in ys]==[(1,3),(2,4)]);
+	if a=2{ ys[0]=vector(b·a+1,2:!ℕ); }
+	assert([what(y) for y in ys]==[(3,2),(2,4)]);
+	zs:=replaceFirst(ys,b,a+3);
+	ys[1]=zs[0];
+	assert([what(y) for y in ys]==[(3,2),(3,5)]&&[what(z) for z in zs]==[(3,5),(2,4)]);
+	def f(){
+		ys[0]=vector(a·b+1,1:!ℕ);
+		return ys;
+	}
+	assert([what(y) for y in f()]==[(2,3),(3,5)]&&[what(y) for y in f()]==[(2,3),(3,5)]);
+	t:=((vector(a·a+1,2:!ℕ),3:!ℕ),1:!ℕ):((⋃[k:!ℕ][n:!ℕ]. !ℕ^(k·n+1))×!ℕ)×!ℕ;
+	for i in 0..2{ t[0]=(vector(b·(i+1)+1,3:!ℕ),i); }
+	assert(what(t[0][0])==(3,2)&&t[0][1]==1);
+	qs:=vector(2,vector(b·a+1,1:𝔹)):(⋃[k:!ℕ][n:!ℕ]. 𝔹^(k·n+1))^2;
+	qs[1]:=reverse(λ(x:𝔹^(a·b+1))mfree⇒x:⋃[k:!ℕ][n:!ℕ]. 𝔹^(k·n+1))(qs[1]);
+	(q,r):=qs;
+	w:=(quantumWhat(q),quantumWhat(r));
+	assert(w==((3,2),(2,3)));
+}

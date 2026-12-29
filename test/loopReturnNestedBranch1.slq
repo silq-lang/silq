@@ -1,0 +1,44 @@
+// args: --run
+
+def elseReturns(x:𝔹,k:!𝔹,l:!𝔹){
+	for i in 0..2{
+		t:=dup(x);
+		if l { if k { return x; } } else { return x; }
+		forget(t);
+	}
+	return X(x);
+}
+def otherValue(x:𝔹,k:!𝔹,l:!𝔹){
+	for i in 0..2{
+		t:=dup(x);
+		if l { if k { return x; } } else { y:=X(x); return y; }
+		forget(t=x);
+	}
+	return x;
+}
+def elseIf(x:𝔹,y:𝔹,n:!ℕ){
+	for i in 0..3{
+		t:=dup(x);
+		if i=n { return (x,y); } else if i=2 { return (y,x); }
+		y⊕=t;
+		forget(t);
+	}
+	return (x,X(y));
+}
+def usesAfter(x:𝔹,y:𝔹,k:!𝔹,l:!𝔹){
+	for i in 0..2{
+		t:=dup(x);
+		if l { return (x,y); } else { if k { return (y,x); } }
+		y⊕=t;
+	}
+	return (x,y);
+}
+def main(){
+	assert(measure(elseReturns(1,true,true))=1&&measure(elseReturns(1,false,true))=0&&measure(elseReturns(1,true,false))=1);
+	assert(measure(otherValue(1,true,true))=1&&measure(otherValue(1,false,true))=1&&measure(otherValue(1,true,false))=0);
+	assert(measure(usesAfter(1,0,true,true))=(1,0)&&measure(usesAfter(1,0,true,false))=(0,1)&&measure(usesAfter(1,0,false,false))=(1,0));
+	assert(measure(elseIf(1,0,0))=(1,0)&&measure(elseIf(1,0,1))=(1,1)&&measure(elseIf(1,0,2))=(1,0)&&measure(elseIf(0,1,3))=(1,0));
+	x:=H(0:𝔹);
+	y:=elseReturns(x,false,true);
+	assert(measure(H(y))=0);
+}

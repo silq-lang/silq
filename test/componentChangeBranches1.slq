@@ -1,0 +1,132 @@
+// args: --run
+
+def one(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=w[1]&&y;
+	if k=1{
+		w[0]⊕=t;
+	}else{
+		if y{ w[1]:=X(w[1]); }
+	}
+	return (w,y);
+}
+def controlled(c:𝔹,w:𝔹^2,y:𝔹)mfree{
+	t:=w[1]&&y;
+	if c{
+		if t{ w[0]:=X(w[0]); }
+	}else{
+		w[1]⊕=y;
+	}
+	return (c,w,y);
+}
+def nested(k:!ℕ,w:𝔹^2,y:𝔹,z:𝔹)mfree{
+	t:=w[1]&&y;
+	if k=0{
+		w[0]⊕=t;
+	}else if k=1{
+		if z{ w[1]:=X(w[1]); }
+		if w[1]{ w[0]:=X(w[0]); }
+	}else{
+		if k=2{
+			if t{ z:=X(z); }
+			w[1]:=X(w[1]);
+		}else{
+			if t{ w[0]:=X(w[0]); }
+		}
+	}
+	return (w,y,z);
+}
+def chain(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	s:=!w[1];
+	t:=s&&y;
+	if k=0{
+		w[0]⊕=t;
+		w[0]⊕=s;
+	}else if k=1{
+		w[0]⊕=t;
+		y:=X(y);
+		w[1]⊕=y;
+	}else{
+		w[1]:=X(w[1]);
+	}
+	return (w,y);
+}
+def source(k:!ℕ,w:𝔹^2,y:𝔹,z:𝔹)mfree{
+	s:=y&&z;
+	t:=(if s then dup(z) else dup(w[1]));
+	if k=0{
+		if t{ w[0]:=X(w[0]); }
+	}else{
+		y:=X(y);
+	}
+	return (w,y,z);
+}
+def merged(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	s:=!w[1];
+	t:=dup(s);
+	if k=0{
+		y⊕=s;
+	}else if k=1{
+		w[0]:=X(w[0]);
+		if t{ y:=X(y); }
+	}else{
+		if y{ w[1]:=X(w[1]); }
+		if k=3{ return (w,y); }
+	}
+	return (w,y);
+}
+def returning(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=!w[1];
+	if k<2{
+		w[0]⊕=t;
+		if k=1{
+			w[1]:=X(w[1]);
+			return (w,y);
+		}
+		return (w,y);
+	}
+	w[0]⊕=t;
+	return (w,y);
+}
+def beforeReturn(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=dup(w[1]);
+	y⊕=t;
+	(w[0],y):=(y,w[0]);
+	if k=1{
+		return (w,y);
+	}else{
+		if k=2{
+			if t{ w[0]:=X(w[0]); }
+		}else{
+			if y{ w[1]:=X(w[1]); }
+		}
+	}
+	return (w,y);
+}
+def main(){
+	for i in 0..16{
+		(a,b,y,z):=(i%2=1,i div 2%2=1,i div 4%2=1,i div 8=1);
+		w:=(a,b);
+		assert(measure(one(1,w,y))==((a⊕(b&&y),b),y));
+		assert(measure(one(2,w,y))==((a,b⊕y),y));
+		assert(measure(controlled(z,w,y))==(z,if z then (a⊕(b&&y),b) else (a,b⊕y),y));
+		assert(measure(nested(0,w,y,z))==((a⊕(b&&y),b),y,z));
+		assert(measure(nested(1,w,y,z))==((a⊕b⊕z,b⊕z),y,z));
+		assert(measure(nested(2,w,y,z))==((a,!b),y,z⊕(b&&y)));
+		assert(measure(nested(3,w,y,z))==((a⊕(b&&y),b),y,z));
+		assert(measure(chain(0,w,y))==((a⊕(!b&&y)⊕!b,b),y));
+		assert(measure(chain(1,w,y))==((a⊕(!b&&y),b⊕!y),!y));
+		assert(measure(chain(2,w,y))==((a,!b),y));
+		assert(measure(source(0,w,y,z))==((a⊕(if y&&z then z else b),b),y,z));
+		assert(measure(source(1,w,y,z))==(w,!y,z));
+		assert(measure(merged(0,w,y))==(w,y⊕!b));
+		assert(measure(merged(1,w,y))==((!a,b),y⊕!b));
+		assert(measure(merged(2,w,y))==((a,b⊕y),y));
+		assert(measure(merged(3,w,y))==((a,b⊕y),y));
+		assert(measure(returning(0,w,y))==((a⊕!b,b),y));
+		assert(measure(returning(1,w,y))==((a⊕!b,!b),y));
+		assert(measure(returning(2,w,y))==((a⊕!b,b),y));
+		assert(measure(beforeReturn(1,w,y))==((y⊕b,b),a));
+		assert(measure(beforeReturn(2,w,y))==((y,b),a));
+		assert(measure(beforeReturn(3,w,y))==((y⊕b,b⊕a),a));
+	}
+}

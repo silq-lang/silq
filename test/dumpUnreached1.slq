@@ -1,0 +1,12 @@
+// args: --run
+
+def f(const x:𝔹,const y:𝔹){
+	if x { if y { return 1:𝔹; } }
+	dump();
+	return 0:𝔹;
+}
+def main(){
+	x:=1:𝔹; y:=1:𝔹;
+	r:=f(x,y);
+	return (x,y,r);
+}

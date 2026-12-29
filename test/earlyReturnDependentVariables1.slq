@@ -1,0 +1,77 @@
+// args: --run
+
+def two(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y;
+	w:=!v;
+	if k=1{
+		w=dup(v);
+		if w{ x:=X(x); }
+		return (x,y);
+	}
+	y:=X(y);
+	if k=2{ return (x,y); }
+	return (X(x),y);
+}
+def three(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	u:=!y;
+	v:=!u;
+	w:=!v;
+	if k=1{
+		w=dup(u);
+		if w{ x:=X(x); }
+		return (x,y);
+	}
+	y:=X(y);
+	if k=2{ return (x,y); }
+	return (X(x),y);
+}
+def nested(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y;
+	w:=!v;
+	if k=1{
+		w=dup(v);
+		return (x,y);
+	}
+	if k≠4{
+		y:=X(y);
+		if x{ y:=X(y); }
+		if k=3{ x:=X(x); }else{
+			if k=2{ return (x,y); }
+		}
+	}
+	return (x,y);
+}
+def conditions(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y;
+	w:=!v;
+	if k=1{
+		w=dup(v);
+		return (x,y);
+	}
+	y:=X(y);
+	if k=2{
+		if x{ y:=X(y); }
+		return (x,y);
+	}
+	return (x,y);
+}
+def main(){
+	for x in 0..2{
+		for y in 0..2{
+			(a,b):=(x=1,y=1);
+			assert(measure(two(1,a,b))==(a⊕!b,b));
+			assert(measure(two(2,a,b))==(a,!b));
+			assert(measure(two(3,a,b))==(!a,!b));
+			assert(measure(three(1,a,b))==(a⊕!b,b));
+			assert(measure(three(2,a,b))==(a,!b));
+			assert(measure(three(3,a,b))==(!a,!b));
+			assert(measure(nested(1,a,b))==(a,b));
+			assert(measure(nested(2,a,b))==(a,!b⊕a));
+			assert(measure(nested(3,a,b))==(!a,!b⊕a));
+			assert(measure(nested(4,a,b))==(a,b));
+			assert(measure(conditions(1,a,b))==(a,b));
+			assert(measure(conditions(2,a,b))==(a,!b⊕a));
+			assert(measure(conditions(3,a,b))==(a,!b));
+		}
+	}
+}

@@ -1,0 +1,49 @@
+// args: --run
+
+def rotated(n:!ℕ,x:𝔹)mfree{
+	for i in 0..n { x:=H(x); }
+	return x;
+}
+def iterated(x:𝔹,k:!ℕ)mfree{
+	g:=λ()mfree⇒x;
+	for i in 0..k { g:=(λ()mfree⇒rotated(i,g())); }
+	return g;
+}
+def changedLater(x:𝔹,n:!ℕ)mfree{
+	k:=n;
+	f:=λ()mfree⇒rotated(k,x);
+	k+=1;
+	y:=rotated(k,0:𝔹);
+	return (f,y);
+}
+def movedCapture(x:𝔹,n:!ℕ)mfree{
+	k:=n;
+	f:=λ()mfree⇒rotated(move(k),x);
+	return f;
+}
+def updates(x:𝔹,n:!ℕ)mfree{
+	ks:=[n];
+	f:=λ()mfree{ ks~=[1]; return rotated(ks[0]+ks[1],x); };
+	return f;
+}
+def id(x:𝔹)mfree⇒λ()mfree⇒x;
+def main(){
+	x:=H(0:𝔹);
+	f:=iterated(x,3);
+	iterated(y,3):=f;
+	assert(measure(H(y))=0);
+	x:=H(0:𝔹);
+	(g,z):=changedLater(x,2);
+	changedLater(y,2):=(g,z);
+	assert(measure(H(y))=0);
+	h:=movedCapture(1:𝔹,2);
+	movedCapture(y,2):=h;
+	assert(measure(y)=1);
+	u:=updates(1:𝔹,2);
+	updates(y,2):=u;
+	assert(measure(y)=1);
+	x:=1:𝔹;
+	def local()mfree⇒x;
+	id(y):=local;
+	assert(measure(y)=1);
+}

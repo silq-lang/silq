@@ -1,0 +1,47 @@
+// args: --compile
+
+def usedAfter(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=w[1]&&y; /// error
+	if k=1{
+		w[0]⊕=t;
+	}else{
+		w[1]:=H(w[1]);
+	}
+	y⊕=k=3;
+	if t{ w[0]:=X(w[0]); }
+	return (w,y);
+}
+def ownComponent(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=w[1]&&y; /// error
+	if k=1{
+		w[0]⊕=t;
+	}else{
+		if t{ w[1]:=H(w[1]); }
+	}
+	return (w,y);
+}
+def otherVariable(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=w[1]&&y; /// error
+	if k=1{
+		w[0]⊕=t;
+	}else{
+		w[0]:=H(w[0]);
+		if t{ y:=H(y); }
+	}
+	return (w,y);
+}
+def beforeCall(k:!ℕ,w:𝔹^2,y:𝔹)mfree{
+	t:=dup(w[1]);
+	y⊕=t;
+	(w[0],y):=(y,w[0]);
+	if k=1{
+		return (w,y);
+	}else{
+		if t{ w[0]:=flipped(w[0]); }
+	}
+	return (w,y,unknown); /// error
+}
+def flipped(z:𝔹)mfree{
+	r:=X(z);
+	return r;
+}

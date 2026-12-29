@@ -1,0 +1,13 @@
+def exponent[n:!ℕ](const x:ℤmod[2^n])⇒n;
+def width[n:!ℕ](const x:int[2·n])⇒n;
+def square[n:!ℕ](const x:𝔹^(n^2))⇒n;
+def base[n:!ℕ](const x:𝔹^(1^n))⇒n;
+def quotient[n:!ℕ](const x:𝔹^(n div 2))⇒n;
+def main(){
+	exponent(3:ℤmod[1023]); /// error
+	exponent(3:ℤmod[3·2^4]); /// error
+	width(3:int[7]); /// error
+	square(vector(8,0:𝔹)); /// error
+	base(vector(1,0:𝔹)); /// error
+	quotient(vector(2,0:𝔹)); /// error
+}

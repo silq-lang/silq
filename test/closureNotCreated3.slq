@@ -1,0 +1,12 @@
+// args: --run
+
+def rotated(n:!ℕ,x:𝔹)mfree{
+	for i in 0..n { x:=H(x); }
+	return x;
+}
+def closure(x:𝔹,n:!ℕ)mfree⇒λ()mfree⇒rotated(n,x); /// run_error
+def main(){
+	f:=closure(0:𝔹,2);
+	closure(y,3):=f;
+	return y;
+}

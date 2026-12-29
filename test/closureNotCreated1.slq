@@ -1,0 +1,9 @@
+// args: --run
+
+def id(x:𝔹)mfree⇒λ()mfree⇒x; /// run_error
+def not(x:𝔹)mfree⇒λ()mfree⇒X(x);
+def main(){
+	f:=not(0:𝔹);
+	id(y):=f;
+	return y;
+}

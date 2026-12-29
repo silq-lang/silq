@@ -1,0 +1,53 @@
+
+def usedBefore(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y; /// error
+	if k≠1{ x⊕=v; }
+	y:=X(y);
+	if k=1{
+		return (x,y); /// note
+	}else{
+		if v{ x:=X(x); } /// note
+	}
+	return (x,y);
+}
+def usedInNested(k:!ℕ,x:𝔹,y:𝔹,z:𝔹)mfree{
+	v:=!y; /// error
+	if k<2{
+		y:=X(y);
+	}else{
+		if x{
+			if v{ z:=X(z); }
+		}
+		if x{ z:=X(z); }
+	}
+	if k=1{
+		return (x,y,z); /// note
+	}else{
+		x⊕=v; /// note
+	}
+	return (x,y,z);
+}
+def nestedReturn(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y; /// error
+	if k<2{
+		y:=X(y);
+		if k=1{
+			return (x,y); /// note
+		}else{
+			x⊕=v; /// note
+		}
+	}
+	return (x,y);
+}
+def assigned(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	v:=!y; /// error
+	if k≠2{
+		y:=X(y);
+		if k=1{
+			return (x,y); /// note
+		}else{
+			v=dup(x); /// note
+		}
+	}
+	return (x,y);
+}

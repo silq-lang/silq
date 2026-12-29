@@ -18,10 +18,10 @@ def abortingBranch(w:𝔹,const k:!𝔹){
 }
 def returningBranch(w:𝔹,const k:!𝔹){
 	cp:=dup(w);
-	p:=dup(cp);
+	p:=dup(cp); /// error
 	if k { w:=X(w); } else { t:=measure(p); }
-	if splitCond() { return (w,0:!𝔹); } else {
-		m:=measure(p); /// error
+	if splitCond() { return (w,0:!𝔹); } else { /// note
+		m:=measure(p); /// note
 		return (w,m);
 	}
 }

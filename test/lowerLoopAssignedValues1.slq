@@ -1,0 +1,83 @@
+// args: --run
+
+def assigned(k:!ℕ,a:𝔹,b:𝔹,q:𝔹)mfree{
+	for i in 0..2{
+		t:=!a;
+		if k=2{
+			t=dup(b);
+			if t{ q:=X(q); }
+		}else{
+			a:=X(a);
+			b:=X(b);
+		}
+	}
+	return (a,b,q);
+}
+def returning(k:!ℕ,a:𝔹,b:𝔹,q:𝔹)mfree{
+	for i in 0..2{
+		t:=!a;
+		if k=2{
+			t=dup(b);
+			if t{ q:=X(q); }
+		}else{ return (X(a),X(b),q); }
+	}
+	return (a,b,q);
+}
+def nested(k:!ℕ,a:𝔹,b:𝔹,q:𝔹)mfree{
+	for i in 0..3{
+		if i<2{
+			t:=!a;
+			if k=2{ t=dup(b); }
+			else{ a:=X(a); b:=X(b); }
+		}
+		if b{ q:=X(q); }
+	}
+	return (a,b,q);
+}
+def repeated(k:!ℕ,a:𝔹,b:𝔹)mfree{
+	repeat 3{
+		t:=!a;
+		if k≠2{ a:=X(a); b:=X(b); }
+		else{ t=0:𝔹; }
+	}
+	return (a,b);
+}
+def twice(k:!ℕ,a:𝔹,b:𝔹,q:𝔹)mfree{
+	for i in 0..2{
+		t:=!a;
+		if k=2{
+			t=dup(b);
+			t=dup(q);
+		}else{
+			a:=X(a);
+			b:=X(b);
+			q:=X(q);
+		}
+	}
+	return (a,b,q);
+}
+def main(){
+	a:=H(0:𝔹);
+	b:=H(0:𝔹);
+	q:=0:𝔹;
+	(a,b,q):=assigned(2,a,b,q);
+	assert(!measure(q));
+	(a,b,q):=assigned(1,a,b,0:𝔹);
+	(a,b,q):=returning(1,a,b,q);
+	a:=X(a);
+	b:=X(b);
+	(a,b,q):=returning(2,a,b,q);
+	assert(!measure(q));
+	(a,b,q):=nested(2,a,b,0:𝔹);
+	if b{ q:=X(q); }
+	assert(!measure(q));
+	(a,b):=repeated(2,a,b);
+	(a,b):=repeated(3,a,b);
+	a:=X(a);
+	b:=X(b);
+	(a,b,q):=twice(2,a,b,0:𝔹);
+	(a,b,q):=twice(1,a,b,q);
+	assert(!measure(q));
+	assert(!measure(H(a)));
+	assert(!measure(H(b)));
+}

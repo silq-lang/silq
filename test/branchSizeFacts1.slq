@@ -1,0 +1,36 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^(2^n)):𝔹^(2^n){
+	if n=0{ return [X(x[0])]; }
+	k:=n sub 1;
+	return flip(x[2^k..2^n])~flip(x[0..2^k]);
+}
+def last[n:!ℕ](x:𝔹^(n+1)):𝔹^(n+1){
+	if n=0{ (y,):=x; return (X(y),); }
+	return x[0..n]~last(x[n..n+1]);
+}
+def base[n:!ℕ](x:𝔹^n):𝔹^n{
+	if n=0{ return []; }
+	if n=1{ return [X(x[0])]; }
+	return base(x[0..1])~base(x[1..n]);
+}
+def merged[n:!ℕ](x:𝔹^n):𝔹^n{
+	if n=2{ y:=[x[1],X(x[0])]; }else{ y:=x; }
+	return y;
+}
+def integer[n:!ℕ](x:uint[n]):uint[n]{
+	if n=2{ return x coerce uint[2]; }
+	return x;
+}
+def main(){
+	assert(measure(flip[3]([0,0,0,1,0,1,1,0]:𝔹^8))==[1,0,0,1,0,1,1,1]);
+	assert(measure(last[2]([0,1,0]:𝔹^3))==[0,1,1]);
+	assert(measure(base[3]([0,1,0]:𝔹^3))==[1,0,1]&&base[0]([])==[]);
+	assert(measure(merged[2]([0,1]:𝔹^2))==[1,1]&&measure(merged[3]([0,1,0]:𝔹^3))==[0,1,0]);
+	assert(measure(integer(3:uint[2]))==3&&measure(integer(3:uint[4]))==3);
+	x:=[H(0:𝔹)];
+	y:=base(x);
+	base(z):=y;
+	(w,):=z;
+	assert(measure(H(w))==0);
+}

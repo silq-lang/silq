@@ -1,0 +1,30 @@
+// args: --run
+
+def exponent[n:!ℕ](const x:ℤmod[2^n])⇒n;
+def successor[n:!ℕ](const x:𝔹^(2^(n+1)))⇒n;
+def scaled[n:!ℕ](const x:int[3·2^n])⇒n;
+def difference[n:!ℕ](const x:𝔹^(2^n sub 1))⇒n;
+def base[n:!ℕ](const x:ℤmod[n^3])⇒n;
+def square[n:!ℕ](const x:𝔹^(n·n))⇒n;
+def factors[n:!ℕ,m:!ℕ](const x:ℤmod[2^n·m],const y:𝔹^m)⇒(n,m);
+def powers[b:!ℕ,n:!ℕ](const x:𝔹^b,const y:ℤmod[b^n])⇒(b,n);
+def forwarded[k:!ℕ](const x:ℤmod[2^k])⇒exponent(x);
+def shifted[k:!ℕ](const x:ℤmod[2^(k+3)])⇒exponent(x);
+def root[k:!ℕ](const x:ℤmod[4^k])⇒k;
+def main(){
+	assert(exponent(3:ℤmod[1024])=10);
+	assert(exponent(0:ℤmod[1])=0);
+	assert(exponent(3:ℤmod[2^100])=100);
+	assert(successor(vector(8,0:𝔹))=2);
+	assert(scaled(5:int[24])=3);
+	assert(difference(vector(7,0:𝔹))=3);
+	assert(base(3:ℤmod[125])=5);
+	assert(square(vector(9,0:𝔹))=3);
+	assert(factors(3:ℤmod[24],vector(3,0:𝔹))=(3,3));
+	assert(powers(vector(3,0:𝔹),2:ℤmod[81])=(3,4));
+	assert(forwarded(3:ℤmod[16])=4);
+	assert(shifted(3:ℤmod[32])=5);
+	assert(root(3:ℤmod[64])=3);
+	k:=measure(H(0:𝔹)) as !ℕ;
+	assert(exponent(0:ℤmod[2^k])=k);
+}

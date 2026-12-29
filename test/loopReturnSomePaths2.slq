@@ -1,3 +1,5 @@
+// args: --run
+
 def nestedReturn(x:𝔹,y:𝔹,k:!ℕ){
 	c:=0;
 	repeat 2 { t:=dup(x); if c>0 { if k==0 { return (x,y); } } forget(t); c+=1; }
@@ -5,6 +7,8 @@ def nestedReturn(x:𝔹,y:𝔹,k:!ℕ){
 }
 def otherReturns(x:𝔹,y:𝔹,k:!ℕ){
 	c:=0;
-	repeat 2 { t:=dup(x); u:=dup(t); if c>0 { forget(t); if k==0 { return (x,y); } } else { return (x,y); } forget(u); c+=1; } /// TODO
+	repeat 2 { t:=dup(x); u:=dup(t); if c>0 { forget(t); if k==0 { return (x,y); } } else { return (x,y); } forget(u); c+=1; }
 	return (x,y);
 }
+
+def main()⇒(nestedReturn(1,1,0),nestedReturn(1,1,2),otherReturns(1,1,0),otherReturns(1,1,2));

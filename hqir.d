@@ -7214,7 +7214,7 @@ class ScopeWriter {
 			p.value = k.value;
 			return true;
 		}).array;
-		auto r = genSubtype(v, e.e.type, nscope.getFunction().ret, ast_ty.statedType(e.e));
+		auto r = genSubtype(v, e.e.type, nscope.getFunction().ret, ast_ty.statedType(e.e), nscope);
 		foreach(k; kept) vars.getPtr(k.decl.getId).value = null;
 		foreach(decl; e.forgottenVars) {
 			forgetVar(decl, getVar(decl, false));
@@ -10203,6 +10203,143 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 		auto j = pk != none ? code[pk].qRet.countUntil!(y => y is x) : -1;
 		return j >= 0 ? firstResult[pk] + j : none;
 	}
+	size_t[][] ownEdges; // (`edges` without the orders of the uncomputations)
+	Q!(size_t, QReg) failed; // (the uncomputation and the value for which `orderUncomputations` found no order)
+	Q!(size_t, QReg, size_t[3], size_t[3])[] needRanges; // (the uncomputations, their values, and the ranges of their orders in `needs`, `through` and `carriedNeeds`)
+	bool recomputeInBranch(size_t f, QReg r) { // (computes the value of `r` again in the branch, from the parts of the variables on the paths of its uncomputation `f`, uncomputes `r` with it, and undoes the computation, where no order of the branches uncomputes `r` before the splits, e.g., `t` in the second branch of `t:=dup(w); s:=!a; if c { if s { w:=X(w); } } else { if t { a:=X(a); } }`: the uncomputation of `s` comes before the split of `a`, and that of `t` after the change of `a`, so after the change of `w`; false if the computation is not available there)
+		auto allEdges = edges;
+		edges = ownEdges.dup;
+		edgesRemoved();
+		auto beforeUses = reachingAny(places(r, 0)); // (what comes before the uses of `r` in every order)
+		edges = allEdges;
+		edgesRemoved();
+		auto at = i0 + f;
+		auto uncomputation = code[at];
+		IrStatement[] added;
+		Q!(QReg, CondC[], CondQ[], QReg)[] memo;
+		bool ok, inCodeOrder; // (`inCodeOrder`: from registers that exist at `f` in the order of the code; this order can already be the one of a nested conditional, whose uncomputations came before the splits of this one)
+		void put(CondC[] cc, CondQ[] cq, string op, QReg[] qRet, CReg[] cArgs, QReg[] qcArgs, QReg[] qiArgs) {
+			added ~= IrStatement(cc, cq, op, [], qRet, cArgs, qcArgs, qiArgs, uncomputation.loc, false, uncomputation.region);
+		}
+		bool exists(QReg x, CondC[] cc, CondQ[] cq) { // (under the conditions of its definition)
+			auto p = prodAt(x);
+			if(p == none) return true;
+			auto s = &code[p];
+			auto op = base(s.op);
+			bool holds(CReg r, bool value) { return cc.canFind!(c => c.reg is r && c.value == value); }
+			bool holdsQ(QReg r, bool value) { return cq.canFind!(c => c.reg is r && c.value == value); }
+			return s.condC.all!(c => holds(c.reg, c.value)) && s.condQ.all!(c => holdsQ(c.reg, c.value)) && (op != opCSplit || holds(s.cArgs[0], s.qRet[1] is x)) && (op != opQSplit || holdsQ(s.qcArgs[0], s.qRet[1] is x));
+		}
+		QReg available(QReg x, CondC[] cc, CondQ[] cq) { // (a register that has the value of `x` on the paths `cc` and `cq` after the uses of `r`, if any)
+			SetX!QReg seen;
+			QReg follow(QReg x) {
+				if(!x || x in seen) return null;
+				seen.insert(x);
+				auto k = consAt(x), c = item(k);
+				if(k == at) return null;
+				auto later = k == none || k >= i4;
+				auto s = later ? null : &code[k];
+				auto op = later ? null : base(s.op);
+				bool known, value;
+				if(isSplit(c) && branchOf(f) != 3) {
+					known = true;
+					value = branchOf(f) == 1;
+				} else if(op == opCSplit || op == opCMerge) known = determined(s.cArgs[0], cc, value);
+				else if(op == opQSplit || op == opQMerge) {
+					auto i = cq.countUntil!(d => d.reg is s.qcArgs[0]);
+					known = i >= 0;
+					if(known) value = cq[i].value;
+				}
+				auto splits = op == opCSplit || op == opQSplit;
+				if(splits && known) if(auto y = follow(s.qRet[value ? 1 : 0])) return y; // (the part of the paths: the split does not have to come after the uncomputation)
+				if((later || c != none && !isSplit(c) && !beforeUses[c] && (k > at || !inCodeOrder)) && exists(x, cc, cq)) return x;
+				if(later) return null;
+				if(splits && !known) foreach(y; s.qRet) if(auto z = follow(y)) return z; // (e.g., if the paths of the other part return: the part continues after the conditional, see `routed`)
+				if(op != opCMerge && op != opQMerge) return null;
+				auto y = s.qRet[0];
+				if(!known || s.qiArgs[value ? 1 : 0] !is x) { // (also where the other values that it merges are those of paths that do not reach it, see `routed`)
+					auto source = y ? routed.get(y, null) : null;
+					if(!source || source !is routed.get(x, x)) return null;
+				}
+				return follow(y);
+			}
+			return follow(x);
+		}
+		QReg compute(QReg x, CondC[] cc, CondQ[] cq, int depth) { // (a register with the value of `x`)
+			if(!x || depth > 300 || added.length > 10_000) ok = false;
+			if(!ok) return null;
+			if(auto y = available(x, cc, cq)) return y;
+			if(auto source = routed.get(x, null)) return compute(source, cc, cq, depth + 1); // (its value on these paths)
+			foreach(ref m; memo) if(m[0] is x && m[1] == cc && m[2] == cq) return m[3];
+			auto p = prodAt(x);
+			if(p == none || !qfree(code[p].op) || code[p].cRet.length) {
+				ok = false;
+				return null;
+			}
+			auto s = code[p];
+			auto op = base(s.op);
+			QReg copied(QReg y, CondC[] cc, CondQ[] cq) { // (to be consumed)
+				auto z = compute(y, cc, cq, depth + 1);
+				if(!ok) return null;
+				auto d = new QReg();
+				put(cc, cq, "qfree_call[qbuiltin.dup]", [d], [], [z], []);
+				return d;
+			}
+			if(op == opCSplit || op == opQSplit) return compute(s.qiArgs[0], cc, cq, depth + 1); // (on the paths of the part)
+			auto qcArgs = s.qcArgs, qiArgs = s.qiArgs;
+			if(op == opCMerge) {
+				bool value;
+				if(determined(s.cArgs[0], cc, value)) return compute(s.qiArgs[value ? 1 : 0], cc, cq, depth + 1);
+				qiArgs = [copied(s.qiArgs[0], cc ~ CondC(s.cArgs[0], false), cq), copied(s.qiArgs[1], cc ~ CondC(s.cArgs[0], true), cq)];
+			} else if(op == opQMerge) {
+				auto c = compute(s.qcArgs[0], cc, cq, depth + 1);
+				if(!ok) return null;
+				auto i = cq.countUntil!(d => d.reg is c || d.reg is s.qcArgs[0]);
+				if(i >= 0) return compute(s.qiArgs[cq[i].value ? 1 : 0], cc, cq, depth + 1);
+				qcArgs = [c];
+				qiArgs = [copied(s.qiArgs[0], cc, cq ~ CondQ(c, false)), copied(s.qiArgs[1], cc, cq ~ CondQ(c, true))];
+			} else {
+				qcArgs = s.qcArgs.map!(y => compute(y, cc, cq, depth + 1)).array;
+				qiArgs = s.qiArgs.map!(y => copied(y, cc, cq)).array;
+			}
+			if(!ok) return null;
+			auto qRet = s.qRet.map!(y => new QReg()).array;
+			put(cc, cq, s.op, qRet, s.cArgs, qcArgs, qiArgs);
+			QReg result = null;
+			foreach(j, y; s.qRet) {
+				if(y) memo ~= q(y, cc, cq, qRet[j]);
+				if(y is x) result = qRet[j];
+			}
+			return result;
+		}
+		QReg value = null;
+		foreach(o; [true, false]) {
+			ok = true;
+			inCodeOrder = o;
+			added = null;
+			memo = null;
+			value = compute(r, uncomputation.condC, uncomputation.condQ, 0);
+			if(ok && value) break;
+		}
+		if(!ok || !value) return false;
+		put(uncomputation.condC, uncomputation.condQ, "qfree_call_rev[qbuiltin.dup]", [], [], [value], [r]);
+		MapX!(QReg, QReg) undone; // (the values that the inverses of the statements that consumed them give back)
+		foreach_reverse(s; added[0 .. $ - 1]) {
+			auto results = s.qiArgs.map!(y => new QReg()).array, args = s.qRet.map!(y => undone.get(y, y)).array;
+			auto op = base(s.op), inverse = op == opCMerge ? opCSplit : op == opQMerge ? opQSplit : op == "qfree_call" ? "qfree_call_rev" ~ s.op[op.length .. $] : "qfree_call" ~ s.op[op.length .. $];
+			put(s.condC, s.condQ, inverse, results, s.cArgs, s.qcArgs, args);
+			foreach(j, y; s.qiArgs) undone[y] = results[j];
+		}
+		auto rest = code[at + 1 .. $].dup;
+		cw.code.shrinkTo(at);
+		foreach(s; added) cw.code.put(s);
+		foreach(s; rest) cw.code.put(s);
+		auto d = added.length - 1;
+		cw.numIndexed += d;
+		cw.index(i0, cw.numIndexed);
+		interleaveBranches(cw, i0, i1, at < i2 ? i2 + d : i2, at < i3 ? i3 + d : i3, i4 + d, continued);
+		return true;
+	}
 	bool orderUncomputations() { // (false if no order of the branches recomputes the values, see `viaParts`)
 		foreach(f; 0 .. n) {
 			if(items[f].op != opForget || branchOf(f) == 0) continue;
@@ -10329,13 +10466,20 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 					return result;
 				}
 				auto numNeeds = needs.length;
-				if(need(r, none, resultSlot(r), 0, needs, through, carriedNeeds) == Need.no) return false;
+				size_t[3] from = [numNeeds, through.length, carriedNeeds.length];
+				if(need(r, none, resultSlot(r), 0, needs, through, carriedNeeds) == Need.no) {
+					failed = q(f, r);
+					return false;
+				}
+				size_t[3] to = [needs.length, through.length, carriedNeeds.length];
+				if(from != to) needRanges ~= q(f, r, from, to);
 				foreach(nd; needs[numNeeds .. $]) foreach(k; nd[0]) edge(k, nd[1]); // (the later uncomputations take this order into account)
 			}
 		}
 		return true;
 	}
 	auto numEdges = edges.map!(e => e.length).array;
+	ownEdges = edges.dup;
 	if(!orderUncomputations()) { // (the reads in the regions that diverge read the parts of their paths after the splits, also those of `moreCarried`, e.g., as the condition of the nested conditional of a read comes after a consumption in the branch that aborts, which comes after the uncomputation of a value computed from what it consumes)
 		bool retry() {
 			foreach(k, ref e; edges) e = e[0 .. numEdges[k]];
@@ -10343,6 +10487,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			needs = null;
 			through = null;
 			carriedNeeds = null;
+			needRanges = null;
 			return orderUncomputations();
 		}
 		carriedReads ~= moreCarried;
@@ -10355,6 +10500,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			ok = retry();
 		}
 		viaParts = false;
+		if(!ok && recomputeInBranch(failed.expand)) return;
 		assert(ok, "no order of the branches of the conditional for an uncomputation");
 	}
 	auto carriedRewrite = new bool[](carriedReads.length);
@@ -10436,6 +10582,7 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			}
 		}
 		if(unordered.any && !attempt) continue;
+		if(unordered.any) foreach(nr; needRanges) if(carriedNeeds[nr[2][2] .. nr[3][2]].any!(t => iota(carriedReads.length).any!(i => unordered[i] && carriedReads[i][0] == t[0] && carriedReads[i][1] == t[1])) && recomputeInBranch(nr[0], nr[1])) return;
 		assert(!unordered.any, "no order of the branches of the conditional for an uncomputation"); // (the read can neither come before the split nor read the part)
 		for(bool changed = true; changed;) { // (statements that come before the split anyway read the register that it splits)
 			changed = false;
@@ -10468,6 +10615,13 @@ void interleaveBranches(CodeWriter cw, size_t i0, size_t i1, size_t i2, size_t i
 			if(order.length == n) break;
 		}
 		if(order.length == n) break;
+	}
+	if(order.length != n) foreach(backward; [true, false]) foreach(nr; needRanges) { // (an uncomputation whose orders are on a cycle, preferably one that comes before a statement that is before it in the code)
+		bool onCycle(size_t[] ks, size_t c) { return ks.any!(k => (!backward || k > c) && reaches(c, k)); }
+		bool applies = needs[nr[2][0] .. nr[3][0]].any!(nd => onCycle(nd.expand));
+		foreach(t; through[nr[2][1] .. nr[3][1]]) applies |= onCycle(t[2], t[1]) && iota(partReads.length).any!(i => rewrite[i] && partReads[i][0] == t[0] && partReads[i][1] == t[1]);
+		foreach(t; carriedNeeds[nr[2][2] .. nr[3][2]]) applies |= onCycle(t[2], t[1]) && iota(carriedReads.length).any!(i => !carriedRewrite[i] && carriedReads[i][0] == t[0] && carriedReads[i][1] == t[1]);
+		if(applies && recomputeInBranch(nr[0], nr[1])) return;
 	}
 	assert(order.length == n, "no order of the branches of the conditional");
 	auto inserted = new IrStatement[][](n), appended = new IrStatement[][](n); // (before and after the statements)

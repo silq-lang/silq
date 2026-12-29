@@ -1,0 +1,61 @@
+// args: --run
+
+def updates(const c:𝔹,x:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	s:=dup(y);
+	if c{ y⊕=t; }else{ x⊕=s; }
+	return (x,y);
+}
+def returning(k:!ℕ,x:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	s:=dup(y);
+	if k=1{ y⊕=t; return (x,y); }
+	x⊕=s;
+	return (x,y);
+}
+def nested(const c:𝔹,const d:𝔹,x:𝔹,y:𝔹)mfree{
+	t:=dup(x);
+	s:=dup(y);
+	if c{
+		if d{ y⊕=t; }else{ x⊕=s; }
+	}else{
+		if d{ x⊕=s; }else{ y⊕=t; }
+	}
+	return (x,y);
+}
+def cycle(k:!ℕ,x:𝔹,y:𝔹,z:𝔹)mfree{
+	t:=dup(x);
+	u:=dup(y);
+	v:=dup(z);
+	if k=0{ y⊕=t; }
+	else if k=1{ z⊕=u; }
+	else{ x⊕=v; }
+	return (x,y,z);
+}
+def integers(const c:𝔹,x:uint[3],y:uint[3])mfree{
+	t:=x+1;
+	s:=y+2;
+	if c{ y+=t; }else{ x+=s; }
+	return (x,y);
+}
+def bit(i:!ℕ,k:!ℕ):!𝔹⇒i div 2^k%2=1;
+def main(){
+	for i in 0..16{
+		(x,y,z,c):=(bit(i,0),bit(i,1),bit(i,2),bit(i,3));
+		assert(measure(updates(c,x,y))==(if c then (x,y⊕x) else (x⊕y,y)));
+		assert(measure(returning(1,x,y))==(x,y⊕x));
+		assert(measure(returning(2,x,y))==(x⊕y,y));
+		assert(measure(nested(c,z,x,y))==(if c==z then (x,y⊕x) else (x⊕y,y)));
+		assert(measure(cycle(0,x,y,z))==(x,y⊕x,z));
+		assert(measure(cycle(1,x,y,z))==(x,y,z⊕y));
+		assert(measure(cycle(2,x,y,z))==(x⊕z,y,z));
+		(a,b):=(i%4,i div 4);
+		assert(measure(integers(c,a as uint[3],b as uint[3]))==((if c then (a,(a+b+1)%8) else ((a+b+2)%8,b)) as !uint[3]^2));
+	}
+	(c,x,y):=(H(0:𝔹),H(0:𝔹),0:𝔹);
+	(x,y):=updates(c,x,y);
+	if c&&x{ y:=X(y); }
+	assert(!measure(y));
+	assert(!measure(H(c)));
+	assert(!measure(H(x)));
+}

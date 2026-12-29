@@ -1,0 +1,30 @@
+// args: --run --project-forget
+
+def fails(a:𝔹,n:!ℕ){
+	forget(a=0);
+	assert(n==0);
+	return 1:𝔹;
+}
+def classicalValue(x:𝔹){
+	if x { n:=1:!ℕ; forget(n=2); assert(false); }
+	return x;
+}
+def returnsBefore(const x:𝔹){
+	if x { return 0:𝔹; }
+	return fails(1,1);
+}
+def main(){
+	x:=H(0:𝔹);
+	if x { y:=fails(1,1); }else{ y:=fails(0,0); }
+	assert(measure(x,y)=(0,1));
+	z:=H(0:𝔹);
+	w:=if z then fails(0,0) else fails(1,1);
+	assert(measure(z,w)=(1,1));
+	assert(measure(classicalValue(H(0:𝔹)))=0);
+	c:=H(0:𝔹);
+	r:=returnsBefore(c);
+	assert(measure(c,r)=(1,0));
+	v:=H(0:𝔹);
+	if v { a:=1:𝔹; forget(a=0); }else{ a:=1:𝔹; forget(a=0); }
+	assert(false); /// TODO run_error
+}

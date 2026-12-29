@@ -1,0 +1,75 @@
+// args: --run
+
+def returning(k:!ℕ,w:𝔹^2,a:𝔹)mfree{
+	t:=dup(w[0]);
+	s:=!a;
+	if k<2{ w[1]⊕=s; return (w,a); }
+	if t{ a:=X(a); }
+	return (w,a);
+}
+def controls(k:!ℕ,w:𝔹,a:𝔹)mfree{
+	t:=dup(w);
+	s:=!a;
+	if k<2{
+		if s{ w:=X(w); }
+	}else{
+		if t{ a:=X(a); }
+	}
+	return (w,a);
+}
+def superposed(k:𝔹,w:𝔹,a:𝔹)mfree{
+	t:=dup(w);
+	s:=!a;
+	if k{
+		if s{ w:=X(w); }
+	}else{
+		if t{ a:=X(a); }
+	}
+	return (k,w,a);
+}
+def nested(k:!ℕ,w:𝔹,a:𝔹,b:𝔹)mfree{
+	t:=dup(w);
+	s:=!a;
+	u:=t&&b;
+	if k<2{
+		if k=1{
+			if s{ w:=X(w); }
+		}else{
+			if u{ a:=X(a); }
+		}
+	}else{
+		if t{ a:=X(a); }
+		if u{ a:=X(a); }
+	}
+	return (w,a,b);
+}
+def three(k:!ℕ,x:𝔹,y:𝔹,z:𝔹)mfree{
+	t:=!x;
+	u:=!y;
+	v:=!z;
+	if k=0{
+		if t{ y:=X(y); }
+	}else if k=1{
+		if u{ z:=X(z); }
+	}else{
+		if v{ x:=X(x); }
+	}
+	return (x,y,z);
+}
+def bit(i:!ℕ,k:!ℕ):!𝔹⇒i div 2^k%2=1;
+def main(){
+	for i in 0..8{
+		(x,y,z):=(bit(i,0),bit(i,1),bit(i,2));
+		assert(measure(returning(1,(x,y),z))==((x,y⊕!z),z));
+		assert(measure(returning(2,(x,y),z))==((x,y),z⊕x));
+		assert(measure(controls(1,x,y))==(x⊕!y,y));
+		assert(measure(controls(2,x,y))==(x,y⊕x));
+		assert(measure(superposed(z,x,y))==(z,x⊕(z&&!y),y⊕(!z&&x)));
+		assert(measure(nested(0,x,y,z))==(x,y⊕(x&&z),z));
+		assert(measure(nested(1,x,y,z))==(x⊕!y,y,z));
+		assert(measure(nested(2,x,y,z))==(x,y⊕x⊕(x&&z),z));
+		assert(measure(three(0,x,y,z))==(x,y⊕!x,z));
+		assert(measure(three(1,x,y,z))==(x,y,z⊕!y));
+		assert(measure(three(2,x,y,z))==(x⊕!z,y,z));
+	}
+}
