@@ -1,0 +1,25 @@
+// args: --check --run
+
+def grown(v:𝔹[],k:!ℕ)mfree{
+	for i in 0..k{ v~=[1:𝔹]; }
+	r:=v[1..v.length]=(1,1);
+	s:=(0,v[1..v.length])=(0,(1,1));
+	t:=v[0..v.length-1]=v[1..v.length];
+	u:=(v[0],v[0..v.length-1])<(v[0],v[1..v.length]);
+	return (v,r,s,t,u);
+}
+def split(a:𝔹^5)mfree{
+	(u:𝔹^2)~(v:𝔹[]):=a;
+	r:=(u,v[1..v.length])=((1,0),(1,1));
+	return (u,v,r);
+}
+def nested(const v:𝔹[][],k:!ℕ)lifted⇒v[k][1..v[k].length]=v[0][1..v[0].length];
+def main(){
+	assert(measure(grown([0:𝔹],2))==([0,1,1],1,1,0,1));
+	assert(measure(grown([1:𝔹],2))==([1,1,1],1,1,1,0));
+	assert(measure(grown([0:𝔹],1))==([0,1],0,0,0,1));
+	assert(measure(split((1,0,0,1,1)))==((1,0),(0,1,1),1));
+	assert(measure(split((1,0,1,0,1)))==((1,0),(1,0,1),0));
+	v:=[[0:𝔹,1:𝔹],[1:𝔹,1:𝔹],[1:𝔹,0:𝔹]]:𝔹[][];
+	assert(measure((nested(v,0),nested(v,1),nested(v,2)))==(1,1,0));
+}

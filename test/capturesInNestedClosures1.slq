@@ -1,0 +1,65 @@
+// args: --run
+
+def f(a:𝔹,b:𝔹,q:𝔹){
+	def g(q:𝔹){
+		def h(q:𝔹){
+			u:=0:𝔹;
+			for k in 0..3{
+				def xor(const y:𝔹)lifted⇒y⊕!a;
+				u=xor(a&&b);
+				if u{ q:=X(q); }
+			}
+			return (a,b,q);
+		}
+		return h(q);
+	}
+	return g(q);
+}
+def conditions(a:𝔹,b:𝔹,q:𝔹){
+	def g(q:𝔹){
+		def h(q:𝔹){
+			m:=[!a,0:𝔹] as uint[2];
+			for k in 0..3{
+				if b{
+					with{
+						c:=b&&a;
+						if c{ m+=1; }
+					}do{ if m=1{ q:=X(q); } }
+				}
+			}
+			return (a,b,q);
+		}
+		return h(q);
+	}
+	return g(q);
+}
+def updates(a:𝔹,b:𝔹,q:𝔹){
+	def g(q:𝔹){
+		def h(q:𝔹){
+			v:=[dup(a),a&&b];
+			u:=0:𝔹;
+			k:=0;
+			do{
+				if a{
+					with{ v[1]:=X(v[1]); }do{ u⊕=v[1]&&b; }
+					if v[1]⊕u{ q:=X(q); }
+				}
+				k+=1;
+			}while k<3;
+			return (a,b,q);
+		}
+		return h(q);
+	}
+	return g(q);
+}
+def main(){
+	for a in [false,true]{
+		for b in [false,true]{
+			for q in [false,true]{
+				assert(measure(f(a,b,q))==(a,b,q⊕(!a||b)));
+				assert(measure(conditions(a,b,q))==(a,b,q⊕b));
+				assert(measure(updates(a,b,q))==(a,b,q⊕(a&&b)));
+			}
+		}
+	}
+}

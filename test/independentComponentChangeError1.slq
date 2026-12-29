@@ -1,0 +1,50 @@
+// args: --compile
+
+def same(w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]); /// error
+	w[0]:=H(w[0]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def other(w:𝔹^2,b:𝔹,q:𝔹)mfree{
+	t:=w[0]&&b; /// error
+	w[1]:=H(w[1]);
+	b:=H(b);
+	if t{ q:=X(q); }
+	return (w,b,q);
+}
+def unknown(i:!ℕ,j:!ℕ,w:𝔹^4,q:𝔹)mfree{
+	assert(i<4&&j<4);
+	t:=dup(w[i]); /// error
+	w[j]:=H(w[j]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def swapped(w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]); /// error
+	(w[0],w[1]):=(w[1],w[0]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def loop(w:𝔹^4,q:𝔹)mfree{
+	t:=dup(w[2]); /// error
+	for i in 1..4{ w[i]:=H(w[i]); }
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def whole(w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]); /// error
+	w:=(λ(w:𝔹^2)mfree. (w[0],H(w[1])))(w);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def returning(k:!ℕ,w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]); /// error
+	if k=1{
+		w[0]:=H(w[0]);
+		if t{ w[1]:=X(w[1]); }
+		return (w,q);
+	}
+	if t{ q:=X(q); }
+	return (w,q);
+}

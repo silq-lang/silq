@@ -1,0 +1,56 @@
+// args: --run
+
+def two(a:𝔹,b:𝔹)mfree⇒(H(b),a);
+def returned(x:𝔹^3,k:!ℕ)mfree⇒(H(x[1]),x[2],x[0]);
+def defined(x:𝔹^3,k:!ℕ)mfree{
+	x:=(X(x[2]),H(x[0]),x[1]);
+	(a,b):=(x[1..3],x[0]);
+	(c,d):=two(a[1],a[0]);
+	return [b,c,d];
+}
+def rotated(x:𝔹^3,k:!ℕ)mfree{
+	for i in 0..k{ x:=x[1..x.length]~[H(x[0])]; }
+	return x[k..x.length]~x[0..k];
+}
+def nested(x:𝔹^3,k:!ℕ)mfree{
+	y:=(x[0..2],(x[2],0:𝔹));
+	return (y[1][0],y[0],H(y[1][1]));
+}
+def branches(x:𝔹^3,k:!ℕ)mfree{
+	c:=dup(x[0]);
+	y:=if k>1 then [x[1],x[0],x[2]] else x;
+	if c{ y:=[y[0],y[2],y[1]]; }
+	z:=if c then (y[2],y[1],y[0]) else (y[0],y[1],y[2]);
+	return (z,c);
+}
+def closure(x:𝔹^3,k:!ℕ)mfree{
+	def f(){ return [H(x[1]),x[0],x[2]]; }
+	y:=f();
+	return y;
+}
+def several(x:𝔹^3,k:!ℕ)mfree{
+	(y,z):=([x[0],H(x[1])],[x[2],0:𝔹]);
+	(y,z):=([y[0],z[1]],[z[0],y[1]]);
+	return (y,z);
+}
+def halves[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	if n<2{ return x; }
+	k:=n div 2;
+	return halves(x[k..n])~halves(x[0..k]);
+}
+def recursive(x:𝔹^3,k:!ℕ)mfree⇒halves(x);
+def inverts[τ:*](const f:𝔹^3×!ℕ!→mfree τ,k:!ℕ){
+	(a,b,c):=(H(0),H(0),H(0));
+	r:=f([dup(a),dup(b),a⊕c],k);
+	f(x,dup(k)):=r;
+	forget(x=[a,b,a⊕c]);
+	return measure(H(a),H(b),H(c))==(0,0,0);
+}
+def main(){
+	assert(inverts(returned,1)&&inverts(defined,1)&&inverts(rotated,1)&&inverts(rotated,2)&&inverts(nested,1));
+	assert(inverts(branches,1)&&inverts(branches,2)&&inverts(closure,1)&&inverts(several,1)&&inverts(recursive,1));
+	assert(measure(recursive([1,0,0],1))==[0,0,1]);
+	x:=[H(0),0:𝔹];
+	(a,b):=measure(H(x[0]),x[1]);
+	assert(!a&&!b);
+}

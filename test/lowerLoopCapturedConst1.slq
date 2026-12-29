@@ -1,0 +1,40 @@
+// args: --run
+
+def f(const b:𝔹,q:𝔹,n:!ℕ){
+	g:=λ(q:𝔹){
+		t:=dup(b);
+		for i in 0..n{
+			q:=H(q);
+			t:=X(t);
+		}
+		if t{ q:=X(q); }
+		return q;
+	};
+	return g(q);
+}
+def g(const a:𝔹,const b:𝔹,q:𝔹){
+	t:=dup(a);
+	k:=0;
+	do{
+		def h(const y:𝔹)lifted⇒y⊕b;
+		t=h(a);
+		for j in 0..2{
+			q:=H(q);
+			t:=X(t);
+		}
+		if t{ q:=X(q); }
+		k+=1;
+	}while k<3;
+	return q;
+}
+def main(){
+	for b in [false,true]{
+		for q in [false,true]{
+			assert(measure(f(b,q,2))==(b⊕q));
+			assert(measure(f(b,q,4))==(b⊕q));
+			for a in [false,true]{
+				assert(measure(g(a,b,q))==(a⊕b⊕q));
+			}
+		}
+	}
+}

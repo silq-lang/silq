@@ -1,0 +1,18 @@
+// args: --run
+
+def f(){
+	n:=3;
+	x:=vector(n,0:𝔹):𝔹[];
+	return (x coerce 𝔹^n,n);
+}
+def g(n:!ℕ){
+	x:=vector(n,0:𝔹):𝔹[];
+	n+=1;
+	return ((x coerce 𝔹^(n-1),0),n);
+}
+def h(n:!ℕ){
+	x:=vector(n,0:𝔹):𝔹[];
+	if n=2{ return (x,n); }
+	return (x coerce 𝔹^n,n);
+}
+def main()⇒(f(),g(2),h(3));

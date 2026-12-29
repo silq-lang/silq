@@ -1,0 +1,38 @@
+// args: --run
+
+def cx(const c:𝔹,t:𝔹)mfree{ if c{ t:=X(t); } return t; }
+def before(x:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	(y,x[0]):=(dup(x[0]),X(x[0]));
+	if y{ q:=H(q); }
+	return ([y,x[0]],[x[1],q]);
+}
+def component(x:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	(q,x[k-1]):=(cx(x[k-1],q),H(x[k-1]));
+	return (x,q);
+}
+def slice(x:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	z:=x~[q,0];
+	(p,z[0..2]):=(z[0..2]==[0:𝔹,1:𝔹],[z[1],z[0]]);
+	(z[2],z[3]):=(z[3],z[2]);
+	return (z,p);
+}
+def nested(x:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	z:=[x,[q,0:𝔹]];
+	(p,z[0]):=(cx(z[0][k],0:𝔹),z[0]);
+	forget(p=z[0][k]);
+	return z;
+}
+def bound(x:𝔹^2,q:𝔹,k:!ℕ)mfree{
+	(p,x[0]):=let c:=x[0]&x[1] in (c⊕q,H(x[0]));
+	return (x,rotX(k,p),q);
+}
+def inverts[τ:*](const f:𝔹^2×𝔹×!ℕ!→mfree τ,k:!ℕ){
+	(a,b,c):=(H(0),H(0),H(0));
+	r:=f([dup(a),dup(b)],dup(c),k);
+	f(x,q,dup(k)):=r;
+	forget((x,q)=([a,b],c));
+	return measure(H(a),H(b),H(c))==(0,0,0);
+}
+def main(){
+	assert(inverts(component,1)&&inverts(component,2)&&inverts(slice,1)&&inverts(nested,1)&&inverts(bound,2));
+}

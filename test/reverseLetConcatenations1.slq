@@ -1,0 +1,39 @@
+// args: --run
+
+def cx(const c:𝔹,t:𝔹)mfree{ if c{ t:=X(t); } return t; }
+def swapped(a:𝔹^2,b:𝔹×𝔹)mfree{
+	(x,y):=b;
+	z:=(let u:=[H(x),y] in a~u);
+	return z;
+}
+def named(a:𝔹^2,b:𝔹×𝔹)mfree{
+	(x,y):=b;
+	z:=(let{ u:=[x,H(y)]; w:=u~a; } in w);
+	return z;
+}
+def nested(a:𝔹^2,b:𝔹×𝔹)mfree{
+	(x,y):=b;
+	(p,z):=(let v:=H(x) in (v,let u:=[y] in a~u));
+	return [p]~z;
+}
+def argument(a:𝔹^2,b:𝔹×𝔹)mfree{
+	def f(v:𝔹^4)mfree{ v[1]:=H(v[1]); return v; }
+	(x,y):=b;
+	z:=(let u:=[x,y] in f(u~a));
+	return z;
+}
+def read(a:𝔹^2,b:𝔹×𝔹)mfree{
+	(x,y):=b;
+	z:=(let [c,d]:=a in [cx(c,d),c,cx(y,H(x)),y]);
+	return z;
+}
+def inverts(const f:𝔹^2×(𝔹×𝔹)!→mfree 𝔹^4){
+	(a,b,c):=(H(0),H(0),H(0));
+	r:=f([dup(a),dup(b)],(dup(c),a⊕b));
+	f(x,y):=r;
+	forget((x,y)=([a,b],(c,a⊕b)));
+	return measure(H(a),H(b),H(c))==(0,0,0);
+}
+def main(){
+	assert(inverts(swapped)&&inverts(named)&&inverts(nested)&&inverts(argument)&&inverts(read));
+}

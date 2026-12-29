@@ -1,0 +1,30 @@
+
+def ring[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ if x[i]{ x[(i+1)%n]:=X(x[(i+1)%n]); } } /// error
+	return x;
+}
+def mirrored[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ if x[i]{ x[n-1-i]:=X(x[n-1-i]); } } /// error
+	return x;
+}
+def shifted(x:𝔹^4,k:!ℕ)mfree{
+	for i in 0..4{ if x[i]{ x[(i+k)%4]:=X(x[(i+k)%4]); } } /// error
+	return x;
+}
+def wrapped(x:𝔹^4,i:!ℕ)mfree{
+	if x[i%2]{ x[(i+2)%2]:=X(x[(i+2)%2]); } /// error
+	return x;
+}
+def pairs[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ (x[i],x[(i+1)%n]):=(x[i],X(x[(i+1)%n])); } /// error
+	return x;
+}
+def arguments[n:!ℕ](x:𝔹^n)mfree{
+	def cx(const a:𝔹,b:𝔹)mfree{ if a{ b:=X(b); } return b; }
+	for i in 0..n{ x[(i+1)%n]:=cx(x[i],x[(i+1)%n]); } /// error
+	return x;
+}
+def xored(x:𝔹^8,k:!ℕ)mfree{
+	for i in 0..8{ if x[i]{ x[i⊕k]:=X(x[i⊕k]); } } /// error
+	return x;
+}

@@ -1,0 +1,167 @@
+// args: --run
+
+def cnot(const x:𝔹,y:𝔹)mfree{
+	if x{ y:=X(y); }
+	return y;
+}
+def later(w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]);
+	w[1]:=X(w[1]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def condition(w:𝔹^3)mfree{
+	t:=w[0]&&w[1];
+	if t{ w[2]:=X(w[2]); }
+	return w;
+}
+def branches(w:𝔹^4)mfree{
+	t:=w[0]&&w[1];
+	if t{ w[2]:=X(w[2]); }else{ w[3]:=X(w[3]); }
+	return w;
+}
+def argument(w:𝔹^2)mfree{
+	t:=dup(w[1]);
+	w[0]:=cnot(t,w[0]);
+	return w;
+}
+def swapped(w:𝔹^3,q:𝔹)mfree{
+	t:=dup(w[0]);
+	(w[1],w[2]):=(w[2],w[1]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def chain(w:𝔹^3,q:𝔹)mfree{
+	s:=dup(w[0]);
+	t:=!s;
+	u:=t&&w[1];
+	if u{ w[2]:=X(w[2]); }
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def slice(w:𝔹^3,q:𝔹)mfree{
+	t:=dup(w[0..2]);
+	w[2]:=X(w[2]);
+	if t[0]&&t[1]{ q:=X(q); }
+	return (w,q);
+}
+def tuple(p:𝔹×𝔹^2,q:𝔹)mfree{
+	(s,t):=(dup(p[0]),dup(p[1][0]));
+	p[1][1]:=X(p[1][1]);
+	if s&&t{ q:=X(q); }
+	return (p,q);
+}
+def integers(w:uint[2]^3)mfree{
+	t:=w[0]<w[1];
+	if t{ w[2]+=1; }
+	return w;
+}
+def index(k:!ℕ,w:𝔹^4,q:𝔹)mfree{
+	t:=dup(w[k%4]);
+	w[(k+1)%4]:=X(w[(k+1)%4]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def loop(w:𝔹^4,q:𝔹)mfree{
+	t:=X(dup(w[0]));
+	for i in 1..4{
+		w[i]:=X(w[i]);
+		if t{ q:=X(q); }
+	}
+	return (w,q);
+}
+def body(w:𝔹^4)mfree{
+	for i in 0..3{
+		c:=dup(w[i]);
+		for j in i+1..4{ if c{ w[j]:=X(w[j]); } }
+	}
+	return w;
+}
+def neighbors[n:!ℕ](w:𝔹^n,q:𝔹)mfree{
+	for i in 0..n sub 1{
+		c:=w[i]&&q;
+		if c{ w[i+1]:=X(w[i+1]); }
+	}
+	return (w,q);
+}
+def returned(k:!ℕ,w:𝔹^2,q:𝔹)mfree{
+	t:=dup(w[0]);
+	if t{ w[1]:=X(w[1]); }
+	if k=1{ return (w,q); }
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def returning(k:!ℕ,w:𝔹^4,q:𝔹)mfree{
+	s:=dup(w[0]);
+	t:=s&&w[1];
+	if k=0{
+		w[2]:=cnot(t,w[2]);
+		return (w,q);
+	}else if k=1{
+		w[3]:=cnot(s,w[3]);
+		w[2]:=cnot(t,w[2]);
+		return (w,q);
+	}
+	w[2]:=cnot(s,w[2]);
+	if t{ q:=X(q); }
+	return (w,q);
+}
+def nested(k:!ℕ,w:𝔹^3)mfree{
+	t:=dup(w[0]);
+	if k<2{
+		w[1]:=cnot(t,w[1]);
+		if k=1{
+			w[2]:=cnot(t,w[2]);
+			return w;
+		}
+		w[2]:=X(w[2]);
+	}
+	return w;
+}
+def local(w:𝔹^2,q:𝔹)mfree{
+	def f(w:𝔹^2,q:𝔹)mfree{
+		if q{
+			t:=dup(w[0]);
+			if t{ w[1]:=X(w[1]); }
+		}
+		return (w,q);
+	}
+	return f(w,q);
+}
+def interference(){
+	w:=[H(0:𝔹),H(0:𝔹),0:𝔹];
+	t:=w[0]⊕w[1];
+	u:=!t;
+	if u{ w[2]:=X(w[2]); }
+	w[2]:=X(w[2]);
+	if w[0]{ w[2]:=X(w[2]); }
+	if w[1]{ w[2]:=X(w[2]); }
+	w[0]:=H(w[0]);
+	w[1]:=H(w[1]);
+	return measure(w);
+}
+def main(){
+	assert(measure(later((1:𝔹,0:𝔹),0:𝔹))==((1,1),1));
+	assert(measure(condition((1:𝔹,1:𝔹,0:𝔹)))==(1,1,1));
+	assert(measure(branches((1:𝔹,0:𝔹,0:𝔹,0:𝔹)))==(1,0,0,1));
+	assert(measure(argument((0:𝔹,1:𝔹)))==(1,1));
+	assert(measure(swapped((1:𝔹,1:𝔹,0:𝔹),0:𝔹))==((1,0,1),1));
+	assert(measure(chain((0:𝔹,1:𝔹,0:𝔹),0:𝔹))==((0,1,1),1));
+	assert(measure(slice((1:𝔹,1:𝔹,0:𝔹),0:𝔹))==((1,1,1),1));
+	assert(measure(tuple((1:𝔹,(1:𝔹,0:𝔹)),0:𝔹))==((1,(1,1)),1));
+	assert(measure(integers((1:uint[2],2:uint[2],3:uint[2])))==(1,2,0));
+	assert(measure(index(3,(0:𝔹,0:𝔹,0:𝔹,1:𝔹),0:𝔹))==((1,0,0,1),1));
+	assert(measure(loop((0:𝔹,0:𝔹,1:𝔹,0:𝔹),0:𝔹))==((0,1,0,1),1));
+	assert(measure(body((1:𝔹,0:𝔹,0:𝔹,0:𝔹)))==(1,1,0,0));
+	assert(measure(neighbors((1:𝔹,0:𝔹,0:𝔹),1:𝔹))==((1,1,1),1));
+	assert(measure(returned(1,(1:𝔹,0:𝔹),0:𝔹))==((1,1),0));
+	assert(measure(returned(0,(1:𝔹,0:𝔹),0:𝔹))==((1,1),1));
+	assert(measure(returning(0,(1:𝔹,1:𝔹,0:𝔹,0:𝔹),0:𝔹))==((1,1,1,0),0));
+	assert(measure(returning(1,(1:𝔹,0:𝔹,1:𝔹,0:𝔹),0:𝔹))==((1,0,1,1),0));
+	assert(measure(returning(2,(1:𝔹,1:𝔹,1:𝔹,0:𝔹),0:𝔹))==((1,1,0,0),1));
+	assert(measure(nested(0,(1:𝔹,0:𝔹,0:𝔹)))==(1,1,1));
+	assert(measure(nested(1,(1:𝔹,0:𝔹,0:𝔹)))==(1,1,1));
+	assert(measure(nested(2,(1:𝔹,0:𝔹,0:𝔹)))==(1,0,0));
+	assert(measure(local((1:𝔹,0:𝔹),1:𝔹))==((1,1),1));
+	assert(interference()==(0,0,0));
+}

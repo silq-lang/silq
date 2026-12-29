@@ -1,0 +1,32 @@
+// args: --run
+
+def f(z:uint[2],q:𝔹){
+	(x,y):=if q then (z+1,0:𝔹) else (z+2,1:𝔹);
+	return (q,x,y,z);
+}
+def g(z:uint[2],q:𝔹){
+	if q{ t:=((z+1,0:𝔹),[dup(z)]); }
+	else{ t:=((z-1,1:𝔹),[z+1]); }
+	return (q,t,z);
+}
+def h(const z:uint[2],const q:𝔹)lifted{
+	r:=dup(z);
+	y:=0:𝔹;
+	for i in 0..2{ (r,y)=if q then (z+1,y) else (z+2,!y); }
+	return (r,y);
+}
+def main(){
+	r:=measure(f(2:!uint[2],H(0:𝔹)));
+	assert(r==(1,3,0,2)||r==(0,0,1,2));
+	s:=measure(g(2:!uint[2],H(0:𝔹)));
+	assert(s==(1,((3,0),[2]),2)||s==(0,((1,1),[3]),2));
+	q:=H(0:𝔹);
+	t:=h(1:!uint[2],q);
+	u:=measure((q,t));
+	assert(u==(1,(2,0))||u==(0,(3,0)));
+	q:=H(0:𝔹);
+	(x,y):=h(1:!uint[2],q);
+	if x=2{ phase(π); }
+	forget((x,y)=h(1:!uint[2],q));
+	assert(measure(H(q))==1);
+}

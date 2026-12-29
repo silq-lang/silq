@@ -1,12 +1,18 @@
+// args: --run
 
 def foo[k:!ℕ](x:ℤmod[2^k]){
-	return x as uint[k]; /// TODO
+	return x as uint[k];
 }
 
 def bar[k:!ℕ](x:ℤstar[2^k]){
-	return x as uint[k]; /// TODO
+	return x as uint[k];
 }
 
 def baz[k:!ℕ](x:uint[k]){
-	return x as ℤmod[2^k]; /// TODO
+	return x as ℤmod[2^k];
+}
+
+def main(){
+	n:=10;
+	return (foo(3:ℤmod[2^n]),bar(5 coerce ℤstar[2^n]),baz(7:uint[n]));
 }

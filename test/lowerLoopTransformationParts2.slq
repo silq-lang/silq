@@ -1,0 +1,73 @@
+// args: --run
+
+def cx(const x:𝔹,y:𝔹)mfree{ if x{ y:=X(y); } return y; }
+def componentUpdate(a:𝔹,b:𝔹,q:𝔹)mfree{
+	v:=[dup(a),dup(b)];
+	u:=0:𝔹;
+	k:=0;
+	do{
+		q:=rotX(k,q);
+		with{ v[k%2]:=X(v[k%2]); }do{ u⊕=v[1]; }
+		k+=1;
+	}while k<3;
+	q:=cx(u,q);
+	return (a,b,q);
+}
+def conditionalUpdate(a:𝔹,b:𝔹,q:𝔹)mfree{
+	v:=[dup(a),0:𝔹];
+	(u,r):=(a&&b,1:𝔹);
+	k:=0;
+	do{
+		with{ if b{ v[1]:=X(v[1]); } }do{
+			u=v[1]⊕!a;
+			with{ c:=k%2; }do{ (q,r):=(r,rotX(c,q)); }
+		}
+		k+=1;
+	}while k<4;
+	r:=rotX(-2,r);
+	forget(r=1);
+	q:=cx(u,q);
+	return (a,b,q);
+}
+def nestedTransformations(a:𝔹,b:𝔹,q:𝔹)mfree{
+	(t,m):=(dup(b),0:uint[2]);
+	k:=0;
+	do{
+		for j in 0..2{
+			with{ s:=a&&t; q:=H(q); }do{
+				if s{ m+=1; }
+				with{ h:=H(0:𝔹); q:=rotX(j,q); }do{ m+=j; }
+			}
+		}
+		k+=1;
+	}while k<3;
+	if m=1{ q:=X(q); }
+	return (a,b,q);
+}
+def bodyDefinition(a:𝔹,b:𝔹,q:𝔹)mfree{
+	v:=[dup(a),dup(b)];
+	for k in 0..3{
+		with{ w:=vector(k%2+1,!b); if b{ q:=X(q); } }do{
+			with{ if w[0]{ q:=H(q); } c:=vector(k%2+1,dup(a)); }do{ v=[!w[0],dup(a)]; }
+		}
+		v[k%2]:=X(v[k%2]);
+	}
+	q:=cx(v[0],q);
+	return (a,b,q);
+}
+def expected(i:!ℕ,a:𝔹,b:𝔹,q:𝔹)mfree{
+	if i=0{ q:=cx(!b,rotX(3,q)); }
+	if i=1{ q:=cx(b⊕!a,q); }
+	if i=2{ q:=cx(a&&b,q); }
+	if i=3{ q:=cx(!b,q); }
+	return (a,b,q);
+}
+def main(){
+	fs:=[componentUpdate,conditionalUpdate,nestedTransformations,bodyDefinition];
+	for i in 0..4{
+		(a,b,q):=(H(0:𝔹),H(0:𝔹),rotY(1,0:𝔹));
+		(a,b,q):=fs[i](a,b,q);
+		(a,b,q):=reverse(expected)(i,(a,b,q));
+		assert(measure(H(a),H(b),rotY(-1,q))==(0,0,0));
+	}
+}

@@ -14,7 +14,7 @@ def same(p:𝔹^2)mfree{
 }
 def other(p:𝔹^2)mfree{
 	q:=p;
-	t:=dup(q[1]); /// error
+	t:=dup(q[1]);
 	q[0]:=flip(t,q[0]);
 	return q;
 }
@@ -55,7 +55,7 @@ def loop(p:𝔹^3)mfree{
 	q:=p;
 	for i in [0..2){
 		q[i]:=X(q[i]);
-		t:=dup(q[i]); /// error
+		t:=dup(q[i]);
 		q[i+1]:=flip(t,q[i+1]);
 	}
 	return q;

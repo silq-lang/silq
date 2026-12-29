@@ -1,0 +1,36 @@
+// args: --run
+
+def toUint[k:!ℕ](x:ℤmod[2^k])mfree⇒x as uint[k];
+def toMod[k:!ℕ](x:uint[k])mfree⇒x as ℤmod[2^k];
+def fromUnit[k:!ℕ](x:ℤstar[2^k])mfree⇒x as uint[k];
+def known[k:!ℕ](x:uint[k])mfree{
+	n:=2^k;
+	y:=x as ℤmod[n];
+	y*=3 coerce ℤstar[n];
+	return y as uint[k];
+}
+def increment(k:!ℕ){
+	x:=vector(k,1) as !uint[k];
+	y:=x as !ℤmod[2^k];
+	y+=1;
+	return (y as !uint[k],y as uint[k]);
+}
+def main(){
+	x:=toMod[3](5:uint[3]);
+	x+=6;
+	assert(measure(toUint[3](x))==3);
+	assert(measure(known[3](6:uint[3]))==2);
+	assert(measure(fromUnit[4](7 coerce ℤstar[16]))==7);
+	(y,z):=increment(4);
+	assert(y==0&&measure(z)==0);
+	u:=vector(3,0:𝔹) as uint[3];
+	for i in 0..3{ u[i]:=H(u[i]); }
+	v:=toMod[3](u);
+	v+=1;
+	u:=toUint[3](v);
+	for i in 0..3{ u[i]:=H(u[i]); }
+	assert(measure(u)==0);
+	w:=6:uint[3];
+	toMod[3](t):=toMod[3](w);
+	assert(measure(t)==6);
+}

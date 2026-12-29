@@ -1,0 +1,64 @@
+// args: --run
+
+def ring[n:!ℕ](x:𝔹^n)mfree{
+	if n>1{ for i in 0..n{ if x[i]{ x[(i+1)%n]:=X(x[(i+1)%n]); } } }
+	return x;
+}
+def pairs(x:𝔹^4)mfree{
+	def cx(a:𝔹,b:𝔹)mfree{ if a{ b:=X(b); } return (a,b); }
+	for i in 0..4{ (x[i],x[(i+1)%4]):=cx(x[i],x[(i+1)%4]); }
+	return x;
+}
+def constantLength(x:𝔹^4)mfree{
+	def cx(const a:𝔹,b:𝔹)mfree{ if a{ b:=X(b); } return b; }
+	for i in 0..4{ x[(i+1)%4]:=cx(x[i],x[(i+1)%4]); }
+	return x;
+}
+def grid(x:𝔹^4)mfree{
+	for i in 0..2{ for j in 0..2{ if x[2·i+j]{ x[2·i+1-j]:=X(x[2·i+1-j]); } } }
+	return x;
+}
+def evenOdd(x:𝔹^6)mfree{
+	for i in 0..3{ if x[2·i]{ x[(2·i+3)%6]:=X(x[(2·i+3)%6]); } }
+	return x;
+}
+def flipped(x:𝔹^8)mfree{
+	for i in 0..8{ if x[i]{ x[i⊕4]:=X(x[i⊕4]); } }
+	for i in 0..4{ if x[i]{ x[7-i]:=X(x[7-i]); } }
+	return x;
+}
+def mirrored[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n div 2{
+		(x[i],x[n-1-i]):=(x[n-1-i],x[i]);
+		if x[i]{ x[n-1-i]:=X(x[n-1-i]); }
+	}
+	return x;
+}
+def bits(x:𝔹^2,b:!𝔹)mfree{
+	if x[b]{ x[¬b]:=X(x[¬b]); }
+	if x[1-b]{ x[b]:=X(x[b]); }
+	if x[b⊕1]{ x[b]:=X(x[b]); }
+	return x;
+}
+def masked(x:𝔹^4,i:!ℕ)mfree{
+	if x[i&1]{ x[(i+1)&1]:=X(x[(i+1)&1]); }
+	if x[i%4]{ x[(i+2)%4]:=X(x[(i+2)%4]); }
+	return x;
+}
+def main(){
+	assert(measure(ring([1,0,0,1]:𝔹^4))==[1,1,1,0]);
+	assert(measure(ring([1,1,0]:𝔹^3))==[1,0,0]);
+	assert(measure(ring([1]:𝔹^1))==[1]);
+	assert(measure(pairs([1,0,0,1]:𝔹^4))==[1,1,1,0]);
+	assert(measure(constantLength([1,0,0,1]:𝔹^4))==[1,1,1,0]);
+	assert(measure(grid([1,0,0,1]:𝔹^4))==[0,1,1,1]);
+	assert(measure(evenOdd([1,0,1,0,0,1]:𝔹^6))==[1,0,1,1,0,0]);
+	assert(measure(flipped([1,0,0,0,0,1,0,0]:𝔹^8))==[0,1,0,0,1,1,1,0]);
+	assert(measure(mirrored([1,0,0,1,1]:𝔹^5))==[1,1,0,1,0]);
+	for b in [false,true]{ assert(measure(bits([1,0]:𝔹^2,b))==(if b then [1,0] else [1,1])); }
+	assert(measure(masked([1,0,1,0]:𝔹^4,2))==[0,1,1,0]);
+	x:=[H(0),H(0),H(0)];
+	x:=reverse(ring[3])(ring(x));
+	(a,b,c):=x;
+	assert(measure(H(a),H(b),H(c))==(0,0,0));
+}

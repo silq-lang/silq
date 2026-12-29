@@ -496,7 +496,13 @@ struct QState{
 				break;
 			case Value.Tag.closure:
 				break;
-			case Value.Tag.cval,Value.Tag.fval,Value.Tag.qval,Value.Tag.zval,Value.Tag.uintval,Value.Tag.intval,Value.Tag.zmodval,Value.Tag.bval,Value.Tag.tval:
+			case Value.Tag.cval,Value.Tag.fval,Value.Tag.qval,Value.Tag.zval,Value.Tag.uintval,Value.Tag.intval,Value.Tag.zmodval,Value.Tag.bval:
+				if(!ghost&&to!=from) if(auto type=to.type.getQuantum()){ // (values with a quantum type that are classical in both branches, but differ, e.g., the first components of `if q then (z+1,w) else (z+2,w)` for a parameter `z:uint[2]` whose argument is `2:!uint[2]`)
+					to=to.convertTo(type).toVar(this,false);
+					from=from.convertTo(type).toVar(qstateFrom,false);
+				}
+				break;
+			case Value.Tag.tval:
 				break;
 		}
 	}

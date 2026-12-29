@@ -1,0 +1,62 @@
+// args: --run
+
+def single(){
+	y:=1:𝔹;
+	do{ with { a:=X(y); } do { w:=dup(a); } }while false;
+	return measure(y);
+}
+def nested(){
+	y:=1:𝔹;
+	i:=0;
+	do{
+		do{ with { a:=X(y); } do { w:=dup(a); } }while false;
+		y:=X(y);
+		i+=1;
+	}while i<3;
+	return measure(y);
+}
+def used(){
+	y:=0:𝔹;
+	z:=0:𝔹;
+	i:=0;
+	do{
+		with { a:=X(dup(y)); } do { w:=dup(a); }
+		i+=1;
+	}while i<2;
+	if w{ z:=X(z); }
+	return (measure(y),measure(z));
+}
+def array(){
+	xs:=[1,2];
+	z:=0:𝔹;
+	do{ with { a:=xs; } do { w:=(a[0] as !uint[2] as uint[2])[0]; } }while false;
+	if w{ z:=X(z); }
+	return (xs,measure(z));
+}
+def arrays(){
+	xs:=[1,2];
+	i:=0;
+	do{
+		do{ with { a:=xs; a[1]=3; } do { w:=(a[1] as !uint[2] as uint[2])[1]; } }while false;
+		i+=1;
+	}while i<2;
+	return xs;
+}
+def recomputed(m:!ℕ,n:!ℕ){
+	xs:=[m,n];
+	y:=0;
+	with { ys:=xs; ys[0]=3; } do {
+		for i in 0..3{
+			with { zs:=xs; } do { y+=ys[0]*zs[1]; }
+		}
+	}
+	return (xs,y);
+}
+def main(){
+	assert(single()==1);
+	assert(nested()==0);
+	assert(used()==(0,1));
+	assert(array()==([1,2],1));
+	assert(arrays()==[1,2]);
+	assert(recomputed(1,2)==([1,2],18));
+}

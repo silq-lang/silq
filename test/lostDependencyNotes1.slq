@@ -1,0 +1,25 @@
+def condition(b:𝔹,q:𝔹)mfree{
+	w:=0:uint[2];
+	if b{ w+=2; }
+	b:=X(b);
+	t:=dup(w=1);
+	if X(t)&&q{ /// error
+		w+=1; /// note
+	}
+	return (b,w,q);
+}
+def copy(x:𝔹,c:!𝔹)mfree{
+	o:=X(dup(x));
+	if c{ x:=X(x); }
+	t:=dup(o);
+	o:=H(o); /// note
+	forget(t); /// error
+	return (x,o);
+}
+def earlier(x:𝔹,q:𝔹)mfree{
+	z:=dup(x);
+	if X(z){ /// error
+		x:=X(x); /// note
+	}
+	return (x,q);
+}

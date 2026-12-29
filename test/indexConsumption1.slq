@@ -1,0 +1,21 @@
+def g(y:𝔹)mfree⇒X(y);
+def closure(x:𝔹^2,i:𝔹){
+	x[i]:=X(x[(λ(){ return move(i); })()]); /// error
+	return (x,i);
+}
+def bound(x:𝔹^2,i:𝔹){
+	x[i]:=X(x[(let j:=i in j)]); /// error
+	return (x,i);
+}
+def called(x:𝔹^2,i:𝔹){
+	x[i]:=X(x[g(i)]); /// error
+	return (x,i);
+}
+def measured(x:𝔹^2,i:𝔹){
+	x[i]:=X(x[measure(i)]); /// error
+	return (x,i);
+}
+def components(x:𝔹^2,i:𝔹){
+	y:=(x[i],x[H(i)]); /// error
+	return y;
+}

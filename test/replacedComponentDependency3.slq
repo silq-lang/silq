@@ -1,0 +1,40 @@
+
+def cnot(const x:𝔹,y:𝔹)mfree{
+	if x{ y:=X(y); }
+	return y;
+}
+def chain(w:𝔹^2,b:𝔹)mfree{
+	t:=dup(w[1]); u:=t&&b; /// error
+	w[1]:=cnot(u,w[1]);
+	return (w,b);
+}
+def branch(n:!ℕ,w:𝔹^2)mfree{
+	t:=dup(w[1]); u:=dup(t); /// error
+	if n=2{ w[1]:=cnot(u,w[1]); }
+	return w;
+}
+def controlled(c:𝔹,w:𝔹^2)mfree{
+	t:=dup(w[1]); u:=X(dup(t)); /// error
+	if c{ w[1]:=if u then X(w[1]) else w[1]; }
+	return (c,w);
+}
+def returned(n:!ℕ,w:𝔹^2,b:𝔹)mfree{
+	t:=dup(w[1]); u:=t&&b; /// error
+	if n=2{
+		w[1]:=cnot(u,w[1]);
+		return (w,b);
+	}
+	return (w,b);
+}
+def condition(w:𝔹^3)mfree{
+	t:=dup(w[1]); u:=X(dup(t)); /// error
+	if !(u)&&w[0]{ w[1]:=H(w[1]); }
+	return w;
+}
+def loop(w:𝔹^4)mfree{
+	for i in 0..3{
+		t:=dup(w[i+1]); u:=X(dup(t)); /// error
+		if u&&w[i]{ w[i+1]:=H(w[i+1]); }
+	}
+	return w;
+}

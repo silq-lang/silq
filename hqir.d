@@ -7197,13 +7197,25 @@ class ScopeWriter {
 
 	Result implStmt(ast_exp.ReturnExp e) {
 		assert(!e.e.constLookup || !ast_ty.hasQuantumComponent(e.e.type));
+		Variable[] kept; // (classical variables that the type of the result mentions, which the result can consume, but which the conversion to the return type reads, e.g., `n` for `return (x coerce 𝔹^n,n);` with the return type `𝔹[]×!ℕ`)
+		if(e.e.type != nscope.getFunction().ret) foreach(id; ast_ty.freeIdentifiers(e.e.type)) {
+			auto p = id.meaning ? vars.getPtr(id.meaning.getId) : null;
+			if(p && p.value && !p.value.hasQuantum && !kept.any!(k => k.decl is p.decl)) kept ~= Variable(p.decl, valDup(p.value));
+		}
 		auto v = genExpr(e.e);
 		if(pendingAbort) { // (the remaining statements of a `let` are not generated, e.g., after a call of a function that does not return)
 			valDeallocError(v);
 			return Result.aborts(pendingAbort);
 		}
 		if(ast_ty.isEmpty(e.e.type) && v.hasClassical) return Result.aborts(v.creg);
+		kept = kept.filter!((k) {
+			auto p = vars.getPtr(k.decl.getId);
+			if(!p || p.value) return false;
+			p.value = k.value;
+			return true;
+		}).array;
 		auto r = genSubtype(v, e.e.type, nscope.getFunction().ret, ast_ty.statedType(e.e));
+		foreach(k; kept) vars.getPtr(k.decl.getId).value = null;
 		foreach(decl; e.forgottenVars) {
 			forgetVar(decl, getVar(decl, false));
 		}

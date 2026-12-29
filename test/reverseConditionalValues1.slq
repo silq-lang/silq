@@ -1,0 +1,38 @@
+// args: --run
+
+def f(x:𝔹,n:!ℕ,const c:!ℕ)mfree{
+	return (if c=0 then (x,n) else if c=1 then (H(x),n) else (rotX(n,x),n));
+}
+def g(x:𝔹,n:!ℕ,const c:!𝔹)mfree{
+	for i in 0..n{ (x,n):=(rotX(n+i,x),n); }
+	return (if c then (x,n) else (X(x),n));
+}
+def h(x:𝔹,n:!ℕ,const c:!𝔹)mfree{
+	if c{ x:=H(x); }else{ n+=1; }
+	return (if c then (x,n) else (rotY(n,x),0:!ℕ));
+}
+def k(x:𝔹,y:𝔹,n:!ℕ,const c:!𝔹)mfree{
+	(x,(n,y)):=if c then (y,(n,H(x))) else (H(x),(n,y));
+	n+=1;
+	return (if c then ((x,n),y) else ((y,n),x));
+}
+def main(){
+	for b in [false,true]{
+		for c in 0..3{
+			y:=f(b:𝔹,3,c);
+			f(x,3,c):=y;
+			assert(measure(x)==b);
+		}
+		for c in [false,true]{
+			y:=g(b:𝔹,2,dup(c));
+			g(x,2,dup(c)):=y;
+			assert(measure(x)==b);
+			y:=h(b:𝔹,2,dup(c));
+			h(x,2,dup(c)):=y;
+			assert(measure(x)==b);
+			y:=k(b:𝔹,(!b):𝔹,2,dup(c));
+			k(x,z,2,dup(c)):=y;
+			assert(measure((x,z))==(b,!b));
+		}
+	}
+}

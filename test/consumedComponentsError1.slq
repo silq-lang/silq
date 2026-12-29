@@ -1,0 +1,27 @@
+def missing(x:𝔹^3)mfree{
+	return (H(x[0]),x[1]); /// error
+}
+def slices[n:!ℕ](x:𝔹^n,k:!ℕ)mfree{
+	(a,b):=(x[0..k],x[k+1..n]); /// error
+	return (a,b);
+}
+def read(x:𝔹^2)mfree{
+	def f(a:𝔹,const b:𝔹)mfree⇒H(a);
+	return f(x[0],x[1]); /// error
+}
+def later(x:𝔹^2)mfree{
+	y:=(H(x[0]),x[1]);
+	return (x,y); /// error
+}
+def index(x:𝔹^2,i:!ℕ)mfree{
+	return (H(x[i]),x[0]); /// error
+}
+def twice(x:𝔹^2)mfree{
+	return (x[0],x[1],x[0]); /// error
+}
+def whole(x:𝔹^2)mfree{
+	return (x,H(x[0])); /// error
+}
+def constant(const x:𝔹^2)mfree{
+	return (H(x[0]),X(x[1]));
+}

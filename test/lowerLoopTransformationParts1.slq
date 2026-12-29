@@ -1,0 +1,95 @@
+// args: --run
+
+def cx(const x:𝔹,y:𝔹)mfree{ if x{ y:=X(y); } return y; }
+def unneeded(a:𝔹,q:𝔹)mfree{
+	t:=dup(a);
+	k:=0;
+	do{
+		with{ h:=H(0:𝔹); }do{ t:=X(t); }
+		q:=H(cx(t,q));
+		k+=1;
+	}while k<2;
+	a:=H(a);
+	return (H(a),q);
+}
+def undone(a:𝔹,q:𝔹)mfree{
+	t:=dup(a);
+	for k in 0..3{
+		with{ t:=X(t); q:=H(q); }do{ q:=X(q); }
+		t:=X(t);
+	}
+	q:=cx(t,q);
+	return (a,q);
+}
+def updated(a:𝔹,q:𝔹)mfree{
+	(t,u,v):=(dup(a),!a,dup(a));
+	for k in 0..3{
+		with{ t⊕=v; h:=H(0:𝔹); q:=H(q); }do{
+			u⊕=t;
+			q:=X(q);
+		}
+		v:=X(v);
+	}
+	q:=cx(u,q);
+	return (a,q);
+}
+def controlled(a:𝔹,q:𝔹)mfree{
+	(t,u):=(!a,dup(a));
+	for k in 0..3{
+		if a{
+			with{ s:=X(dup(t)); h:=H(0:𝔹); c:=k%2; }do{
+				u⊕=s;
+				q:=rotX(c,q);
+			}
+		}
+		with{ q:=H(q); s:=t⊕!u; }do{ if s{ q:=X(q); } }
+		u:=X(u);
+	}
+	q:=cx(u,q);
+	return (a,q);
+}
+def withLengths(a:𝔹,q:𝔹)mfree{
+	(t,u):=(!a,dup(a));
+	k:=0;
+	do{
+		with{ c:=k%2; w:=vector(c+1,dup(t)); q:=H(q); l:=w.length; }do{
+			if c=1{ u⊕=w[l-1]; }
+			q:=rotX(l,q);
+		}
+		t⊕=u;
+		k+=1;
+	}while k<3;
+	q:=cx(t,q);
+	return (a,q);
+}
+def expected(i:!ℕ,a:𝔹,q:𝔹)mfree{
+	(t,u):=(!a,dup(a));
+	if i=0{ q:=H(cx(t,q)); q:=H(cx(u,q)); return (a,q); }
+	if i=1{ repeat 3{ q:=H(X(H(q))); } q:=cx(t,q); return (a,q); }
+	if i=2{ repeat 3{ q:=H(X(H(q))); } q:=cx(u,q); return (a,q); }
+	for k in 0..3{
+		if i=3{
+			if a{ u⊕=!t; q:=rotX(k%2,q); }
+			q:=H(q);
+			if t⊕!u{ q:=X(q); }
+			q:=H(q);
+			u:=X(u);
+		}else{
+			if k%2=1{ u⊕=t; }
+			q:=H(rotX(k%2+1,H(q)));
+			t⊕=u;
+		}
+	}
+	if i=3{ q:=cx(u,q); }
+	else{ q:=cx(t,q); }
+	return (a,q);
+}
+def main(){
+	fs:=[unneeded,undone,updated,controlled,withLengths];
+	for i in 0..5{
+		(a,q):=(H(0:𝔹),rotY(1,0:𝔹));
+		(a,q):=fs[i](a,q);
+		(a,q):=reverse(expected)(i,(a,q));
+		assert(measure(H(a),rotY(-1,q))==(0,0));
+	}
+}

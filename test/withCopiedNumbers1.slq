@@ -1,0 +1,82 @@
+// args: --run
+
+def body(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	with { a:=n; } do { for k in 0..a{ x[k]:=X(x[k]); } }
+	return x:𝔹^n;
+}
+def loop(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	i:=0;
+	while i<3{
+		with { (a,b):=(n,[n,1]); c:=a; } do {
+			for k in 0..b[0]{ x[k]:=X(x[k]); }
+			assert(c==n);
+		}
+		i+=1;
+	}
+	return x:𝔹^n;
+}
+def local(){
+	n:=2;
+	x:=vector(n,0:𝔹);
+	for i in 0..3{
+		with { a:=n; a+=1; } do { for k in 1..a{ x[k-1]:=X(x[k-1]); } }
+		x:=x coerce 𝔹^n;
+	}
+	return x:𝔹^2;
+}
+def types(){
+	t:=𝔹^2;
+	x:=(0:𝔹,1:𝔹) coerce t;
+	i:=0;
+	while i<2{
+		with { s:=[t]; r:=t; } do { y:=dup(x); }
+		u:=t;
+		x:=x coerce u;
+		i+=1;
+	}
+	return measure(x);
+}
+def nested(){
+	t:=𝔹×𝔹;
+	x:=(1:𝔹,0:𝔹) coerce t;
+	i:=0;
+	do{
+		j:=0;
+		do{
+			with { a:=t; } do { w:=dup(x); }
+			b:=t;
+			x:=x coerce b;
+			x[1]:=X(x[1]);
+			j+=1;
+		}while j<2;
+		i+=1;
+	}while i<2;
+	return measure(x);
+}
+def captured(n:!ℕ){
+	def f(x:𝔹^n){
+		with { a:=n; } do { for k in 0..a{ x[k]:=X(x[k]); } }
+		return x:𝔹^n;
+	}
+	return f(vector(n,1:𝔹));
+}
+def changed(n:!ℕ){
+	with { a:=n; } do { a+=1; }
+	return n;
+}
+def changedLater(n:!ℕ){
+	with { a:=n; b:=a; } do { b+=2; }
+	return n;
+}
+def main(){
+	assert(measure(body(3))==[1,1,1]);
+	assert(measure(loop(2))==[1,1]);
+	assert(measure(local())==[1,1]);
+	assert(types()==[0,1]);
+	assert(nested()==(1,0));
+	assert(measure(captured(2))==[0,0]);
+	assert(changed(1)==2);
+	assert(changedLater(1)==3);
+}
