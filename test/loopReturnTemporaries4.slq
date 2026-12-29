@@ -1,0 +1,79 @@
+// args: --run
+
+def measured(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		w:=dup(y);
+		if i=k{
+			r:=measure(x,w);
+			x:=1:𝔹;
+			return (x,y,r[1]);
+		}
+		if i>5{
+			r:=measure(x,w);
+			assert(false);
+		}
+		if t{ y:=X(y); }
+	}
+	return (x,y,false);
+}
+def readInBranch(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		w:=dup(y);
+		v:=!w;
+		if i=k{
+			x⊕=w;
+			return (x,y,0:𝔹);
+		}
+		if i+k=4{
+			x⊕=v;
+			return (x,y,1:𝔹);
+		}
+		if t{ y:=X(y); }
+	}
+	return (x,y,0:𝔹);
+}
+def separately(k:!ℕ,l:!ℕ,x:𝔹,y:𝔹){
+	t:=dup(x);
+	i:=0;
+	while i<3{
+		u:=dup(t);
+		w:=H(1:𝔹);
+		w:=H(w);
+		if i=k{
+			if k=l{
+				measure(w);
+				return (x,y,t);
+			}
+			y⊕=u;
+			return (x,y,w);
+		}
+		y⊕=measure(w) as 𝔹;
+		i+=1;
+	}
+	return (x,y,0:𝔹);
+}
+def nested(k:!ℕ,x:𝔹,y:𝔹){
+	for i in 0..3{
+		t:=!x;
+		for j in 0..2{
+			w:=dup(y);
+			if 2·i+j=k{
+				s:=y⊕t;
+				m:=measure(x,w);
+				x:=if m[1] then 1:𝔹 else 0:𝔹;
+				return (x,y,m[0]);
+			}
+			if t{ y:=X(y); }
+		}
+		y⊕=t;
+	}
+	return (x,y,true);
+}
+def main(){
+	assert(measure(measured(0,0,1))=(1,1,1)&&measure(measured(1,0,1))=(1,0,0)&&measure(measured(2,1,0))=(1,0,0)&&measure(measured(3,0,0))=(0,1,0));
+	assert(measure(readInBranch(0,0,1))=(1,1,0)&&measure(readInBranch(1,0,1))=(0,0,0)&&measure(readInBranch(2,0,1))=(1,1,0)&&measure(readInBranch(3,0,1))=(1,0,1)&&measure(readInBranch(5,1,0))=(1,0,0));
+	assert(measure(separately(0,0,1,0))=(1,0,1)&&measure(separately(0,1,1,0))=(1,1,1)&&measure(separately(2,1,1,0))=(1,1,1)&&measure(separately(3,3,0,1))=(0,0,0));
+	assert(measure(nested(0,1,1))=(1,1,1)&&measure(nested(1,0,1))=(0,0,0)&&measure(nested(3,0,0))=(0,0,0)&&measure(nested(7,0,1))=(0,0,1));
+}

@@ -1,0 +1,60 @@
+// args: --run
+
+def elseIf(n:!ℕ,b:𝔹):𝔹×𝔹{
+	t1:=dup(b);
+	t2:=dup(t1);
+	if n=0{ return (b,0:𝔹); }
+	else if n=1{ return (b,1:𝔹); }
+	else{
+		b:=X(b);
+		forget(t2);
+		return (b,t1);
+	}
+}
+def nested(n:!ℕ,b:𝔹):𝔹×𝔹{
+	t1:=dup(b);
+	t2:=!t1;
+	if n<3{
+		if n=1{ return (b,1:𝔹); }
+		else if n=2{ return (b,0:𝔹); }
+		else{
+			b:=X(b);
+			forget(t2);
+			return (b,t1);
+		}
+	}
+	return (b,t1);
+}
+def everywhere(n:!ℕ,b:𝔹):𝔹×𝔹{
+	t1:=dup(b);
+	t2:=dup(t1);
+	if n=0{
+		forget(t2);
+		return (X(b),t1);
+	}else if n=1{
+		b:=X(b);
+		forget(t2);
+		return (X(b),t1);
+	}else{
+		b:=X(b);
+		forget(t2);
+		return (b,X(t1));
+	}
+}
+def continues(n:!ℕ,b:𝔹):𝔹×𝔹{
+	t1:=dup(b);
+	t2:=dup(t1);
+	if n=0{ t1:=X(t1); }
+	else if n=1{ b:=b; }
+	else{
+		b:=X(b);
+		forget(t2);
+	}
+	return (b,t1);
+}
+def main(){
+	assert(measure(elseIf(0,1))=(1,0)&&measure(elseIf(1,1))=(1,1)&&measure(elseIf(2,1))=(0,1)&&measure(elseIf(2,0))=(1,0));
+	assert(measure(nested(0,1))=(0,1)&&measure(nested(1,0))=(0,1)&&measure(nested(2,1))=(1,0)&&measure(nested(3,1))=(1,1));
+	assert(measure(everywhere(0,1))=(0,1)&&measure(everywhere(1,1))=(1,1)&&measure(everywhere(2,0))=(1,1));
+	assert(measure(continues(0,1))=(1,0)&&measure(continues(1,1))=(1,1)&&measure(continues(2,0))=(1,0));
+}

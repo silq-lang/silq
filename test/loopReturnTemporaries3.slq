@@ -1,0 +1,84 @@
+// args: --run
+
+def fresh(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..4{
+		z:=t;
+		w:=0:𝔹;
+		w⊕=y;
+		for j in 0..2{
+			if 2·i+j=k{
+				measure(w);
+				return (x,y,z,i);
+			}
+			y:=X(y);
+		}
+		if i>2{ return (x,X(y),w,j2(i)); }
+		if t{ y:=X(y); }
+		measure(w);
+	}
+	return (x,y,0:𝔹,7);
+}
+def j2(i:!ℕ)⇒2·i;
+def aborts(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		w:=dup(y);
+		if i=k{ return (x,y,w); }
+		if i>5{
+			r:=measure(x,w);
+			assert(false);
+		}
+		if t{ y:=X(y); }
+	}
+	return (x,y,1:𝔹);
+}
+def neverTaken(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	s:=0;
+	for i in 0..3{
+		if s=2{
+			forget(t);
+			return (y,x);
+		}
+		if i=k{
+			x:=X(x);
+			return (x,y);
+		}
+		if t{ y:=X(y); }
+	}
+	return (x,y);
+}
+def separately(k:!ℕ,l:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		w:=!y;
+		if i=k{
+			x:=X(x);
+			if k=l{ return (x,y,w); }
+			return (x,y,0:𝔹);
+		}
+		if t{ y:=X(y); }
+	}
+	return (x,y,1:𝔹);
+}
+def otherBranches(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	u:=y⊕t;
+	for i in 0..3{
+		if 2·i=k{ return (x,y,u); }
+		else{
+			if i=4{ return (x,y,0:𝔹); }
+			if i=k{ return (x,X(y),u); }
+		}
+	}
+	if t{ y:=X(y); }
+	return (x,y,1:𝔹);
+}
+def main(){
+	assert(measure(fresh(0,0,0))=(0,0,1,0)&&measure(fresh(3,0,0))=(0,0,1,1)&&measure(fresh(9,0,0))=(0,0,1,6)&&measure(fresh(5,1,1))=(1,0,0,2));
+	assert(measure(aborts(0,0,1))=(0,1,1)&&measure(aborts(1,0,1))=(0,0,0)&&measure(aborts(4,0,0))=(0,1,1)&&measure(aborts(4,1,0))=(1,0,1));
+	assert(measure(neverTaken(1,0,0))=(1,1)&&measure(neverTaken(2,1,0))=(0,0)&&measure(neverTaken(3,0,0))=(0,1));
+	assert(measure(separately(1,1,0,0))=(1,1,0)&&measure(separately(2,1,0,0))=(1,0,0)&&measure(separately(2,2,1,0))=(0,0,1)&&measure(separately(4,4,0,0))=(0,1,1));
+	assert(measure(otherBranches(0,0,0))=(0,0,1)&&measure(otherBranches(1,0,0))=(0,1,1)&&measure(otherBranches(2,1,1))=(1,1,1)&&measure(otherBranches(3,0,0))=(0,1,1));
+}

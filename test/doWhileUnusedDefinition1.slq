@@ -1,0 +1,31 @@
+// args: --run
+
+def single(n:!ℕ,y:𝔹){
+	x:=vector(n,0:𝔹);
+	do{
+		y:=y;
+		with{ c:=dup(y); }do{
+			w:=dup(c);
+			for k in 0..n{ x[k]:=X(x[k]); }
+		}
+	}while n<1;
+	return (x,y);
+}
+def several(n:!ℕ,y:𝔹){
+	x:=vector(n,0:𝔹);
+	j:=0;
+	do{
+		y:=X(y);
+		with{ c:=dup(y); }do{
+			w:=dup(c);
+			for k in 0..n{ x[k]:=X(x[k]); }
+		}
+		j+=1;
+	}while j<n;
+	return (x,y);
+}
+def main(){
+	assert(measure(single(2,1))=((1,1),1));
+	assert(measure(several(3,0))=((1,1,1),1));
+	assert(measure(several(2,1))=((0,0),1));
+}

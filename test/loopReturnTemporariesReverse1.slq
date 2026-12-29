@@ -1,0 +1,39 @@
+// args: --run
+
+def f(const k:!ℕ,x:𝔹,y:𝔹)mfree{
+	t:=!x;
+	for i in 0..3{
+		if t{ y:=H(y); }
+		if i=k{
+			y⊕=t;
+			x:=X(x);
+			return (x,y);
+		}
+		y:=X(y);
+	}
+	return (x,y);
+}
+def nested(const k:!ℕ,x:𝔹,y:𝔹)mfree{
+	t:=x&&y;
+	i:=0;
+	while i<3{
+		u:=!t;
+		for j in 0..2{
+			if u{ phase(π/4); }
+			if i+j=k{
+				forget(t);
+				return (y,x);
+			}
+		}
+		i+=1;
+	}
+	return (x,y);
+}
+def main(){
+	for k in 0..5{
+		(x,y):=reverse(f)(k,f(k,H(0:𝔹),0:𝔹));
+		assert(measure(H(x),y)=(0,0));
+		(x,y):=reverse(nested)(k,nested(k,H(0:𝔹),H(1:𝔹)));
+		assert(measure(H(x),H(y))=(0,1));
+	}
+}

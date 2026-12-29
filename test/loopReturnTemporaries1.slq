@@ -1,0 +1,53 @@
+// args: --run
+
+def negated(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		y⊕=t;
+		if i=k{ return (x,y); }
+	}
+	return (x,X(y));
+}
+def changed(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	i:=0;
+	while i<4{
+		if i=k{
+			y⊕=t;
+			x:=X(x);
+			return (x,y);
+		}
+		y:=X(y);
+		i+=1;
+	}
+	return (x,y);
+}
+def repeated(k:!ℕ,x:𝔹,y:𝔹,z:𝔹){
+	t:=x&&y;
+	i:=0;
+	repeat 3{
+		z⊕=t;
+		if i=k{ return (x,y,z); }
+		if t{ z:=X(z); }else{ z⊕=x; }
+		i+=1;
+	}
+	z⊕=t;
+	return (x,y,z);
+}
+def constant(k:!ℕ,const x:𝔹,y:𝔹){
+	t:=!x;
+	u:=t⊕y;
+	for i in 0..k+1{
+		if u{ phase(π); }
+		if i=k{ return y; }
+	}
+	return X(y);
+}
+def main(){
+	assert(measure(negated(0,0,0))=(0,1)&&measure(negated(1,0,0))=(0,0)&&measure(negated(7,0,0))=(0,0)&&measure(negated(2,1,0))=(1,0));
+	assert(measure(changed(0,0,0))=(1,1)&&measure(changed(1,1,0))=(0,1)&&measure(changed(2,0,1))=(1,0)&&measure(changed(5,1,1))=(1,1));
+	assert(measure(repeated(0,1,1,0))=(1,1,1)&&measure(repeated(1,1,1,0))=(1,1,1)&&measure(repeated(1,1,0,0))=(1,0,1)&&measure(repeated(3,1,1,0))=(1,1,1));
+	c:=0:𝔹;
+	r:=constant(2,c,H(0:𝔹));
+	assert(measure(H(r),c)=(1,0));
+}

@@ -1,0 +1,53 @@
+// args: --run
+
+def nested(k:!ℕ,l:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		u:=t⊕y;
+		for j in 0..2{
+			if u{ phase(π); }
+			if i=k&&j=l{ return (x,y,2·i+j); }
+		}
+		if t{ phase(π); }
+		if i>l{ return (x,X(y),i); }
+	}
+	y⊕=t;
+	return (x,y,9);
+}
+def values(k:!ℕ,x:𝔹,y:𝔹){
+	t:=dup(x);
+	s:=0;
+	for i in 0..5{
+		m:=i·i;
+		if t{ y:=X(y); }
+		if m>k{
+			x⊕=1;
+			d:=m-k;
+			return (x,y,(d,i,s));
+		}else if i=k{ return (x,y,(m,0,s)); }
+		s+=m;
+	}
+	return (x,y,(0,0,s));
+}
+def branches(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	i:=0;
+	while i<3{
+		if i=k{
+			forget(t);
+			x:=X(x);
+			if k=1{ return (x,y); }
+			y:=X(y);
+			return (x,y);
+		}
+		y⊕=t;
+		i+=1;
+	}
+	forget(t=!x);
+	return (x,y);
+}
+def main(){
+	assert(measure(nested(0,1,0,0))=(0,0,1)&&measure(nested(2,0,0,0))=(0,1,1)&&measure(nested(1,1,1,0))=(1,0,3)&&measure(nested(5,5,0,0))=(0,1,9));
+	assert(measure(values(2,1,0))=(0,1,(2,2,1))&&measure(values(0,1,0))=(1,1,(0,0,0))&&measure(values(20,0,1))=(0,1,(0,0,30)));
+	assert(measure(branches(0,0,0))=(1,1)&&measure(branches(1,0,0))=(1,1)&&measure(branches(2,1,0))=(0,1)&&measure(branches(3,0,0))=(0,1));
+}

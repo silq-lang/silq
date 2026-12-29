@@ -1,0 +1,54 @@
+// args: --run
+
+def toggle(x:𝔹^3,k:!ℕ){
+	t:=x[0]&&x[1];
+	for i in 0..3{
+		x[2]⊕=t;
+		if i=k{ return x; }
+	}
+	return x;
+}
+def flip(x:𝔹^3,k:!ℕ){
+	t:=x[0]&&x[1];
+	for i in 0..3{
+		x[2]⊕=t;
+		if i=k{
+			x[0]:=X(x[0]);
+			return x;
+		}
+	}
+	return x;
+}
+def nested(x:𝔹^3,k:!ℕ){
+	t:=x[0]⊕x[1];
+	for i in 0..3{
+		for j in 0..2{
+			if 2·i+j=k{ return x; }
+			x[2]⊕=t;
+		}
+		if t{ x[2]:=X(x[2]); }
+	}
+	return x;
+}
+def twice(x:𝔹^3,k:!ℕ){
+	t:=!x[0];
+	u:=x[0]&&x[1];
+	while k>0{
+		x[2]⊕=t;
+		if k=3{ return (x,0); }
+		x[2]⊕=u;
+		if k=5{
+			x[1]:=X(x[1]);
+			return (x,k);
+		}
+		k-=1;
+	}
+	x[2]⊕=u;
+	return (x,1);
+}
+def main(){
+	assert(measure(toggle([1,1,0],0))=[1,1,1]&&measure(toggle([1,1,0],1))=[1,1,0]&&measure(toggle([1,1,0],5))=[1,1,1]&&measure(toggle([0,1,1],1))=[0,1,1]);
+	assert(measure(flip([1,1,0],0))=[0,1,1]&&measure(flip([0,1,0],2))=[1,1,0]&&measure(flip([1,1,0],3))=[1,1,1]);
+	assert(measure(nested([1,0,0],1))=[1,0,1]&&measure(nested([1,0,0],2))=[1,0,1]&&measure(nested([0,1,0],4))=[0,1,0]&&measure(nested([1,1,0],9))=[1,1,0]);
+	assert(measure(twice([0,1,0],4))=([0,1,0],0)&&measure(twice([1,1,0],2))=([1,1,1],1)&&measure(twice([1,1,0],6))=([1,0,0],5)&&measure(twice([0,1,0],1))=([0,1,1],1));
+}

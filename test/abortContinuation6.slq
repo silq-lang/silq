@@ -1,10 +1,15 @@
+// args: --run
+
 def inLoop(x:𝔹,k:!𝔹){
 	c:=0;
 	while c<2 {
 		t:=dup(x);
 		if c==0 { if k { return x; } } else { y:=(x,true); assert(false); }
-		forget(t); /// TODO
+		forget(t);
 		c+=1;
 	}
 	return x;
 }
+
+def main() ⇒ inLoop(0,1);
+
