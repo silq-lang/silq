@@ -1,0 +1,45 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n)qfree:𝔹^n{
+	x[0]:=X(x[0]);
+	return x;
+}
+def inFor(x:𝔹[]){
+	for i in 0..2{
+		do{
+			n:=x.length;
+			x:=flip[n](x);
+		}while false;
+	}
+	return x;
+}
+def inWhile(x:𝔹[]){
+	i:=0;
+	while i<3{
+		do{
+			n:=x.length;
+			x:=flip[n](x);
+			i+=1;
+		}while i=1;
+	}
+	return x;
+}
+def inDo(x:𝔹[]){
+	i:=0;
+	do{
+		do{
+			n:=x.length;
+			x:=flip[n](x);
+		}while false;
+		i+=1;
+	}while i<2;
+	return x;
+}
+def main(){
+	y:=H(0);
+	x:=inDo(inWhile(inFor([0:𝔹,dup(y)])));
+	(a,b):=x coerce 𝔹^2;
+	forget(a=1);
+	forget(b=y);
+	return y;
+}

@@ -1,0 +1,20 @@
+
+def changed(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a; /// error
+	for i in 0..n{
+		a:=X(a);
+		b⊕=t;
+		return (a,b);
+	}
+	b⊕=t;
+	return (a,b);
+}
+def nested(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a; /// error
+	for i in 0..3{
+		repeat n{ return (a,b); }
+		a:=X(a);
+	}
+	b⊕=t;
+	return (a,b);
+}

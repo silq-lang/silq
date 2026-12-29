@@ -1,0 +1,10 @@
+// args: --run
+
+def main(){
+	q:=1:𝔹;
+	r:=2:!uint[2];
+	f:=λ(x:𝔹)lifted⇒x&q;
+	g:=λ(x:𝔹)lifted⇒x&(r==1);
+	forget(f=g); /// run_error
+	return q;
+}

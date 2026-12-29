@@ -1,0 +1,17 @@
+
+def straight(k:!ℕ,w:𝔹^4,b:𝔹)mfree{
+	t:=!w[0]; /// error
+	w[0]:=X(w[0]); /// note
+	if k=0{ return (w,b); } /// note
+	b⊕=t; /// note
+	return (w,b);
+}
+def inLoop(k:!ℕ,a:𝔹,b:𝔹)mfree{
+	t:=!a; /// error
+	for i in 0..3{
+		a:=X(a); /// note
+		if i=k{ return (a,b); } /// note
+	}
+	b⊕=t; /// note
+	return (a,b);
+}

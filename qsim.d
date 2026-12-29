@@ -641,12 +641,21 @@ struct QState{
 		void forget(ref QState state,Value rhs){ // (a computed value, e.g., a promoted classical value, has no variable: only the check)
 			static Σ checkImpl(Σ σ,QVal self,Value rhs){
 				auto lhs=self.get(σ);
-				enforce(lhs==rhs.classicalValue(σ).convertTo(lhs.type),"bad forget"); // TODO: better error reporting
+				enforce(lhs.isRepresentedBy(rhs.classicalValue(σ)),"bad forget"); // TODO: better error reporting
 				return σ;
 			}
 			state=state.map!checkImpl(this,rhs);
 		}
 		void forget(ref QState state){ }
+		final void forgetConverted(ref QState state,Value value,Value rhs){ // (`this` is the value `value` in another type: `rhs` must be equal to it in that type, as the conversion back can lose information, e.g., of `2` for `x as uint[2]` with `x:𝔹`)
+			static Σ checkImpl(Σ σ,QVal self,Value rhs){
+				auto copy=σ.dup; // (reads can remove variables, see `QVar.consumeOnRead`)
+				enforce(self.get(copy).isRepresentedBy(rhs.classicalValue(copy)),"bad forget");
+				return σ;
+			}
+			state=state.map!checkImpl(this,rhs);
+			value.forget(state,value.tag==Value.Tag.quval?rhs.convertTo(value.type):rhs);
+		}
 		QVal consumeOnRead(){
 			return this;
 		}
@@ -759,7 +768,7 @@ struct QState{
 			value.removeVar(σ);
 		}
 		override void forget(ref QState state,Value rhs){
-			value.forget(state,rhs);
+			forgetConverted(state,value,rhs);
 		}
 		override void forget(ref QState state){
 			value.forget(state);
@@ -791,7 +800,7 @@ struct QState{
 			value.removeVar(σ);
 		}
 		override void forget(ref QState state,Value rhs){
-			value.forget(state,rhs);
+			forgetConverted(state,value,rhs);
 		}
 		override void forget(ref QState state){
 			value.forget(state);
@@ -1147,9 +1156,49 @@ struct QState{
 					return quval.removeVar(σ);
 			}
 		}
-		bool comparable(ref Value rhs){ // (captured values of two functions, where one of them can capture a function that the other one does not)
+		bool comparable(ref Value rhs){ // (captured values of two functions, which can be of other kinds or sizes, e.g., `n:!𝔹^2` for `λx. x&(n[0]==1)` and `m:!uint[2]` for `λx. x&(m==1)`: then, the functions differ, as do those of a quantum and of a classical value)
 			if(!isValid||!rhs.isValid) return isValid==rhs.isValid;
-			return (tag==Tag.closure)==(rhs.tag==Tag.closure);
+			if(tag==Tag.array_&&cast(UnionTy)type) return array_[1].comparable(rhs); // (as for `classicalCompare`)
+			if(rhs.tag==Tag.array_&&cast(UnionTy)rhs.type) return comparable(rhs.array_[1]);
+			if(tag==Tag.array_&&rhs.tag==Tag.array_)
+				return array_.length==rhs.array_.length&&iota(array_.length).all!(i=>array_[i].comparable(rhs.array_[i]));
+			if(tag==Tag.closure&&rhs.tag==Tag.closure){
+				auto a=closure.captures,b=rhs.closure.captures;
+				return a.length==b.length&&iota(a.length).all!(i=>a[i].comparable(*b[i]));
+			}
+			if(tag==Tag.quval&&rhs.tag==Tag.quval) return getTag(type.getClassical())==getTag(rhs.type.getClassical())&&sameSize(type,rhs.type);
+			static bool isNumber(Tag t){ return !util.among(t,Tag.array_,Tag.record,Tag.closure,Tag.quval,Tag.tval); }
+			static bool isFixed(Tag t){ return t==Tag.intval||t==Tag.uintval; }
+			if(isNumber(tag)&&isNumber(rhs.tag)) return !(isFixed(tag)&&rhs.tag==Tag.zmodval||isFixed(rhs.tag)&&tag==Tag.zmodval); // (by value, but those have no comparison)
+			return tag==rhs.tag;
+		}
+		private static bool sameSize(Expression a,Expression b){ // (of quantum values)
+			static Expression size(Expression type){
+				if(auto intTy=isFixedIntTy(type)) return intTy.bits;
+				if(auto zmodTy=isℤmodTy(type)) return zmodTy.N;
+				return null;
+			}
+			auto k=size(a),l=size(b);
+			if(!k||!l) return true;
+			auto m=k.asIntegerConstant(),n=l.asIntegerConstant();
+			return !m||!n||m.get()==n.get();
+		}
+		bool hasOtherFunction(ref Value rhs){ // (than the component of `rhs`, e.g., for `(f,x)` and `(g,x)`)
+			if(tag==Tag.closure&&rhs.tag==Tag.closure) return !comparable(rhs);
+			return tag==Tag.array_&&rhs.tag==Tag.array_&&array_.length==rhs.array_.length&&iota(array_.length).any!(i=>array_[i].hasOtherFunction(rhs.array_[i]));
+		}
+		bool isRepresentedBy(Value rhs)in{ // (a value of a variable by the one that a `forget` states for it: numbers of other types compare by value, as a conversion can lose information)
+			assert(isClassical&&rhs.isClassical);
+		}do{
+			if(type==rhs.type||tag!=rhs.tag||util.among(tag,Tag.array_,Tag.closure,Tag.record)) return this==rhs.convertTo(type);
+			return classicalCompare!"=="(rhs);
+		}
+		string otherCaptures(ref Value rhs){ // (for the error message if a `forget` fails for two functions: their captures are compared in order, e.g., `q,r` and `r,q` for `λx. x&q&r` and `λx. x&r&q`)
+			if(tag!=Tag.closure||rhs.tag!=Tag.closure) return "";
+			auto l=closure.captureNames,r=rhs.closure.captureNames;
+			if(l==r||(l~r).any!(n=>n.startsWith("__"))) return "";
+			static string list(string[] names){ return names.length?format("`%s`",names.join(",")):"nothing"; }
+			return format(": the function captures %s, but the value captures %s",list(l),list(r));
 		}
 		void forget(ref QState state,Value rhs){
 			if(cast(UnionTy)type&&tag==Tag.array_) return array_[1].forget(state,cast(UnionTy)rhs.type&&rhs.tag==Tag.array_?rhs.array_[1]:rhs); // (the member, see `Interpreter.convertUnion`)
@@ -1168,17 +1217,11 @@ struct QState{
 				case Tag.closure:
 					enforce(rhs.tag==Tag.closure,"incompatible values for closure forget");
 					auto lcap=closure.captures,rcap=rhs.closure.captures;
-					string captures(){ // (they are compared in order, e.g., `q,r` and `r,q` for `λx. x&q&r` and `λx. x&r&q`)
-						auto l=closure.captureNames,r=rhs.closure.captureNames;
-						if(l==r||(l~r).any!(n=>n.startsWith("__"))) return "";
-						static string list(string[] names){ return names.length?format("`%s`",names.join(",")):"nothing"; }
-						return format(": the function captures %s, but the value captures %s",list(l),list(r));
-					}
-					enforce(lcap.length==rcap.length&&iota(lcap.length).all!(i=>lcap[i].comparable(*rcap[i])),"bad forget"~captures);
+					enforce(comparable(rhs),"bad forget"~otherCaptures(rhs));
 					enforce(lcap.length||!closure.clearlyDiffers(rhs.closure),"bad forget");
 					try foreach(i;0..lcap.length) lcap[i].forget(state,*rcap[i]);
 					catch(Exception ex){
-						auto message=captures;
+						auto message=otherCaptures(rhs);
 						if(ex.msg!="bad forget"||!message.length) throw ex;
 						enforce(0,"bad forget"~message);
 					}
@@ -1188,7 +1231,7 @@ struct QState{
 						foreach(i,ref x;array_) if(x.isValid) x.forget(state,makeQuval(x.type,new ConvertedComponentQVal(rhs,type,i)));
 						return;
 					}
-					assert(rhs.tag==Tag.array_,"incompatible values for array forget");
+					enforce(rhs.tag==Tag.array_,"incompatible values for array forget");
 					enforce(array_.length==rhs.array_.length,"inconsistent array lengths for forget"); // TODO: good error reporting
 					foreach(i,ref x;array_) if(x.isValid||rhs.array_[i].isValid) x.forget(state,rhs.array_[i]); // (as for `convertTo`)
 					return;
@@ -1912,11 +1955,9 @@ struct QState{
 			if(tag==Tag.closure&&r.tag==Tag.closure){ // (by the values that they capture, as copies of a function can have other texts, e.g., copies of nested closures whose captures have other names; also where the texts are equal, as the values distinguish closures of the same function, e.g., the terms of `(λ()⇒q,p)` for `q:=H(0:𝔹); p:=H(0:𝔹);`, which were ordered as they happened to be stored)
 				static if(op=="!=") return !classicalCompare!"=="(r); // (consistent with the equality, also for closures in aggregates, see `compareRanges`)
 				else{
+					static if(op=="==") if(!comparable(r)) return false;
 					auto a=closure.captures,b=r.closure.captures;
-					static if(op=="=="){
-						if(a.length!=b.length||!iota(a.length).all!(i=>a[i].comparable(*b[i]))) return false;
-						if(!a.length) return !closure.clearlyDiffers(r.closure);
-					}
+					static if(op=="==") if(!a.length) return !closure.clearlyDiffers(r.closure);
 					return compareRanges(a.map!(x=>*x),b.map!(x=>*x));
 				}
 			}
@@ -2553,7 +2594,7 @@ struct QState{
 		}
 		void forget(Ref ref_,Value v){
 			auto val=qvars[ref_];
-			enforce(val==v.classicalValue(this).convertTo(val.type),"bad forget"); // TODO: better error reporting
+			enforce(val.isRepresentedBy(v.classicalValue(this)),"bad forget"); // TODO: better error reporting
 			forget(ref_);
 		}
 		hash_t toHash(){ return qvars.toHash(); }
@@ -3355,6 +3396,8 @@ QState.Value lookupMeaning(QState)(ref QState qstate,Declaration meaning,bool co
 static if(language==silq)
 struct ClassicalBorrows{ // (the `const` reads of classical arrays, vectors and tuples whose value an expression still uses when a later operand consumes the variable: the value refers to the elements of the variable, which its new owner can change, so the read copies them, as one of a quantum variable, see `Identifier.consumedDuringBorrow`, which the analysis only records for those, e.g., the first `w` of `f(w,w)` with `def f(const a:!ℕ[],b:!ℕ[]){ b[0]=9; return (a[0],b); }`)
 	private Identifier[] held; // (of the operands before the current one, also of the enclosing expressions)
+	private Expression[] values; // (those operands, if their values are quantum)
+	static IdMapSX!(Expression,bool) computed; // (the operands whose values are computed before the next ones, as those consume variables that they read, e.g., `!x` in `(!x,X(x))`; the other values are computed where they are used)
 	private static SetX!FunctionDef recorded;
 	static void record(FunctionDef fd){
 		if(fd in recorded) return;
@@ -3363,6 +3406,11 @@ struct ClassicalBorrows{ // (the `const` reads of classical arrays, vectors and 
 	}
 	private void consume(Declaration decl){
 		foreach(read;held) if(read.meaning&&read.meaning.getId==decl.getId) read.consumedDuringBorrow=true;
+		static bool reads(Expression e,Declaration decl){
+			foreach(x;e.subexpressions) if(auto id=cast(Identifier)x) if(id.constLookup&&id.type&&!id.type.isClassical()&&id.meaning&&id.meaning.getId==decl.getId) return true;
+			return false;
+		}
+		foreach(value;values) if(value !in computed&&reads(value,decl)) computed[value]=true;
 	}
 	private void hold(Expression e){ // (the variables to whose elements the value of `e` refers)
 		if(!e||!e.type||!e.type.isClassical()||!cast(ArrayTy)e.type&&!cast(VectorTy)e.type&&!e.type.isTupleTy()&&!cast(UnionTy)e.type&&!cast(Identifier)e.type) return;
@@ -3388,12 +3436,14 @@ struct ClassicalBorrows{ // (the `const` reads of classical arrays, vectors and 
 			if(fd.fscope_) foreach(decl;fd.capturedDecls) if(fd.isConsumedCapture(decl)) consume(decl);
 			return;
 		}
-		auto numHeld=held.length;
-		scope(exit) held=held[0..numHeld];
+		auto numHeld=held.length,numValues=values.length;
+		scope(exit){ held=held[0..numHeld]; values=values[0..numValues]; }
 		auto branches=!!cast(IteExp)e; // (only one of them runs)
 		foreach(x;e.components){
 			visit(x);
-			if(!branches) hold(x);
+			if(branches) continue;
+			hold(x);
+			if(x&&x.type&&!x.type.isClassical()&&!x.constLookup&&!cast(Identifier)x) values~=x;
 		}
 	}
 }
@@ -3959,6 +4009,7 @@ struct Interpreter(QState){
 				if((e.constLookup||e.implicitDup)&&consumeConst(e))
 					r=r.consumeOnRead();
 				if(e.implicitDup) r=r.dup(qstate);
+				static if(language==silq) if(ClassicalBorrows.computed.length&&r.isValid&&!r.isClassical()&&e in ClassicalBorrows.computed) r=r.toVar(qstate,false);
 				static if(language==silq) if(r.isValid&&e.type&&(mentionsUnion(e.type)||mentionsUnion(r.type))) r=unionView(r,evalType(closedType(e.type))); // (e.g., `t[i]` of type `!ℕ[]` for `t:(⋃[n:!ℕ]. !ℕ^(n+1))×!ℕ^0`)
 				return r;
 			}catch(Exception ex){
@@ -5044,7 +5095,7 @@ struct Interpreter(QState){
 	}
 	void forget(QState.Value lhs,QState.Value rhs){
 		if(opt.projectForget){
-			project(lhs.eq(rhs));
+			project(lhs.hasOtherFunction(rhs)?QState.makeBool(false):lhs.eq(rhs));
 			if(qstate.ghost) return lhs.forget(qstate);
 		}
 		lhs.forget(qstate,rhs);
@@ -5056,9 +5107,9 @@ struct Interpreter(QState){
 		if(fe.var.type&&fe.var.type.isClassical){
 			auto var=runExp(fe.var);
 			if(fe.val){
-				auto equal=var.compare!"=="(runExp(fe.val));
+				auto val=runExp(fe.val),equal=var.compare!"=="(val);
 				if(opt.projectForget) project(equal);
-				else enforce(equal.neqZImpl,"bad forget");
+				else if(!equal.neqZImpl) enforce(0,"bad forget"~var.otherCaptures(val));
 			}
 			void doForget(Expression e){
 				if(auto id=cast(Identifier)e){

@@ -1,0 +1,62 @@
+// args: --run
+
+def inFor(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a;
+	for i in 0..n{
+		b⊕=t;
+		if i+1=n{ return (a,X(b)); }
+		else{ return (a,b); }
+	}
+	b⊕=t;
+	return (a,b);
+}
+def inWhile(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a;
+	u:=!t;
+	while n>0{
+		if n=2{ if t{ b:=X(b); } }
+		if u{ b:=X(b); }
+		return (a,X(b));
+	}
+	b⊕=t;
+	return (a,b);
+}
+def inRepeat(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a;
+	repeat n{
+		if n=2{
+			b⊕=t;
+			return (X(a),b);
+		}
+		return (a,X(b));
+	}
+	return (a,b);
+}
+def nested(n:!ℕ,a:𝔹,b:𝔹){
+	t:=!a;
+	for i in 0..3{
+		for j in i..n{
+			b⊕=t;
+			return (a,X(b));
+		}
+		b⊕=t;
+	}
+	b⊕=t;
+	return (a,b);
+}
+def check(n:!ℕ){
+	a:=H(0:𝔹);
+	b:=H(0:𝔹);
+	(c,d):=inFor(n,dup(a),dup(b));
+	forget((c,d)=(a,b⊕!a⊕(n=1)));
+	(c,d):=inWhile(n,dup(a),dup(b));
+	forget((c,d)=(a,if n=2 then dup(b) else b⊕!a));
+	(c,d):=inRepeat(n,dup(a),dup(b));
+	forget((c,d)=(a⊕(n=2),if n=0 then dup(b) else if n=2 then b⊕!a else !b));
+	(c,d):=nested(n,dup(a),dup(b));
+	forget((c,d)=(a,if n=0 then dup(b) else b⊕a));
+	assert(measure(H(a),H(b))=(0,0));
+}
+def main(){
+	for n in 0..4{ check(n); }
+}

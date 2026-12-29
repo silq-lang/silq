@@ -1,0 +1,19 @@
+// args: --run
+
+def swapped(x:𝔹,y:𝔹){ return (y,x); }
+def main(){
+	x:=H(0);
+	(a,b):=((3 coerce !ℤstar[5])^x,X(x));
+	forget(a=(3 coerce !ℤstar[5])^!b);
+	(c,d):=swapped(!b,X(b));
+	forget(c=d);
+	((e,f),(g,h)):=[[!d,d&0],[d⊕1,X(d)]];
+	forget(e=h);
+	forget(f=0);
+	forget(g=h);
+	((i,j),k):=((!h,(!h) as uint[1]),X(h));
+	forget(i=k);
+	forget(j=k as uint[1]);
+	l:=[!k]~[X(k)];
+	return l;
+}

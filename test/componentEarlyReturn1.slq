@@ -1,0 +1,56 @@
+// args: --run
+
+def early(k:!ℕ,w:𝔹^4,b:𝔹,q:𝔹)mfree{
+	t:=b||w[1];
+	w[3]:=X(w[3]);
+	if k=0{ return (w,b,q); }
+	w[2]:=X(w[2]);
+	q⊕=t;
+	return (w,b,q);
+}
+def chain(k:!ℕ,w:𝔹^4,b:𝔹,q:𝔹)mfree{
+	t:=!b;
+	u:=(if t then dup(t) else !(w[1]));
+	w[2]⊕=b;
+	if k=2{ return (w,b,q); }
+	w[2]:=X(w[2]);
+	q⊕=u;
+	return (w,b,q);
+}
+def swaps(k:!ℕ,w:𝔹^4,b:𝔹,q:𝔹)mfree{
+	t:=!(w[k%2]);
+	(w[3],w[2+k%2]):=(w[2+k%2],w[3]);
+	q⊕=t;
+	return (w,b,q);
+}
+def blocks(k:!ℕ,w:𝔹^4,b:𝔹,q:𝔹)mfree{
+	t:=dup(w[0]);
+	for i in 0..3{
+		if i=k{
+			w[0]:=X(w[0]);
+			if i=2{ return (w,b,X(q)); }
+			return (w,b,q);
+		}
+		w[2]⊕=b;
+	}
+	q⊕=t;
+	return (w,b,q);
+}
+def main(){
+	for k in 0..4{
+		w:=vector(4,0:𝔹);
+		for i in 0..4{ w[i]:=H(w[i]); }
+		b:=H(0:𝔹);
+		q:=H(0:𝔹);
+		(v,c,p):=early(k,dup(w),dup(b),dup(q));
+		forget((v,c,p)=([w[0]⊕0,w[1]⊕0,w[2]⊕(k≠0),!w[3]],b,if k=0 then dup(q) else q⊕(b||w[1])));
+		(v,c,p):=chain(k,dup(w),dup(b),dup(q));
+		forget((v,c,p)=([w[0]⊕0,w[1]⊕0,w[2]⊕b⊕(k≠2),w[3]⊕0],b,if k=2 then dup(q) else q⊕(!b||!w[1])));
+		(v,c,p):=swaps(2·k,dup(w),dup(b),dup(q));
+		forget((v,c,p)=([w[0]⊕0,w[1]⊕0,w[3]⊕0,w[2]⊕0],b,q⊕!w[0]));
+		(v,c,p):=blocks(k,dup(w),dup(b),dup(q));
+		forget((v,c,p)=([w[0]⊕(k<3),w[1]⊕0,w[2]⊕(b&&k%2=1),w[3]⊕0],b,if k=3 then q⊕w[0] else q⊕(k=2)));
+		for i in 0..4{ w[i]:=H(w[i]); }
+		assert(measure(w,H(b),H(q))=(vector(4,0:!𝔹),0,0));
+	}
+}

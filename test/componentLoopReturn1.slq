@@ -1,0 +1,72 @@
+// args: --run
+
+def chained(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹)mfree{
+	t:=!(w[1]);
+	u:=!t;
+	w[2]⊕=a;
+	for i in 0..3{
+		v:=u⊕w[0];
+		if i=k{
+			b⊕=v;
+			return (w,a,b);
+		}
+	}
+	return (w,a,b);
+}
+def nested(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹)mfree{
+	t:=dup(w[1]);
+	while k>0{
+		u:=dup(t);
+		for i in 0..3{
+			v:=w[1]&&u;
+			if v{ w[0]⊕=a; }
+		}
+		k-=1;
+	}
+	return (w,a,b);
+}
+def twoLoops(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹)mfree{
+	t:=!(w[0]);
+	repeat 2{
+		u:=!t;
+		v:=!a;
+		if u{ w[2]⊕=v; }
+	}
+	for i in 0..k{
+		w[3]⊕=b;
+		(w[3],w[2+i%2]):=(w[2+i%2],w[3]);
+		if i=0{ return (w,a,b); }
+	}
+	return (w,a,b);
+}
+def leaving(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹)mfree{
+	s:=!a;
+	for i in 0..k{
+		b⊕=s;
+		t:=!w[0];
+		for j in 0..3{
+			w[2]:=X(w[2]);
+			if j=k{ return (w,a,b); }
+		}
+		w[2]⊕=t;
+	}
+	return (w,a,b);
+}
+def main(){
+	for k in 0..5{
+		w:=vector(4,0:𝔹);
+		for i in 0..4{ w[i]:=H(w[i]); }
+		a:=H(0:𝔹);
+		b:=H(0:𝔹);
+		(v,c,d):=chained(k,dup(w),dup(a),dup(b));
+		forget((v,c,d)=([w[0]⊕0,w[1]⊕0,w[2]⊕a,w[3]⊕0],a,if k<3 then b⊕w[1]⊕w[0] else dup(b)));
+		(v,c,d):=nested(k,dup(w),dup(a),dup(b));
+		forget((v,c,d)=([w[0]⊕(k%2=1&&w[1]&&a),w[1]⊕0,w[2]⊕0,w[3]⊕0],a,b));
+		(v,c,d):=twoLoops(k,dup(w),dup(a),dup(b));
+		forget((v,c,d)=(if k=0 then dup(w) else [w[0]⊕0,w[1]⊕0,w[3]⊕b,w[2]⊕0],a,b));
+		(v,c,d):=leaving(k,dup(w),dup(a),dup(b));
+		forget((v,c,d)=([w[0]⊕0,w[1]⊕0,w[2]⊕(k=2)⊕(k=3&&w[0]),w[3]⊕0],a,b⊕((k%2=1||k=2)&&!a)));
+		for i in 0..4{ w[i]:=H(w[i]); }
+		assert(measure(w,H(a),H(b))=(vector(4,0:!𝔹),0,0));
+	}
+}

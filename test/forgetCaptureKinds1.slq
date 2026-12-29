@@ -1,0 +1,11 @@
+// args: --run
+
+def main(){
+	q:=H(0:𝔹);
+	n:=[1,0]:!𝔹^2;
+	m:=2:!uint[2];
+	f:=λ(x:𝔹)lifted⇒x&q&(n[0]==1);
+	g:=λ(x:𝔹)lifted⇒x&q&(m==1);
+	forget(f=g); /// run_error
+	return q;
+}

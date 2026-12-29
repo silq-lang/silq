@@ -1,0 +1,23 @@
+
+def changed(k:!ℕ,w:𝔹^4,b:𝔹)mfree{
+	t:=!w[0]; /// error
+	w[0]:=X(w[0]);
+	if k=0{ return (w,b); }
+	b⊕=t;
+	return (w,b);
+}
+def swapped(k:!ℕ,w:𝔹^4,b:𝔹)mfree{
+	t:=!w[0]; /// error
+	(w[0],w[1+k%2]):=(w[1+k%2],w[0]);
+	b⊕=t;
+	return (w,b);
+}
+def inLoop(k:!ℕ,w:𝔹^4,b:𝔹)mfree{
+	t:=!w[1]; /// error
+	for i in 0..3{
+		w[i%2]:=X(w[i%2]);
+		if i=k{ return (w,b); }
+	}
+	b⊕=t;
+	return (w,b);
+}
