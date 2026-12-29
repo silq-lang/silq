@@ -1,0 +1,11 @@
+// args: --run
+
+def pair(n:!ℕ,const q:𝔹)lifted⇒(n,q);
+def main(){
+	q:=H(0:𝔹);
+	t:=pair(1,q);
+	forget(t=pair(1,q));
+	u:=pair(1,q);
+	forget(u=pair(2,q)); /// run_error
+	return q;
+}

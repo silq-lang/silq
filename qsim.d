@@ -88,10 +88,6 @@ LocalizedException localizedException(Exception e,Location loc){
 version=LOCALIZE;
 version(LOCALIZE){}else pragma(msg,"NOTE: error messages not formatted");
 
-class NothingLeft: Throwable{ // (with `--project-forget`: a `forget` fails for all basis states, so that the code after it does not run; not an exception, which would have a location)
-	this(){ super("no basis state is left"); }
-}
-
 class QSim{
 	this(string sourceFile){
 		this.sourceFile=sourceFile;
@@ -126,9 +122,8 @@ class QSim{
 			}
 			ret=QState.empty();
 			return ex.msg;
-		}catch(NothingLeft){
-			ret=QState.empty();
 		}
+		if(ret.nothingLeft) ret=QState.empty();
 		assert(!!def.ftype);
 		return null;
 	}
@@ -392,6 +387,7 @@ struct QState{
 	QVar[] popFrameCleanup;
 	bool unreachable=false;
 	size_t ghostDepth=0; // (the number of branches around the code whose control has amplitude zero: it runs with copies of the basis states before the branch, which the merge with the other branch discards, so that its classical code computes its values)
+	bool nothingLeft=false; // (with `--project-forget`: a `forget` failed for all basis states, and the code after it runs with copies of them, see `Interpreter.project`)
 	@property bool ghost(){ return ghostDepth>0; }
 
 	static Value dupValue(Value v){
@@ -419,10 +415,10 @@ struct QState{
 		FormattingOptions opt={type: FormattingType.dump};
 		string r="/────────\nQUANTUM STATE\n";
 		Q!(string,Σ.Sortable)[] vk;
-		foreach(k,v;state)
+		if(!nothingLeft) foreach(k,v;state)
 			vk~=q(text("(",v,")·"),k.toSortable());
 		sort!"a[1]<b[1]"(vk);
-		if(state.length){
+		if(vk.length){
 			auto maxlen=vk.map!(x=>x[0].displayWidth).reduce!max;
 			foreach(ref t;vk) t[0]=text(' '.repeat(maxlen-t[0].displayWidth),t[0]);
 		}
@@ -467,7 +463,7 @@ struct QState{
 	}
 
 	QState dup(){
-		return QState(state.dup,dupValue(vars),popFrameCleanup,unreachable,ghostDepth);
+		return QState(state.dup,dupValue(vars),popFrameCleanup,unreachable,ghostDepth,nothingLeft);
 	}
 	void copyNonState(ref QState rhs){
 		this.tupleof[1..$]=rhs.tupleof[1..$];
@@ -544,7 +540,9 @@ struct QState{
 		if(unreachable||state.length==0&&!ghost){ this=r; return; }
 		if(r.ghostDepth>ghostDepth) return; // (quantum effects of ghost states are discarded)
 		if(ghostDepth>r.ghostDepth){ this=r; return; }
-		if(ghost){ // (both branches of a conditional in a ghost state)
+		if(ghost){ // (both branches of a conditional in a ghost state, or nothing is left in the branch with the basis states)
+			auto none=nothingLeft||r.nothingLeft;
+			scope(exit) nothingLeft=none;
 			if(!r.state.length) return;
 			if(!state.length){ this=r; return; }
 		}
@@ -1161,7 +1159,7 @@ struct QState{
 					case t:
 						assert(isClassical);
 						static Σ checkImpl(Σ σ,Value lhs,Value rhs){
-							enforce(lhs==rhs.classicalValue(σ).convertTo(lhs.type),"bad forget"); // TODO: better error reporting
+							enforce(lhs.compare!"=="(rhs.classicalValue(σ)).neqZImpl,"bad forget"); // TODO: better error reporting (the values can have smaller types than the variables, e.g., `1:!𝔹` and `2:!ℤ` for the type `!ℕ`, so that a conversion to the type of `lhs` can change `rhs`)
 							return σ;
 						}
 						state=state.map!checkImpl(this,rhs);
@@ -2614,14 +2612,14 @@ struct QState{
 		Record nvars,nnvars;
 		foreach(k,v;vars) nvars[k]=v.inFrame();
 		nnvars["`parent"]=makeRecord(nvars);
-		return QState(state,nnvars,[],unreachable,ghostDepth);
+		return QState(state,nnvars,[],unreachable,ghostDepth,nothingLeft);
 	}
 	QState popFrame(QVar[] previousPopFrameCleanup){
 		foreach(qvar;popFrameCleanup) qvar.forget(this);
 		auto frame=vars["`parent"];
 		enforce(frame.tag==Value.Tag.record,"frame is a bad value");
 		Record nvars=frame.record.dup;
-		return QState(state,nvars,previousPopFrameCleanup,unreachable,ghostDepth);
+		return QState(state,nvars,previousPopFrameCleanup,unreachable,ghostDepth,nothingLeft);
 	}
 	static Value inFrame(Value v){
 		return v.inFrame();
@@ -3987,9 +3985,8 @@ struct Interpreter(QState){
 						return qstate.makeTuple(ast.type.unit,[]);
 					case BuiltIn.qabort:
 						if(!qstate.state.length) return QState.Value.init;
-						if(qstate.ghost) return dummyValue(ce.type); // (quantum values of a ghost state do not matter)
-						enforce(0,"bad forget");
-						assert(0);
+						failForget();
+						return dummyValue(ce.type); // (quantum values of a ghost state do not matter)
 					case BuiltIn.dummy:
 						return dummyValue(ce.type);
 					case BuiltIn.move:
@@ -4379,24 +4376,14 @@ struct Interpreter(QState){
 				}else{
 					auto thenElse=qstate.split(cond,true);
 					qstate=thenElse[0];
-					bool failed=false;
-					QState.Value run(ref Interpreter intp,CompoundExp branch){
-						try return intp.runBranch(branch,ite.type,ite.constLookup,ite.implicitDup);
-						catch(NothingLeft){ // (as for `runStmIteExp`)
-							intp.qstate=QState.empty();
-							failed=true;
-							return QState.Value.init;
-						}
-					}
 					auto thenIntp=Interpreter!QState(functionDef,ite.then,qstate,hasFrame);
-					auto then=run(thenIntp,ite.then);
+					auto then=thenIntp.runBranch(ite.then,ite.type,ite.constLookup,ite.implicitDup);
 					auto constLookup=ite.constLookup;
 					assert(!!ite.othw);
 					assert(ite.then.s[0].constLookup==constLookup&&ite.othw.s[0].constLookup==constLookup);
 					auto othwState=thenElse[1];
 					auto othwIntp=Interpreter(functionDef,ite.othw,othwState,hasFrame);
-					auto othw=run(othwIntp,ite.othw);
-					if(failed&&(!then.isValid||thenIntp.qstate.ghost)&&(!othw.isValid||othwIntp.qstate.ghost)) throw new NothingLeft;
+					auto othw=othwIntp.runBranch(ite.othw,ite.type,ite.constLookup,ite.implicitDup);
 					if(!then.isValid){ qstate=othwIntp.qstate; return othw; } // constant conditions
 					if(!othw.isValid){ qstate=thenIntp.qstate; return then; }
 					thenIntp.qstate.assignTo("`result",then);
@@ -4852,12 +4839,8 @@ struct Interpreter(QState){
 				default: break;
 			}
 			if(isAbort){
-				if(qstate.state.length==0||qstate.ghost){
-					forget(rhs);
-				}else{
-					enforce(0,"bad forget");
-					assert(0);
-				}
+				if(qstate.state.length) failForget();
+				forget(rhs);
 			}else{
 				auto f=ce.e,oft=cast(ProductTy)f.type;
 				if(oft.annotation>=Annotation.qfree&&oft.nargs&&oft.isConstForReverse.all){ // (also classical parameters that are not `const`, which the reversal takes as inputs, e.g., `n` for `zeros(k):=w` with `def zeros(n:!ℕ)qfree:𝔹^n`, whose reversed function would take a value whose type depends on them)
@@ -5046,15 +5029,23 @@ struct Interpreter(QState){
 		a1.release(qstate);
 		a2.release(qstate);
 	}
+	void failForget(){ // (a `forget` fails for all basis states)
+		if(qstate.ghost) return;
+		enforce(opt.projectForget,"bad forget");
+		// (nothing is left, but the code after it still reports its errors, e.g., for `0:𝔹:=1:𝔹; assert(0);`, and it may not terminate: it runs with the basis states before the `forget`, as a branch that no basis state reaches)
+		qstate.ghostDepth++;
+		qstate.nothingLeft=true;
+	}
 	void project(QState.Value cond){ // (for `--project-forget`)
 		if(qstate.ghost) return;
-		qstate=qstate.project(cond);
-		if(!qstate.state.length) throw new NothingLeft;
+		auto rest=qstate.project(cond);
+		if(rest.state.length) qstate=rest;
+		else failForget();
 	}
 	void forget(QState.Value lhs,QState.Value rhs){
 		if(opt.projectForget){
-			if(qstate.ghost) return lhs.forget(qstate);
 			project(lhs.eq(rhs));
+			if(qstate.ghost) return lhs.forget(qstate);
 		}
 		lhs.forget(qstate,rhs);
 	}
@@ -5271,25 +5262,16 @@ struct Interpreter(QState){
 				auto thenOthw=qstate.split(cond,true);
 				qstate=thenOthw[0];
 				auto othw=thenOthw[1];
-				bool failed=false;
-				void run(ref Interpreter intp,CompoundExp branch){
-					try{
-						intp.run(retState);
-						intp.closeScope(branch.blscope_);
-					}catch(NothingLeft){ // (the other branch can have basis states)
-						intp.qstate=QState.empty();
-						failed=true;
-					}
-				}
 				auto thenIntp=Interpreter(functionDef,ite.then,qstate,hasFrame);
-				run(thenIntp,ite.then);
+				thenIntp.run(retState);
+				thenIntp.closeScope(ite.then.blscope_);
 				qstate=thenIntp.qstate;
 				enforce(!!ite.othw);
 				auto othwIntp=Interpreter(functionDef,ite.othw,othw,hasFrame);
-				run(othwIntp,ite.othw);
+				othwIntp.run(retState);
+				othwIntp.closeScope(ite.othw.blscope_);
 				othw=othwIntp.qstate;
 				qstate+=othw;
-				if(failed&&(qstate.unreachable||qstate.ghost)) throw new NothingLeft;
 			}
 		}
 	pragma(inline,false) void runStmWithExp(WithExp with_,ref QState retState){
@@ -5480,12 +5462,7 @@ struct Interpreter(QState){
 			}
 		}
 		if(functionDef.rret) runExp(functionDef.rret);
-		try run(retState);
-		catch(NothingLeft ex){
-			if(retState.unreachable||retState.ghost) throw ex;
-			qstate=QState.empty(); // (basis states have returned before)
-			return;
-		}
+		run(retState);
 		retState+=qstate;
 		qstate=QState.empty();
 	}

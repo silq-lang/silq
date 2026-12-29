@@ -1,0 +1,11 @@
+// args: --run
+
+def closure(x:!ℝ,const q:𝔹)lifted⇒λ()lifted⇒(x,q);
+def main(){
+	q:=H(0:𝔹);
+	f:=closure(1,q);
+	forget(f=closure(1.0,q));
+	g:=closure(1,q);
+	forget(g=closure(1.5,q)); /// run_error
+	return q;
+}

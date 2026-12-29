@@ -1,0 +1,35 @@
+// args: --run
+
+def reads[n:!ℕ](t:!uint[4]^n,i:!ℕ,j:!ℕ){
+	h:=H(0:𝔹);
+	k:=if h then (i as !uint[5]):uint[5] else (j as !uint[5]):uint[5];
+	x:=t:uint[4]^n;
+	y:=dup(x[k]);
+	assert(measure(y=(if h then t[i] else t[j])));
+	forget(y=x[k]);
+	forget(k=if h then (i as !uint[5]):uint[5] else (j as !uint[5]):uint[5]);
+	assert(measure(H(h),x)=(0,t));
+}
+def swaps[n:!ℕ](t:!uint[4]^n,i:!ℕ,j:!ℕ){
+	h:=H(0:𝔹);
+	k:=if h then (i as !uint[5]):uint[5] else (j as !uint[5]):uint[5];
+	x:=t:uint[4]^n;
+	z:=9:uint[4];
+	(x[k],z):=(z,x[k]);
+	assert(measure(z=(if h then t[i] else t[j])));
+	assert(measure(x[k]=9));
+	(x[k],z):=(z,x[k]);
+	x[k]+=1;
+	x[k]-=1;
+	forget(k=if h then (i as !uint[5]):uint[5] else (j as !uint[5]):uint[5]);
+	assert(measure(H(h),x,z)=(0,t,9));
+}
+def main(){
+	for n in 1..10{
+		t:=[(5·i+n)%16 as !uint[4] for i in 0..n];
+		for i in 0..n{
+			reads[n](t,i,(i·i+1)%n);
+			swaps[n](t,(3·i)%n,i);
+		}
+	}
+}

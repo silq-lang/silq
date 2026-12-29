@@ -1,0 +1,12 @@
+// args: --run --project-forget
+
+def main(){
+	x:=[H(0:𝔹),H(0:𝔹),1:𝔹];
+	y:=dup(x);
+	y[2]:=X(y[2]);
+	forget(y=x);
+	n:=0;
+	for b in measure(x){ if b { n+=1; } }
+	assert(n<1); /// run_error
+	return ();
+}

@@ -623,11 +623,32 @@ def qint_udivmod_qq[n:!N,m:!N](const a: B^n, const b: B^m) @nogarbage qfree: B^n
 	return (q, r);
 }
 
+// Whether dividing by `b` is a shift
+def is_pow2(b: !N) lifted: !B {
+	return b > 0 && b == pow2(uint_bits(b) sub 1);
+}
+
+// a div 2^k
+def qint_sshr[n:!N](a: int[n], k: !N) lifted: int[n] {
+	if n == 0 {
+		return a;
+	}
+	a' := a as B^n;
+	m := if k < n then k else n sub 1;
+	return (a'[m..n] ~ vector(m, a'[n sub 1])) coerce B^n as int[n];
+}
+
 def qint_udivmod_qc[n:!N](a: B^n, b: !N) @nogarbage lifted: B^n x B^n {
 	if b >= pow2(n) {
 		return (vector(n, 0), a);
 	}
 	m := uint_bits(b);
+	if is_pow2(b) {
+		k := m sub 1;
+		q := a[k..n] ~ vector(k, 0);
+		r := a[0..k] ~ vector(n sub k, 0);
+		return (q coerce B^n, r coerce B^n);
+	}
 
 	def rec(a: B[], b: !N) lifted: B[] x B^m {
 		if a.length == 0 || m <= 1 {
@@ -2032,6 +2053,9 @@ def __idiv_BS[n:!ℕ](a: !𝔹, b: !int[n]) @[__operator] lifted: !int[n] {
 
 def __idiv_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: int[n] {
 	assert(neq_N0(b));
+	if is_pow2(b) {
+		return qint_sshr[n](a, uint_bits(b) sub 1);
+	}
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b);
 	if a_sign {
@@ -2059,8 +2083,11 @@ def __idiv_NS[n:!ℕ](a: !ℕ, b: !int[n]) @[__operator] lifted: !int[n] {
 
 def __idiv_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: int[n] {
 	assert(neq_Z0(b));
-	(a_sign, a1) := qint_sign_abs[n](a);
 	(b_sign, b1) := int_sign_abs(b);
+	if !b_sign && is_pow2(b1) {
+		return qint_sshr[n](a, uint_bits(b1) sub 1);
+	}
+	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b1);
 	adj := a_sign;
 	if b_sign {
@@ -2312,6 +2339,9 @@ def __mod_sN[n:!ℕ](a: int[n], b: !ℕ) @[__operator] lifted: int[n] {
 	if __gt_Z(b, __uminus_Z(min_int(n))) {
 		return __mod_sZ[n](a, b);
 	}
+	if is_pow2(b) {
+		return qint_udivmod_qc[n](a as B^n, b)[1] as int[n];
+	}
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b);
 	if qint_eqc[n](r, 0) {
@@ -2351,6 +2381,9 @@ def __mod_sZ[n:!ℕ](a: int[n], b: !ℤ) @[__operator] lifted: int[n] {
 			r := qint_iaddc[n](r, b);
 		}
 		return r as int[n];
+	}
+	if !b_sign && is_pow2(b1) {
+		return qint_udivmod_qc[n](a as B^n, b1)[1] as int[n];
 	}
 	(a_sign, a1) := qint_sign_abs[n](a);
 	(q, r) := qint_udivmod_qc[n](a1, b1);

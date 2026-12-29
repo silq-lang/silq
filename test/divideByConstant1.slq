@@ -1,0 +1,38 @@
+// args: --run
+
+def everything[n:!ℕ]()mfree:𝔹^n{
+	x:=vector(n,0:𝔹);
+	for i in 0..n{ x[i]:=H(x[i]); }
+	return x;
+}
+def signed[n:!ℕ](b:!ℕ){
+	x:=everything[n]() as int[n];
+	(q,r):=(x div b,x % b);
+	(x,q,r):=measure(x,q,r);
+	assert((q as !ℤ)==(x as !ℤ) div b);
+	if b≤2^(n sub 1){ assert((r as !ℤ)==(x as !ℤ) % b); }
+}
+def signedByInteger[n:!ℕ](b:!ℤ){
+	x:=everything[n]() as int[n];
+	(q,r):=(x div b,x % b);
+	(x,q,r):=measure(x,q,r);
+	if b≠-1{ assert((q as !ℤ)==(x as !ℤ) div b); }
+	if abs(b)≤2^(n sub 1){ assert((r as !ℤ)==(x as !ℤ) % b); }
+}
+def unsigned[n:!ℕ](b:!ℕ){
+	x:=everything[n]() as uint[n];
+	(q,r):=(x div b,x % b);
+	(x,q,r):=measure(x,q,r);
+	assert((q as !ℕ)==(x as !ℕ) div b);
+	assert((r as !ℕ)==(x as !ℕ) % b);
+}
+def main(){
+	for n in 1..5{
+		for b in 1..2^n+3{
+			signed[n](b);
+			signedByInteger[n](b);
+			signedByInteger[n](-b);
+			unsigned[n](b);
+		}
+	}
+}
