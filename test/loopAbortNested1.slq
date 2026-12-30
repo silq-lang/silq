@@ -1,0 +1,74 @@
+// args: --run
+
+def redefined(k:!ℕ,n:!ℕ,b:𝔹,c:𝔹){
+	t:=!b;
+	r:=0;
+	for i in 0..n{
+		u:=t;
+		y:=0:𝔹;
+		if i=k+1{ return (b,c,r); }
+		for j in 0..n{
+			y:=H(y);
+			y:=H(y);
+			if i=3&&j=k{
+				c:=X(c);
+				assert(false);
+			}
+		}
+		r+=measure(y);
+		c⊕=u;
+	}
+	return (b,c,r);
+}
+def forgotten(k:!ℕ,n:!ℕ,b:𝔹,c:𝔹,const d:𝔹)mfree{
+	t:=!b;
+	for i in 0..n{
+		y:=dup(t);
+		for j in 0..2{
+			y⊕=d;
+			if i=k{
+				b:=X(b);
+				assert(false);
+			}
+		}
+		c⊕=y;
+	}
+	return (b,c);
+}
+def entangled(k:!ℕ,n:!ℕ,b:𝔹,c:𝔹){
+	t:=!b;
+	r:=0;
+	for i in 0..n{
+		u:=dup(t);
+		y:=H(0:𝔹);
+		for j in 0..2{
+			if y{ c:=X(c); }
+			if i=k&&j=1{
+				if u{ b:=X(b); }
+				print(measure(b,c,y));
+				assert(false);
+			}
+		}
+		y:=H(y);
+		r+=measure(y);
+		c⊕=u;
+	}
+	return (b,c,r);
+}
+def main(){
+	a:=H(0:𝔹);
+	b:=H(0:𝔹);
+	c:=H(0:𝔹);
+	for n in 0..3{
+		(d,e,r):=redefined(5,n,dup(b),dup(c));
+		forget((d,e)=(b,c⊕(n%2=1&&!b)));
+		(d,e,s):=redefined(0,n,dup(b),dup(c));
+		forget((d,e)=(b,c⊕(n>0&&!b)));
+		(d,e):=forgotten(5,n,dup(b),dup(c),a);
+		forget((d,e)=(b,c⊕(n%2=1&&!b)));
+		(d,e,q):=entangled(5,n,dup(b),dup(c));
+		forget((d,e)=(b,c⊕(n%2=1&&!b)));
+		assert((r,s,q)=(0,0,0));
+	}
+	assert(measure(H(a),H(b),H(c))=(0,0,0));
+}

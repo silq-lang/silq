@@ -1,0 +1,78 @@
+// args: --run
+
+def bothReturn(k:!ℕ,d:𝔹,e:𝔹)mfree{
+	t1:=!d;
+	t2:=!t1;
+	if k=0{
+		return (d,e,t2);
+	}else{
+		d:=X(d);
+		e⊕=t2;
+		return (d,e,t1);
+	}
+}
+def nested(k:!ℕ,d:𝔹,e:𝔹)mfree{
+	t1:=!d;
+	t2:=!t1;
+	if k<2{
+		if k=0{
+			return (d,e,0:𝔹);
+		}else{
+			d:=X(d);
+			e⊕=t2;
+			return (d,e,t1);
+		}
+	}
+	return (d,e,t1);
+}
+def noReturn(k:!ℕ,d:𝔹,e:𝔹)mfree{
+	t1:=!d;
+	t2:=!t1;
+	if k=0{
+		t1:=X(t1);
+	}else{
+		d:=X(d);
+		e⊕=t2;
+	}
+	return (d,e,t1);
+}
+def loop(k:!ℕ,n:!ℕ,b:𝔹,d:𝔹,e:𝔹)mfree{
+	t1:=b⊕d;
+	t2:=!t1;
+	for i in 0..n{
+		if i>k{
+			return (b,d,e,t2);
+		}else if n=3{
+			d⊕=t1;
+			e⊕=t2;
+			return (b,d,e,t1);
+		}
+	}
+	return (b,d,e,1:𝔹);
+}
+def main(){
+	b:=H(0:𝔹);
+	d:=H(0:𝔹);
+	e:=H(0:𝔹);
+	(u,v,w):=bothReturn(0,dup(d),dup(e));
+	forget((u,v,w)=(d,e,d));
+	(u,v,w):=bothReturn(1,dup(d),dup(e));
+	forget((u,v,w)=(!d,e⊕d,!d));
+	(u,v,w):=nested(0,dup(d),dup(e));
+	forget((u,v,w)=(d,e,0));
+	(u,v,w):=nested(1,dup(d),dup(e));
+	forget((u,v,w)=(!d,e⊕d,!d));
+	(u,v,w):=nested(2,dup(d),dup(e));
+	forget((u,v,w)=(d,e,!d));
+	(u,v,w):=noReturn(0,dup(d),dup(e));
+	forget((u,v,w)=(d,e,d));
+	(u,v,w):=noReturn(1,dup(d),dup(e));
+	forget((u,v,w)=(!d,e⊕d,!d));
+	(s,u,v,w):=loop(0,2,dup(b),dup(d),dup(e));
+	forget((s,u,v,w)=(b,d,e,!(b⊕d)));
+	(s,u,v,w):=loop(1,3,dup(b),dup(d),dup(e));
+	forget((s,u,v,w)=(b,b,e⊕!(b⊕d),b⊕d));
+	(s,u,v,w):=loop(2,2,dup(b),dup(d),dup(e));
+	forget((s,u,v,w)=(b,d,e,1));
+	assert(measure(H(b),H(d),H(e))=(0,0,0));
+}

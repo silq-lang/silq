@@ -1,0 +1,50 @@
+// args: --run
+
+def copied(k:!ℕ,w:𝔹,z:𝔹)mfree{
+	t:=!z;
+	u:=t⊕w;
+	v:=u;
+	if k>0{
+		z:=X(z);
+		if k>1{ w:=X(w); }
+	}
+	return (w,z);
+}
+def returned(k:!ℕ,w:𝔹,z:𝔹)mfree{
+	t:=!z;
+	u:=t⊕w;
+	v:=u;
+	if k>0{
+		z:=X(z);
+		if k>1{ w:=X(w); }else{ z:=X(z); }
+	}
+	return (w,z,v);
+}
+def threeLevels(k:!ℕ,w:𝔹,y:𝔹,z:𝔹)mfree{
+	t:=!z;
+	u:=t⊕w;
+	v:=u;
+	r:=v&&y;
+	if k>0{
+		z:=X(z);
+		if k>1{
+			w:=X(w);
+			if k>2{ y:=X(y); }
+		}
+	}
+	return (w,y,z);
+}
+def main(){
+	w:=H(0:𝔹);
+	y:=H(0:𝔹);
+	z:=H(0:𝔹);
+	for k in 0..4{
+		(a,b):=copied(k,dup(w),dup(z));
+		forget((a,b)=(w⊕(k>1),z⊕(k>0)));
+		(a,b,c):=returned(k,dup(w),dup(z));
+		forget((a,b,c)=(w⊕(k>1),z⊕(k>1),!z⊕w));
+		(a,b,c):=threeLevels(k,dup(w),dup(y),dup(z));
+		forget((a,b,c)=(w⊕(k>1),y⊕(k>2),z⊕(k>0)));
+	}
+	assert(measure(H(w),H(y),H(z))=(0,0,0));
+}

@@ -1,0 +1,23 @@
+// args: --run
+
+def unit(u:𝟙,const x:𝔹)qfree{ return (u,X(dup(x))); }
+def number(c:!𝔹,const x:𝔹×!ℕ)qfree{ return (c,dup(x)); }
+def array(const x:𝔹[],u:𝟙,c:!ℕ)qfree{ return (dup(x),u,c); }
+def moved1(x:𝔹,const y:𝔹)qfree{ return (dup(y),x); }
+def main(){
+	a:=H(0:𝔹);
+	f1:=unit:(const 𝟙)×(const 𝔹) !→ mfree 𝟙×𝔹;
+	() := reverse(f1)((),a,f1((),a));
+	b:=(H(0:𝔹),2);
+	f2:=number:(const !𝔹)×(const (𝔹×!ℕ)) !→ mfree !𝔹×(𝔹×!ℕ);
+	() := reverse(f2)(1,b,f2(1,b));
+	c:=[H(0:𝔹),1:𝔹]:𝔹[];
+	f3:=array:(const 𝔹[])×(const 𝟙)×(const !ℕ) !→ mfree 𝔹[]×𝟙×!ℕ;
+	() := reverse(f3)(c,(),3,f3(c,(),3));
+	f4:=moved1:!𝔹×(const 𝔹) !→ mfree 𝔹×𝔹;
+	() := reverse(f4)(1,a,f4(1,a));
+	(d,n):=b;
+	assert(measure(H(a),H(d),n)=(0,0,2));
+	c[0]:=H(c[0]);
+	assert(measure(c)=([0,1]:!𝔹[]));
+}

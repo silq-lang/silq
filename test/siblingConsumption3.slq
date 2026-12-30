@@ -1,7 +1,11 @@
+// args: --run
+
 def consumedInThen(a:𝔹,l:!𝔹){
 	v0:=!a;
-	v1:=dup(v0); /// TODO
+	v1:=dup(v0);
 	if l { m:=measure(v0); v0:=m:𝔹; } else { a:=X(a); u:=!v1; forget(u); }
 	t:=measure(v0);
 	return (a,t);
 }
+
+def main() ⇒ [[consumedInThen(a,b) for a in [0,1]] for b in [0,1]];
