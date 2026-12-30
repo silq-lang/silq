@@ -1,0 +1,29 @@
+// args: --run
+
+def swapped(x:𝔹×!𝔹,y:𝔹)mfree{ return (y,x); }
+def plain(x:𝔹,y:𝔹)mfree{ return (y,H(x)); }
+def copied(const c:!𝔹×!𝔹,y:𝔹)mfree⇒swapped(dup(c),y);
+def tuple(const c:!𝔹,y:𝔹)mfree⇒swapped((c,c),y);
+def components(const c:!𝔹×!𝔹,y:𝔹)mfree{
+	(a,b):=dup(c);
+	return (plain(a,y),b);
+}
+def argument(f:(𝔹×!𝔹)×𝔹 !→ mfree 𝔹×(𝔹×!𝔹),const c:!𝔹×!𝔹,y:𝔹)mfree⇒f(dup(c),y);
+def quantumArgument(const x:𝔹,const c:!𝔹×!𝔹)mfree⇒(λ(const x:𝔹,y:𝔹×!𝔹)mfree⇒(dup(x),y))(x,dup(c));
+def main(){
+	r:=copied((1,1),1:𝔹);
+	assert(measure(reverse(copied)((1,1),r))==1);
+	s:=tuple(0,H(0:𝔹));
+	assert(measure(H(reverse(tuple)(0,s)))==0);
+	t:=components((1,0),1:𝔹);
+	assert(measure(reverse(components)((1,0),t))==1);
+	u:=argument(swapped,(0,1),1:𝔹);
+	assert(measure(reverse(argument)(swapped,(0,1),u))==1);
+	x:=H(0:𝔹);
+	v:=quantumArgument(x,(0,1));
+	() := reverse(quantumArgument)(x,(0,1),v);
+	assert(measure(H(x))==0);
+	local:=λ(const c:!𝔹×!𝔹,y:𝔹)mfree⇒swapped(dup(c),y);
+	w:=local((1,0),0:𝔹);
+	assert(measure(reverse(local)((1,0),w))==0);
+}

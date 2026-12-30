@@ -1,0 +1,16 @@
+// args: --run
+
+def f(k:!ℕ,x:𝔹,y:𝔹){
+	t:=!x;
+	for i in 0..3{
+		if i=k{
+			if t{ y:=X(y); }
+			x:=H(x);
+			assert(measure(H(x),y)=(1,0));
+			assert(false); /// run_error
+		}
+		y⊕=t;
+	}
+	return (x,y);
+}
+def main()⇒f(2,1:𝔹,0:𝔹);

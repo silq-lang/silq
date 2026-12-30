@@ -1,0 +1,47 @@
+// args: --run
+
+def flip[n:!ℕ](x:𝔹^n)qfree:𝔹^n{
+	x[0]:=X(x[0]);
+	return x;
+}
+def single[n:!ℕ](x:𝔹^n):𝔹^n{
+	do{
+		m:=x.length;
+		x:=flip[m](x);
+	}while false;
+	return x;
+}
+def several[n:!ℕ](x:𝔹^n):𝔹^n{
+	i:=0;
+	do{
+		m:=n;
+		x:=flip(x:𝔹^m);
+		i+=1;
+	}while i<3;
+	return x;
+}
+def nested[n:!ℕ](x:𝔹^(n+1)):𝔹^(n+1){
+	for i in 0..2{
+		j:=0;
+		do{
+			m:=x.length;
+			x:=flip[m](x);
+			j+=1;
+		}while j≤i;
+	}
+	return x;
+}
+def constant(){
+	i:=0;
+	m:=2;
+	do{
+		m=3;
+		i+=1;
+	}while i<2;
+	return vector(m,0:𝔹):𝔹^3;
+}
+def main(){
+	x:=nested(several(single([0:𝔹,1:𝔹])));
+	y:=constant();
+	return (x,y);
+}

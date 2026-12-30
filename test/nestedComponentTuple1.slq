@@ -1,0 +1,46 @@
+// args: --run
+
+def classicalPart(){
+	a:=[(1:𝔹,0:!𝔹),(1:𝔹,0:!𝔹)];
+	a[1][0]:=(a[1][0],0:!𝔹);
+	return a;
+}
+def numberByTuple(){
+	b:=((4:!ℕ,H(0:𝔹)),0:!𝔹);
+	b[0][0]:=(b[0][0],(0:uint[3],));
+	return b;
+}
+def tupleByNumber(){
+	a:=[((1:!ℕ,1:𝔹),2:!ℕ),((3:!ℕ,0:𝔹),4:!ℕ)];
+	a[0][0]:=(let { (n,x):=a[0][0]; } in (x,n+5));
+	a[1][1]=7;
+	return a;
+}
+def threeLevels(){
+	a:=(((1:𝔹,2:!ℕ),3:!ℕ),4:!ℕ);
+	a[0][0][0]:=(a[0][0][0],5:!ℕ);
+	a[0][0][1]=6;
+	a[0]:=(a[0],8:!ℕ);
+	return a;
+}
+def loop(){
+	a:=[(0:𝔹,1:!ℕ),(1:𝔹,2:!ℕ)];
+	for i in 0..2{
+		a[i][1]+=i+1;
+		a[i][0]:=X(a[i][0]);
+	}
+	return a;
+}
+def main(){
+	r:=classicalPart();
+	assert(measure(r)==((1,0),((1,0),0)));
+	s:=numberByTuple();
+	(((n,t),x),z):=measure(s);
+	assert((n,t,z)==(4,(0,),0));
+	u:=tupleByNumber();
+	assert(measure(u)==(((1,6),2),((3,0),7)));
+	v:=threeLevels();
+	assert(measure(v)==(((((1,5),6),3),8),4));
+	w:=loop();
+	assert(measure(w)==((1,2),(0,4)));
+}

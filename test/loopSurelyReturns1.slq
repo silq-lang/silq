@@ -1,0 +1,31 @@
+// args: --run
+
+def f(a:𝔹,b:𝔹){
+	t:=!a;
+	repeat 3{
+		return (a,b);
+	}
+	b⊕=t;
+	return (a,b);
+}
+def g(k:!ℕ,a:𝔹,b:𝔹){
+	t:=!a;
+	i:=0;
+	while i<2{
+		if i=k{ return (X(a),b); }
+		b⊕=t;
+		return (a,b);
+	}
+	if t{ b:=X(b); }
+	return (b,a);
+}
+def main(){
+	a:=H(0:𝔹);
+	(c,d):=f(dup(a),0:𝔹);
+	forget((c,d)=(a,0));
+	(c,d):=g(0,dup(a),0:𝔹);
+	forget((c,d)=(!a,0));
+	(c,d):=g(1,dup(a),0:𝔹);
+	forget((c,d)=(a,!a));
+	assert(measure(H(a))=0);
+}

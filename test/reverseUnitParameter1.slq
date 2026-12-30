@@ -1,0 +1,19 @@
+// args: --run
+
+def pair(u:𝟙,x:𝔹)mfree{ return (u,H(x)); }
+def renamed(u:𝟙,const c:!𝔹,x:𝔹)mfree{
+	v:=u;
+	return (v,c,H(x));
+}
+def last(u:𝟙,n:!ℕ,x:𝔹)mfree{
+	if n>2{ x:=H(x); }
+	return (x,n+1,u);
+}
+def array(u:𝟙,x:𝔹[])mfree{ return (u,x); }
+def main(){
+	assert(measure(reverse(pair)(pair((),1:𝔹)))==((),1));
+	assert(measure(reverse(renamed)(1,renamed((),1,1:𝔹)))==((),1));
+	assert(measure(reverse(last)(3,last((),3,1:𝔹)))==((),1));
+	f:=array:𝟙×!𝔹[] !→ mfree 𝟙×𝔹[];
+	() := reverse(f)(f((),[0,1]),[0,1]);
+}

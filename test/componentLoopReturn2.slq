@@ -1,0 +1,47 @@
+// args: --run
+
+def twoReturns(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹,q:𝔹)mfree{
+	t:=b⊕w[0];
+	u:=a||t;
+	for i in 0..3{
+		if k≠1&&i=1{
+			v:=t&&b;
+			q⊕=v;
+			return (w,a,b,q);
+		}
+		w[2]:=X(w[2]);
+		if i=k{
+			return (w,a,b,q);
+		}
+	}
+	q⊕=u;
+	return (w,a,b,q);
+}
+def usedAfter(k:!ℕ,w:𝔹^4,a:𝔹,b:𝔹,q:𝔹)mfree{
+	t:=dup(w[0]);
+	u:=a&&t;
+	v:=!a;
+	i:=0;
+	repeat k{
+		if i=k{ return (w,a,b,q); }
+		w[2]⊕=t;
+		if k≠3&&i=1{ return (w,a,b,q); }
+		i+=1;
+	}
+	if v{ w[2]⊕=b; }
+	q⊕=u;
+	return (w,a,b,q);
+}
+def main(){
+	for k in 0..4{
+		w:=vector(4,0:𝔹);
+		for i in 0..4{ w[i]:=H(w[i]); }
+		(a,b,q):=(H(0:𝔹),H(0:𝔹),H(0:𝔹));
+		(v,c,d,p):=twoReturns(k,dup(w),dup(a),dup(b),dup(q));
+		forget((v,c,d,p)=([w[0]⊕0,w[1]⊕0,w[2]⊕(k≠1),w[3]⊕0],a,b,if k=0||k=1 then dup(q) else q⊕((b⊕w[0])&&b)));
+		(v,c,d,p):=usedAfter(k,dup(w),dup(a),dup(b),dup(q));
+		forget((v,c,d,p)=([w[0]⊕0,w[1]⊕0,if k=0 then w[2]⊕(!a&&b) else if k=2 then dup(w[2]) else w[2]⊕w[0]⊕(!a&&b),w[3]⊕0],a,b,if k=2 then dup(q) else q⊕(a&&w[0])));
+		for i in 0..4{ w[i]:=H(w[i]); }
+		assert(measure(w,H(a),H(b),H(q))=(vector(4,0:!𝔹),0,0,0));
+	}
+}

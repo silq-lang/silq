@@ -1,0 +1,14 @@
+// args: --run
+
+def k(n:!ℕ)⇒vector(let { if n=3 { b:=vector(1,0:𝔹); } else { b:=vector(2,0:!𝔹); } } in b.length,1:𝔹);
+def l(n:!ℕ)⇒vector(let { if n=3 { b:=vector(1,0:!𝔹); } else { b:=vector(2,0:𝔹); } } in b.length,1:𝔹);
+def converted(n:!ℕ)⇒vector(let { c:=(n≥2):!𝔹; e:=(X(c:𝔹),n); } in e[1],0:𝔹);
+def number(n:!ℕ)⇒vector(let { if n=3 { b:=3:uint[4]; } else { b:=2:!uint[4]; } c:=b as 𝔹^4; } in c.length,1:𝔹);
+def tuples(n:!ℕ)⇒vector(let { if n=3 { b:=(1:𝔹,1); } else { b:=(1:!𝔹,2); } } in b[1],1:𝔹);
+def main(){
+	assert(measure(k(3),k(2))==([1],[1,1]));
+	assert(measure(l(3),l(2))==([1],[1,1]));
+	assert(measure(converted(3),converted(1))==([0,0,0],[0]));
+	assert(measure(number(3),number(2))==([1,1,1,1],[1,1,1,1]));
+	assert(measure(tuples(3),tuples(2))==([1],[1,1]));
+}

@@ -1,0 +1,63 @@
+// args: --run
+
+def afterLoop(k:!ℕ,n:!ℕ,a:𝔹,b:𝔹)mfree{
+	t:=!b;
+	u:=!t;
+	for i in 0..n{
+		if i=k{
+			b:=X(b);
+			assert(false);
+		}
+		a⊕=u;
+	}
+	a⊕=t;
+	return (a,b);
+}
+def inLoop(k:!ℕ,n:!ℕ,a:𝔹,b:𝔹){
+	t:=!b;
+	i:=0;
+	while i<n{
+		u:=a&&t;
+		if i=k{
+			forget(t);
+			if u{ b:=H(b); }
+			print(measure(a,b,u));
+			assert(false);
+		}else{
+			a⊕=t;
+		}
+		i+=1;
+	}
+	return (a,b);
+}
+def nested(k:!ℕ,n:!ℕ,a:𝔹,b:𝔹)mfree{
+	t:=!b;
+	for i in 0..n{
+		for j in 0..2{
+			if i+j=k{
+				if t{ b:=X(b); }
+				assert(false);
+			}
+			a⊕=t;
+		}
+		if i+3=k{
+			b:=X(b);
+			return (a,b);
+		}
+		a:=X(a);
+	}
+	return (a,b);
+}
+def main(){
+	for n in 0..4{
+		a:=H(0:𝔹);
+		b:=H(0:𝔹);
+		(c,d):=afterLoop(5,n,dup(a),dup(b));
+		forget((c,d)=(a⊕(n%2=1&&b)⊕!b,b));
+		(c,d):=inLoop(5,n,dup(a),dup(b));
+		forget((c,d)=(a⊕(n%2=1&&!b),b));
+		(c,d):=nested(5,n,dup(a),dup(b));
+		forget((c,d)=(a⊕(n=1),if n=3 then !b else dup(b)));
+		assert(measure(H(a),H(b))=(0,0));
+	}
+}

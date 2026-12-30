@@ -1,0 +1,31 @@
+// args: --run
+
+def g(const x:!ℕ[])⇒x[1];
+def before(){
+	x:=[1,2,3]:!ℕ[];
+	with{ t:=g(x); x[0]+=t; }do{ x[0]+=1; }
+	return x:!ℕ[];
+}
+def after(){
+	x:=[1,2,3]:!ℕ[];
+	with{ x[0]+=2; t:=g(x); }do{ y:=dup(x); }
+	return (x:!ℕ[],y);
+}
+def itself(){
+	x:=[1,2,3]:!ℕ[];
+	with{ x[0]+=g(x); }do{ x[0]+=1; }
+	return x:!ℕ[];
+}
+def loop(){
+	x:=[1,2,3]:!ℕ[];
+	for i in 0..2{
+		with{ t:=g(x); x[0]+=t; x[2]*=2; }do{ x[2]+=2; }
+	}
+	return x:!ℕ[];
+}
+def main(){
+	assert(before()==[2,2,3]);
+	assert(after()==([1,2,3],[3,2,3]));
+	assert(itself()==[2,2,3]);
+	assert(loop()==[1,2,5]);
+}

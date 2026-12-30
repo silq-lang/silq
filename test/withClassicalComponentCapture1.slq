@@ -1,6 +1,8 @@
+// args: --run
+
 def g(d:!ℕ){
 	coeffs:=vector(d+1,1:!ℝ);
-	with { w:=coeffs[0]; } do { f:=λ(j:!ℕ)qfree⇒coeffs[j]; } /// error
+	with { w:=coeffs[0]; } do { f:=λ(j:!ℕ)qfree⇒coeffs[j]; }
 	return f(d);
 }
 def h(d:!ℕ){
@@ -9,3 +11,5 @@ def h(d:!ℕ){
 	f:=λ(j:!ℕ)qfree⇒coeffs[j];
 	return f(d)+x;
 }
+
+def main() ⇒ [g(2),h(2)];

@@ -1,0 +1,64 @@
+// args: --run
+
+def sum(const x:!ℕ[])⇒if x.length=0 then 0 else x[0]+sum(x[1..x.length]);
+def readFirst(){
+	x:=[1,2]:!ℕ[];
+	with{ t:=x[0]; x[1]+=t; }do{ y:=x; }
+	return (x,y);
+}
+def readBetween(){
+	x:=[1,2,3]:!ℕ[];
+	with{ x[1]+=1; t:=x[0]; x[2]+=t; }do{ y:=(x,t); }
+	return (x,y);
+}
+def nested(){
+	x:=[[1,2],[3,4]]:!ℕ[][];
+	with{ t:=x[0]; x[1][0]+=t[1]; s:=x[1][0]; x[0][1]=s; }do{ y:=(dup(x),t); }
+	return (x,y);
+}
+def consumes(n:!ℕ){
+	m:=2:!ℕ;
+	with{ n+=1; a:=move(m); m:=a+n; }do{ y:=(n,m); }
+	return (n,m,y);
+}
+def quantumIndex(){
+	i:=0; z:=[1,0]:𝔹[];
+	with{ t:=z[i]; i+=1; u:=z[i]; }do{ (t,u):=(u,t); j:=i; }
+	return (z,i,j);
+}
+def branch(){
+	x:=[1,3,0]:!ℕ[]; q:=[0:𝔹,1:𝔹,0:𝔹];
+	with{ if x[0]=1{ x[1]+=x[0]; } u:=q[sum(x)%3]; }do{ u:=X(u); z:=x[1]; }
+	return (x,q,z);
+}
+def loop(){
+	x:=[1,3,0]:!ℕ[]; q:=[0:𝔹,1:𝔹,0:𝔹];
+	with{ for i in 0..2{ x[x[0]%3]+=x[2]+i; } u:=q[sum(x)%3]; }do{ u:=X(u); z:=x[1]; }
+	return (x,q,z);
+}
+def readsAggregate(){
+	x:=[1,2,3]:!ℕ[];
+	with{ t:=x[0]; u:=x[1..3]; }do{ y:=(x,t,u); f:=λ(i:!ℕ)⇒x[i]+t; z:=f(2); }
+	return (x,y,z);
+}
+def lookup(const v:!𝔹^4,const a:uint[2],w:𝔹){
+	with{ t:=v[a]; }do{ if t{ w:=X(w); } }
+	return w;
+}
+def writesBack(){
+	x:=[1,2,3]:!ℕ[];
+	with{ t:=x[0]; x[1]+=t; }do{ t+=1; }
+	return x;
+}
+def main(){
+	assert(readFirst()==([1,2],[1,3]));
+	assert(readBetween()==([1,2,3],([1,3,4],1)));
+	assert(nested()==([[1,2],[3,4]],([[1,5],[5,4]],[1,2])));
+	assert(consumes(3)==(3,2,(4,6)));
+	assert(measure(quantumIndex())==([0,1],0,1));
+	assert(measure(branch())==([1,3,0],[0,1,1],4));
+	assert(measure(loop())==([1,3,0],[0,1,1],4));
+	assert(readsAggregate()==([1,2,3],([1,2,3],1,[2,3]),4));
+	assert(measure([lookup([0,1,1,0],i as uint[2],0:𝔹) for i in 0..4])==[0,1,1,0]);
+	assert(writesBack()==[2,1,3]);
+}

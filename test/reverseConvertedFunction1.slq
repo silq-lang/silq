@@ -1,0 +1,41 @@
+// args: --run
+
+def plain(x:𝔹)mfree{ return H(x); }
+def tuple(x:𝔹×𝔹)mfree{
+	(a,b):=x;
+	return (H(b),a);
+}
+def two(x:𝔹,y:𝔹)mfree{ return (y,X(x)); }
+def mixed(x:𝔹×!𝔹,y:𝔹)mfree{ return (y,x); }
+def array(x:𝔹[])mfree{ return x; }
+def constant(const x:uint[2]×𝔹)mfree{ return dup(x); }
+def withConst(x:𝔹,const y:𝔹)mfree{ return (H(x),dup(y)); }
+def withNumber(x:𝔹,n:!ℕ)mfree{
+	if n=1{ x:=H(x); }
+	return x;
+}
+def main(){
+	f1:=plain:!𝔹 !→ mfree 𝔹;
+	() := reverse(f1)(1,f1(1));
+	f2:=tuple:!𝔹×!𝔹 !→ mfree 𝔹×𝔹;
+	() := reverse(f2)(1,0,f2(1,0));
+	f3:=two:!𝔹×!𝔹 !→ mfree 𝔹×𝔹;
+	() := reverse(f3)(1,0,f3(1,0));
+	f4:=two:!𝔹×𝔹 !→ mfree 𝔹×𝔹;
+	assert(measure(H(reverse(f4)(1,f4(1,H(0:𝔹)))))==0);
+	f5:=mixed:(!𝔹×!𝔹)×!𝔹 !→ mfree 𝔹×(𝔹×!𝔹);
+	() := reverse(f5)((1,1),0,f5((1,1),0));
+	f6:=mixed:(!𝔹×!𝔹)×𝔹 !→ mfree 𝔹×(𝔹×!𝔹);
+	assert(measure(H(reverse(f6)((1,0),f6((1,0),H(0:𝔹)))))==0);
+	f7:=array:!𝔹[] !→ mfree 𝔹[];
+	() := reverse(f7)([1,0],f7([1,0]));
+	f8:=constant:(const (!uint[2]×!𝔹)) !→ mfree uint[2]×𝔹;
+	x:=(2:!uint[2],1:!𝔹);
+	() := reverse(f8)(x,f8(x));
+	f9:=withConst:!𝔹×!𝔹 !→ mfree 𝔹×𝔹;
+	() := reverse(f9)(1,0,f9(1,0));
+	f10:=withConst:!𝔹×(const !𝔹) !→ mfree 𝔹×𝔹;
+	() := reverse(f10)(0,1,f10(0,1));
+	f11:=withNumber:!𝔹×!ℕ !→ mfree 𝔹;
+	() := reverse(f11)(1,1,f11(1,1));
+}

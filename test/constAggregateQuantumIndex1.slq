@@ -1,5 +1,7 @@
+// args: --run
+
 def indexed(const v:!𝔹^4,const a:uint[2],w:𝔹){
-	with{ t:=v[a]; }do{ /// error
+	with{ t:=v[a]; }do{
 		if t{ w:=X(w); }
 	}
 	return w;
@@ -10,3 +12,6 @@ def duplicated(const v:!𝔹^4,const a:uint[2],w:𝔹){
 	}
 	return w;
 }
+
+def main() ⇒ [indexed([0,1,1,0],i as uint[2],0) for i in 0..4]~
+             [duplicated([0,1,1,0],i as uint[2],1) for i in 0..4];

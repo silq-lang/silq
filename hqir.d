@@ -2474,6 +2474,7 @@ class QCGen {
 		assert(v);
 		if(ccg.holds(CondC(v, false))) return allocQubit(false);
 		if(ccg.holds(CondC(v, true))) return allocQubit(true);
+		if(inType) return new QReg();
 		auto r0 = new QReg();
 		auto r1 = new QReg();
 		auto r = new QReg();
@@ -2488,11 +2489,12 @@ class QCGen {
 		assert(v);
 		if(ccg.holds(CondC(v, false))) return deallocQubit(r, false);
 		if(ccg.holds(CondC(v, true))) return deallocQubit(r, true);
+		if(inType) return;
 		auto r0 = new QReg();
 		auto r1 = new QReg();
 		writeQOp(opCSplit, [r0, r1], [v], [], [r]);
-		ccg.code.writeOp(ccg.condC ~ [CondC(v, false)], condQ, opDeallocQubit0, [], [r0], [], [], []);
-		ccg.code.writeOp(ccg.condC ~ [CondC(v, true)], condQ, opDeallocQubit1, [], [r1], [], [], []);
+		ccg.code.writeOp(ccg.condC ~ [CondC(v, false)], condQ, opDeallocQubit0, [], [], [], [], [r0]);
+		ccg.code.writeOp(ccg.condC ~ [CondC(v, true)], condQ, opDeallocQubit1, [], [], [], [], [r1]);
 	}
 
 	QReg allocError() {
@@ -7743,7 +7745,7 @@ class ScopeWriter {
 					}
 					auto v2 = w.valPack(types3, vs);
 					v = w.valNewQ(
-						prc is rhsv.creg ? v.creg : v2.creg,
+						prc is vs[i].creg ? v.creg : v2.creg, // (not the register of `rhsv`, which is the value of the component at the innermost index)
 						v2.qreg,
 					);
 					v = genSubtype(v, ast_ty.tupleTy(types3), baseTy2);
@@ -9574,23 +9576,13 @@ class ScopeWriter {
 			subsc.vars[name] = Variable(null, arg);
 		}
 
-		Value argIn;
-		if (isTuple) {
-			argIn = subsc.valPack(typesIn, args);
+		if (isTuple) { // (one by one, such that the `const` arguments do not depend on those that the call consumes)
+			foreach(i, ref arg; args) arg = subsc.genSubtype(arg, typesIn[i], typesOut[i]);
 		} else {
 			assert(args.length == 1);
-			assert(typesIn.length == 1);
-			assert(typesIn[0] == conv.dom.from);
-			argIn = args[0];
-		}
-		Value argOut = subsc.genConvert(conv.dom, argIn);
-		if (isTuple) {
-			args = subsc.valUnpack(typesOut, argOut);
-		} else {
-			assert(args.length == 1);
-			assert(typesOut.length == 1);
-			assert(typesOut[0] == conv.dom.to);
-			args[0] = argOut;
+			assert(typesIn.length == 1 && typesOut.length == 1);
+			assert(typesIn[0] == conv.dom.from && typesOut[0] == conv.dom.to);
+			args[0] = subsc.genConvert(conv.dom, args[0]);
 		}
 
 		CReg[] cCall;
@@ -9600,7 +9592,7 @@ class ScopeWriter {
 		ci.target = valNewC(targetC);
 		ci.isTuple = isTuple;
 		ci.hasQuantum = false; // arguments forwarded below
-		ci.args = iota(args.length).map!(i => ArgInfo(typesOut[i], null, args[i], isConst[i])).array;
+		ci.args = iota(args.length).map!(i => ArgInfo(typesOut[i], null, args[i], fromTy.isConst[i])).array; // (as the function takes them, also a classical argument that it takes as a quantum one, see `ast.type.ProductTy.isConstCompatible`)
 		subsc.packIndirect(ci, cCall, qcCall, qiCall, false);
 
 		assert(qcCall.length == 2);

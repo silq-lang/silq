@@ -1,0 +1,18 @@
+
+def changing(){
+	i:=0;
+	do{
+		m:=i;
+		i+=1;
+	}while i<3;
+	return vector(m,0:𝔹):𝔹^1; /// error
+}
+def before(){
+	(i,n):=(0,2);
+	do{
+		m:=n;
+		n+=1;
+		i+=1;
+	}while i<2;
+	return vector(m,0:𝔹):𝔹^2; /// error
+}

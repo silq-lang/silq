@@ -35,8 +35,8 @@ def outerLocal[m:!ℕ](x:!𝔹^m,k:!ℕ){
 		r+=y.length; } }
 	return r;
 }
-def doWhileExit[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{ // (after a `do`-`while` loop, the type of a value that it carries mentions the definitions of the body, which are available there, but without their known values, as `--remove-loops` returns them from the function of the loop)
+def doWhileExit[m:!ℕ](x:!𝔹^m,k:!ℕ):!𝔹^m{
 	i:=0;
 	do { n:=x.length; x=h[n](x); i+=1; } while i<k;
-	return x; /// TODO
+	return x;
 }

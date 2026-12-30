@@ -1,0 +1,58 @@
+// args: --run
+
+def f(const c:𝔹,const p:𝔹){
+	k:=1;
+	if c{
+		if p{ }
+		g:=(){ return k; };
+		return 0:𝔹;
+	}
+	return 1:𝔹;
+}
+def classicalBranch(const c:!𝔹,const p:𝔹){
+	k:=1;
+	if c{
+		if p{ }
+		def g(){ return k; }
+		return g();
+	}
+	return 3;
+}
+def loop(const c:𝔹,const p:𝔹){
+	k:=1;
+	if c{
+		for i in 0..2{ if p{ } }
+		if p{ }
+		g:=(){ return k; };
+		return 0:𝔹;
+	}
+	return 1:𝔹;
+}
+def nested(const c:𝔹,const p:𝔹){
+	k:=1;
+	if c{
+		if p{ if c{ } }
+		if p{ g:=(){ return k; }; }
+		h:=(){ return k; };
+		return 0:𝔹;
+	}
+	return 1:𝔹;
+}
+def twice(const c:𝔹,const p:𝔹){
+	k:=1; m:=2;
+	if c{
+		if p{ }
+		g:=(){ return m; };
+		if p{ return 0:𝔹; }
+		h:=(){ return k; };
+		return 1:𝔹;
+	}
+	return 0:𝔹;
+}
+def main(){
+	assert(measure(f(1:𝔹,0:𝔹),f(0:𝔹,1:𝔹))==(0,1));
+	assert((classicalBranch(1,0:𝔹),classicalBranch(0,0:𝔹))==(1,3));
+	assert(measure(loop(1:𝔹,0:𝔹),loop(0:𝔹,1:𝔹))==(0,1));
+	assert(measure(nested(1:𝔹,1:𝔹),nested(0:𝔹,1:𝔹))==(0,1));
+	assert(measure(twice(1:𝔹,1:𝔹),twice(1:𝔹,0:𝔹),twice(0:𝔹,1:𝔹))==(0,1,0));
+}

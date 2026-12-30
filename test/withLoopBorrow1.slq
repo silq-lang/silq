@@ -1,0 +1,72 @@
+// args: --run
+
+def component(){
+	q:=[0:𝔹,1:𝔹,0:𝔹]; y:=0:𝔹;
+	with{
+		for i in 0..2{ y⊕=q[i]; }
+		u:=q[2];
+	}do{
+		u:=X(u);
+		z:=dup(y);
+	}
+	return (q,y,z);
+}
+def repeated(){
+	q:=[1:𝔹,1:𝔹,0:𝔹]; y:=0:𝔹;
+	with{
+		repeat 3{ y⊕=q[0]; }
+		u:=q[2];
+	}do{
+		if y{ u:=H(u); }
+		u:=X(u);
+		u:=H(u);
+	}
+	return (q,y);
+}
+def copies(){
+	q:=[0:𝔹,1:𝔹,0:𝔹]; y:=[0:𝔹,0:𝔹];
+	with{
+		for i in 0..2{
+			t:=dup(q[i]);
+			y[i]⊕=t;
+		}
+		u:=q[2];
+	}do{
+		if y[1]{ u:=X(u); }
+		z:=dup(y);
+	}
+	return (q,y,z);
+}
+def sum(const x:!ℕ[])⇒if x.length=0 then 0 else x[0]+sum(x[1..x.length]);
+def aggregate(){
+	n:=2; m:=0; x:=[3,1,2]:!ℕ[]; y:=[2,1]; q:=[1:𝔹,0:𝔹,0:𝔹];
+	with{
+		for i in 0..2{
+			m=y[m%2];
+			t:=sum(x);
+		}
+		u:=q[m%3];
+		m+=n;
+	}do{ u:=X(u); }
+	return (m,x,q);
+}
+def changed(){
+	x:=[3,1,2]:!ℕ[]; q:=[1:𝔹,0:𝔹,0:𝔹];
+	with{
+		for i in 0..2{ x[i]+=x[i+1]; t:=x[0]+i; }
+		u:=q[x[1]-2];
+	}do{
+		if u{ z:=H(0:𝔹); }else{ z:=1:𝔹; }
+		y:=dup(x);
+	}
+	return (x,y,q,z);
+}
+def main(){
+	assert(measure(component())==([0,1,1],0,1));
+	assert(measure(repeated())==([1,1,0],0));
+	assert(measure(copies())==([0,1,1],[0,0],[0,1]));
+	assert(measure(aggregate())==(0,[3,1,2],[1,0,1]));
+	(x,y,q,z):=changed();
+	assert((x,y)==([3,1,2],[4,3,2]));
+	assert(measure(q,z)==([1,0,0],1));
+}

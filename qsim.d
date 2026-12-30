@@ -4934,7 +4934,9 @@ struct Interpreter(QState){
 							assignTo(arg,val,[]);
 							unitArgs~=q(arg,val);
 						}
-						if(oft.nargs&&oft.isConstForReverse.all){
+						bool given(size_t i){ return !constForReverse[i]&&oft.isConstForReverse[i]; } // (a `moved` quantum argument whose classical value the pattern has, as the static type takes it as a classical one, e.g., `1` in `f(1,0):=y;` for `f:=g:!𝔹×!𝔹 !→mfree 𝔹×𝔹` with `def g(x:𝔹,const y:𝔹)`)
+						auto anyGiven=constForReverse.length==oft.nargs&&iota(oft.nargs).any!given;
+						if(oft.nargs&&oft.isConstForReverse.all&&!anyGiven){
 							constArg=runExp(ce.arg);
 						}else if(!oft.isConstForReverse.any&&!constForReverse.any){
 							// no const arg
@@ -4946,7 +4948,7 @@ struct Interpreter(QState){
 								handleUnitArg(ce.arg,ft.dom);
 								constArg=runExp(ce.arg);
 							}else{
-								enforce(0,"reversed function call not yet supported");
+								enforce(anyGiven,"reversed function call not yet supported");
 							}
 						}else{
 							enforce(oft.dom.isTupleTy,"reversed function call not yet supported");
@@ -4979,7 +4981,12 @@ struct Interpreter(QState){
 							// the function value may have `const` parameters that are not `const` in the static type:
 							// the reverse call defines those arguments as their unique values
 							scope(success) foreach(ua;unitArgs) assignTo(ua[0],ua[1],replacements);
-							if(!constForReverse.any) return assignTo(ce.arg,result,replacements);
+							void assign(size_t i,Expression arg,QState.Value value){
+								if(anyGiven&&given(i)) forget(value,runExp(arg).convertTo(value.type));
+								else assignTo(arg,value,replacements);
+							}
+							if(!constForReverse.any&&!anyGiven) return assignTo(ce.arg,result,replacements);
+							if(!ft.isTuple&&anyGiven) return assign(0,ce.arg,result);
 							if(ft.nargs&&constForReverse.all){ // TODO: remove?
 								assert(rft.cod is unit);
 								return;
@@ -4992,13 +4999,13 @@ struct Interpreter(QState){
 								size_t j=0;
 								foreach(i,arg;tpl.e){
 									if(!constForReverse[i])
-										assignTo(arg,result.array_[j++],replacements);
+										assign(i,arg,result.array_[j++]);
 								}
 							}else{
 								enforce(constForReverse.count!(x=>!x)==1,"wrong number of moved arguments to reversed call");
 								foreach(i,arg;tpl.e){
 									if(!constForReverse[i]){
-										assignTo(arg,result,replacements);
+										assign(i,arg,result);
 										break;
 									}
 								}

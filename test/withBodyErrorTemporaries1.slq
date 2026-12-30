@@ -1,0 +1,20 @@
+
+def borrowed(){
+	q:=[0:𝔹,1:𝔹,0:𝔹]:𝔹[]; x:=[0,3,2]:!ℕ[]; n:=2;
+	with{ u:=q[2]; x[0]=n; }do{
+		with{ v:=q[2]; }do{ } /// error
+	}
+	return (q,x);
+}
+def undefined(){
+	q:=[0:𝔹,1:𝔹]; n:=1;
+	with{ u:=q[1]; n=5; }do{ v:=tqx(u); } /// error
+	return (q,n);
+}
+def conditional(){
+	q:=[0:𝔹,1:𝔹]:𝔹[]; x:=[1,2]:!ℕ[];
+	with{ u:=q[1]; w:=q[0]; x[0]=3; }do{
+		with{ v:=q[1]; if x[0]<1{ x[1]=1; } }do{ z:=x; } /// error
+	}
+	return q;
+}

@@ -17,10 +17,11 @@ The options below may be used.
 --repeat=n           repeat the run n times
 --trace              print statements as they run together with the program state
 --seed=n             use a fixed random seed for repeatable experiments
+--project-forget     if a forget statement fails for some basis states, drop them and go on
 
 --fmt=MODE           quantum state formatting: MODE = STYLE-COORDS
---style=STYLE        verbosity: compact | verbose (overrides --qfmt style)
---coords=COORDS      amplitudes: cartesian | polar (overrides --qfmt coords)
+--style=STYLE        verbosity: compact | verbose (overrides --fmt style)
+--coords=COORDS      amplitudes: cartesian | polar (overrides --fmt coords)
 --top[=k]            sort by amplitudes [restrict to top-k]
 --print-format=FMT   output of a run: pretty | json-stream (one JSON line per event)
 

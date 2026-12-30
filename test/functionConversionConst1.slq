@@ -1,0 +1,26 @@
+// args: --run
+
+def g(const x:𝔹)qfree{ return dup(x); }
+def h(x:𝔹)qfree{ return X(x); }
+def pair(const x:𝔹,y:𝔹)qfree{ return (dup(x),y); }
+def mixed(const x:𝔹×!𝔹,y:𝔹)mfree{ return (dup(x),X(y)); }
+def arrays(const x:𝔹[],y:𝔹[])qfree{ return (dup(x),y); }
+def apply(f:!𝔹 !→ 𝔹)⇒(f(1),f(0));
+def main(){
+	f1:=g:!𝔹 !→ 𝔹;
+	f2:=h:(const !𝔹) !→ 𝔹;
+	f3:=h:!𝔹 !→ 𝔹;
+	assert(measure(f1(1),f2(1),f3(0))==(1,0,1));
+	f4:=pair:!𝔹×𝔹 !→ 𝔹×𝔹;
+	f5:=pair:(const !𝔹)×𝔹 !→ 𝔹×𝔹;
+	f6:=pair:!𝔹×(const !𝔹) !→ 𝔹×𝔹;
+	x:=0:𝔹;
+	assert(measure(f4(1,x),f5(0,1:𝔹),f6(1,1))==((1,0),(0,1),(1,1)));
+	f7:=mixed:(!𝔹×!𝔹)×(const !𝔹) !→ (𝔹×!𝔹)×𝔹;
+	assert(measure(f7((1,0),1))==((1,0),0));
+	f8:=arrays:!𝔹[]×𝔹[] !→ 𝔹[]×𝔹[];
+	assert(measure(f8([1,0],[0:𝔹]:𝔹[]))==([1,0]:!𝔹[],[0]:!𝔹[]));
+	assert(measure(apply(g),apply(h))==((1,0),(0,1)));
+	fs:=[g:!𝔹 !→ 𝔹,h:!𝔹 !→ 𝔹];
+	assert(measure(fs[0](1),fs[1](1))==(1,0));
+}

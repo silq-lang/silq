@@ -1,0 +1,61 @@
+// args: --run
+
+def returning(n:!ℕ,k:!ℕ,a:𝔹)mfree{
+	t1:=!a;
+	t2:=!t1;
+	a:=X(a);
+	if n=k{
+		for i in 0..n{
+			if i=1{ return (a,i); }
+		}
+	}
+	return (a,n+1);
+}
+def surelyReturning(n:!ℕ,k:!ℕ,a:𝔹)mfree{
+	t1:=!a;
+	t2:=!t1;
+	t3:=!t2;
+	a:=X(a);
+	if n=k{
+		for i in 0..2{ return (a,i); }
+	}else{
+		a:=H(a);
+		for i in 0..3{ return (H(a),i+n); }
+	}
+	return (a,n);
+}
+def changing(n:!ℕ,k:!ℕ,a:𝔹)mfree{
+	t1:=!a;
+	t2:=!t1;
+	a:=X(a);
+	if n=k{
+		for i in 0..n{
+			a:=X(a);
+			if i=2{ return (a,i); }
+		}
+	}
+	return (a,n);
+}
+def aborting(n:!ℕ,k:!ℕ,a:𝔹)mfree{
+	t1:=!a;
+	t2:=!t1;
+	i:=0;
+	while i<3{
+		if i=k{
+			forget(t1);
+			a:=X(a);
+			if i=n{
+				for j in 0..2{ assert(false); }
+			}
+			return (a,i);
+		}
+		i+=1;
+	}
+	return (a,n);
+}
+def main(){
+	assert(measure(returning(2,2,0:𝔹),returning(2,3,1:𝔹))==((1,1),(0,3)));
+	assert(measure(surelyReturning(2,2,0:𝔹),surelyReturning(2,3,0:𝔹))==((1,0),(1,2)));
+	assert(measure(changing(3,3,0:𝔹),changing(3,2,0:𝔹),changing(2,2,1:𝔹))==((0,2),(1,3),(0,2)));
+	assert(measure(aborting(4,1,0:𝔹),aborting(4,5,0:𝔹))==((1,1),(0,4)));
+}
