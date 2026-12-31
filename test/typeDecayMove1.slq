@@ -1,0 +1,37 @@
+// args: --run
+
+def h(n:!ℕ){ k:=n+1; return vector(k,1:!𝔹); }
+def take(moved n:!ℕ)⇒n;
+def afterCall(n:!ℕ){ v:=h(n); m:=move(n); return (v,m); }
+def quantumVector(n:!ℕ){ v:=vector(n,1:𝔹); m:=take(move(n)); return (measure(v),m); }
+def width(n:!ℕ){ x:=3:!uint[n]; y:=(x,move(n)); return (y[0] as !ℕ,y[1]); }
+def inBranch(n:!ℕ,c:!𝔹){
+	v:=vector(n,0:𝔹);
+	if c { m:=take(move(n)); }else{ m:=7; }
+	return (measure(v),m);
+}
+def inExpression(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	y:=(if n==3 then (x,move(n)) else (x,0));
+	return measure(y);
+}
+def twoVariables(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	y:=vector(n,1:!𝔹);
+	z:=vector(n+1,1:!ℕ);
+	m:=move(n);
+	return (measure(x),y,z,m);
+}
+def again(n:!ℕ){
+	v:=h(n);
+	m:=move(n);
+	n:=m+1;
+	w:=h(n);
+	k:=move(n);
+	return (v,w,m,k);
+}
+def main(){
+	r:=(afterCall(1),quantumVector(2),width(2),inBranch(1,true),inBranch(1,false),inExpression(3),inExpression(1),twoVariables(1),again(0));
+	assert(r==(([1,1],1),([1,1],2),(3,2),([0],1),([0],7),([0,0,0],3),([0],0),([0],[1],[1,1],1),([1],[1,1],0,1)));
+	return r;
+}

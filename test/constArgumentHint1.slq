@@ -1,0 +1,23 @@
+
+def argument(){
+	return CNOT(H(0:𝔹),0:𝔹); /// error
+}
+def variable(){
+	x:=H(0:𝔹);
+	y:=CNOT(x,0:𝔹);
+	return (x,y);
+}
+def duplicated(){
+	return vector(3,H(0:𝔹)); /// error
+}
+def independent(){
+	return [H(0:𝔹) for _ in 0..3];
+}
+def quantumValue(x:𝔹){
+	return x:!𝔹; /// error
+}
+def length(){
+	n:=3;
+	return vector(n,0:𝔹):𝔹^4; /// error
+}
+def untyped[n](x:uint[n])⇒x; /// error

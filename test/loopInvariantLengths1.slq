@@ -1,0 +1,82 @@
+// args: --run
+
+def add[n:!ℕ](const x:!ℕ^n,const y:!ℕ^n)⇒[x[i]+y[i] for i in 0..n];
+def sum(k:!ℕ)(const x:!ℕ^k){
+	r:=0;
+	for i in 0..k{ r+=x[i]; }
+	return r;
+}
+def last(k:!ℕ)(const x:𝔹^(k+1))lifted⇒x[k];
+def prefixSums(n:!ℕ){
+	xs:=[];
+	r:=[];
+	for i in 0..n{
+		xs~=[i];
+		r~=[sum(i+1)(xs)];
+	}
+	return r;
+}
+def parity(n:!ℕ){
+	xs:=[];
+	c:=0:𝔹;
+	for i in 0..n{
+		xs~=[H(0:𝔹)];
+		c⊕=last(i)(xs);
+	}
+	for i in 0..n{ c⊕=xs[i]; }
+	return (measure(xs).length,measure(c));
+}
+def filtered(n:!ℕ){
+	xs:=[];
+	s:=0;
+	for i in 0..n{
+		if i%2=0{ xs~=[i]; }
+		s+=sum((i+2) div 2)(xs);
+	}
+	return s;
+}
+def nested(n:!ℕ,m:!ℕ){
+	xs:=[];
+	s:=0;
+	for i in 0..n{
+		for j in 0..m{
+			xs~=[i·j];
+			s+=sum(i·m+j+1)(xs);
+		}
+	}
+	return (xs,s);
+}
+def backwards(n:!ℕ){
+	xs:=[7];
+	s:=0;
+	for i in (n..-1..0]{
+		s+=sum(n-i)(xs);
+		xs~=[i];
+	}
+	return s;
+}
+def steps(n:!ℕ){
+	xs:=[];
+	for i in [0..2..n){
+		xs~=[i,i+1];
+		ys:=dup(xs):!ℕ^(i+2);
+		xs[i]=ys[i+1];
+	}
+	return xs;
+}
+def startedAgain(n:!ℕ){
+	s:=0;
+	repeat n{
+		xs:=[];
+		for j in 0..3{
+			xs~=[j];
+			s+=sum(j+1)(xs);
+		}
+	}
+	return s;
+}
+def main(){
+	r:=(prefixSums(4),filtered(5),nested(2,3),backwards(3),steps(5),startedAgain(2),parity(3));
+	assert(r==([0,1,3,6],10,([0,0,0,0,1,2],4),26,[1,1,3,3,5,5],8,(3,0)));
+	return r;
+}

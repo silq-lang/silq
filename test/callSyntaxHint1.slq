@@ -1,0 +1,10 @@
+
+def call(n:!ℕ){
+	x:=dup n; /// error
+	return x;
+}
+def slices(x:!ℕ^3){
+	a:=x[..2]; /// error
+	b:=x[1..]; /// error
+	return 0;
+}

@@ -1,0 +1,33 @@
+
+def sum(k:!ℕ)(const x:!ℕ^k)⇒k;
+def tooLong(n:!ℕ){
+	xs:=[];
+	for i in 0..n{
+		xs~=[i];
+		y:=sum(i+2)(xs); /// error
+	}
+}
+def severalTimes(n:!ℕ){
+	xs:=[];
+	repeat n{
+		for j in 0..2{
+			xs~=[j];
+			y:=sum(j+1)(xs); /// error
+		}
+	}
+}
+def notCounted(n:!ℕ){
+	xs:=[];
+	for i in 0..n{
+		if i≥3{ xs~=[i]; }
+		y:=sum(i+1)(xs); /// error
+	}
+}
+def otherError(n:!ℕ){
+	xs:=[];
+	for i in 0..n{
+		xs~=[i];
+		y:=sum(i+1)(xs);
+		z:=w; /// error
+	}
+}

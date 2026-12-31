@@ -1,0 +1,11 @@
+// args: --run
+
+def main(){
+	n:=3;
+	r:=(n==3 and n==4,n==3 or n==4,n<4 xor n>2,n==3 and n>1 or n==5,n==3 and n≠4);
+	assert(r==(false,true,false,true,true));
+	if n==3 and n>2 { n+=1; }
+	while n>0 and n≠2 { n-=1; }
+	assert(n==2);
+	return (r,n);
+}

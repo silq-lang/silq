@@ -1,0 +1,31 @@
+// args: --run
+
+def grows(){
+	n:=2;
+	v:=vector(n+1,0:!𝔹);
+	for i in 0..2{ v~=vector(n,1:!𝔹); n+=1; }
+	return (v,n);
+}
+def growsQubits(){
+	n:=2;
+	v:=vector(n+1,0:𝔹);
+	i:=0;
+	while i<2{ v~=vector(n,1:𝔹); n+=1; i+=1; }
+	return (measure(v),n);
+}
+def twoVectors(){
+	n:=1;
+	v:=vector(n+1,0:!ℕ);
+	w:=vector(n+1,7:!ℕ);
+	repeat 2{ w~=vector(n,n); n+=2; }
+	return (v,w,n);
+}
+def annotated(){
+	x:=vector(3,1:!𝔹):⋃[n:!ℕ][m:!ℕ]. !𝔹^(((n+1)+n)+m);
+	return x;
+}
+def main(){
+	r:=(grows(),growsQubits(),twoVectors(),annotated());
+	assert(r==(([0,0,0,1,1,1,1,1],4),([0,0,0,1,1,1,1,1],4),([0,0],[7,7,1,3,3,3],5),[1,1,1]));
+	return r;
+}

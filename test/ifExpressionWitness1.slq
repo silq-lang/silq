@@ -1,0 +1,27 @@
+// args: --run
+
+def ones(k:!ℕ):⋃[n:!ℕ]. !ℕ^(n+1)⇒vector(k+1,1:!ℕ);
+def qubits(k:!ℕ):⋃[n:!ℕ]. 𝔹^(n+1)⇒vector(k+1,1:𝔹);
+def id[n:!ℕ](x:!ℕ^n)⇒x;
+def idQ[n:!ℕ](x:𝔹^n)⇒x;
+def fail(x:!ℕ[]):⊥{ assert(false); }
+def failQ(x:𝔹[]):⊥{
+	measure(x);
+	assert(false);
+}
+def f(k:!ℕ,c:!𝔹){
+	a:=if c then fail(id(ones(k))) else id(ones(k));
+	b:=if c then id(ones(0)) else fail(id(ones(1)));
+	return a~b;
+}
+def g(k:!ℕ,c:!𝔹)⇒if c then fail(id(ones(k))) else id(ones(k));
+def h(k:!ℕ,c:!𝔹)⇒if c then idQ(qubits(k)) else failQ(idQ(qubits(k)));
+def i(k:!ℕ,c:!𝔹){
+	x:=let{ y:=if c then id(ones(k)) else fail(id(ones(k))); } in y;
+	return x.length;
+}
+def main(){
+	r:=(g(1,false),measure(h(2,true)),i(3,true));
+	assert(r==([1,1],[1,1,1],4));
+	return r;
+}

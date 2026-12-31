@@ -1,0 +1,65 @@
+// args: --run
+
+def zeros(n:!ℕ){
+	if n=0{ return []; }
+	return vector(n,0:!ℕ);
+}
+def numbers(n:!ℕ){
+	if n=0{ return []; }
+	if n=1{ return [7]; }
+	return [i for i in 0..n];
+}
+def fibonacci(n:!ℕ){
+	if n=0{ return [1]; }
+	r:=[1,1];
+	for i in 2..n+1{ r~=[r[i-1]+r[i-2]]; }
+	return r;
+}
+def shorter(n:!ℕ,m:!ℕ){
+	if n=m+1{ return vector(m+1,1:𝔹); }
+	return vector(n,0:𝔹);
+}
+def fixedWidth(n:!ℕ){
+	if n=3{ return 5:uint[3]; }
+	return 1:uint[n];
+}
+def inLoop(n:!ℕ){
+	for i in 0..n{
+		if i+1=n{ return vector(i+1,i); }
+	}
+	return vector(n,0);
+}
+def swapped[n:!ℕ](q:𝔹^n){
+	for i in 0..n{
+		if n=2{ return [q[1],q[0]]; }
+	}
+	return q;
+}
+def spread[n:!ℕ](const xs:𝔹^n)mfree{
+	if n=1{ return [H(0:𝔹)]; }
+	r:=[];
+	for i in 0..n{ r~=[H(dup(xs[i]))]; }
+	return r;
+}
+def curried(n:!ℕ)(m:!ℕ){
+	if m=n{ return vector(n,1:!ℕ); }
+	return vector(m,0:!ℕ);
+}
+def main(){
+	a:=(zeros(0):!ℕ^0,zeros(2):!ℕ^2);
+	b:=(numbers(0):!ℕ^0,numbers(1):!ℕ^1,numbers(3):!ℕ^3);
+	c:=(fibonacci(0):!ℕ^1,fibonacci(4):!ℕ^5);
+	d:=measure(shorter(2,1):𝔹^2,shorter(1,1):𝔹^1);
+	e:=measure(fixedWidth(3):uint[3],fixedWidth(4):uint[4]);
+	f:=(inLoop(0):!ℕ^0,inLoop(3):!ℕ^3);
+	g:=measure(swapped([0:𝔹,1:𝔹]):𝔹^2,swapped([0:𝔹,1:𝔹,1:𝔹]):𝔹^3);
+	xs:=[1:𝔹,0:𝔹];
+	ys:=[1:𝔹];
+	spread[2](xs):=spread(xs):𝔹^2;
+	spread[1](ys):=spread(ys):𝔹^1;
+	h:=measure(xs,ys);
+	i:=(curried(2)(2):!ℕ^2,curried(2)(3):!ℕ^3);
+	r:=(a,b,c,d,e,f,g,h,i);
+	assert(r==(([],[0,0]),([],[7],[0,1,2]),([1],[1,1,2,3,5]),([1,1],[0]),(5,1),([],[2,2,2]),([1,0],[0,1,1]),([1,0],[1]),([1,1],[0,0,0])));
+	return r;
+}

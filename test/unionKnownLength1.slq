@@ -1,0 +1,23 @@
+// args: --run
+
+def afterAssert(x:!ℕ){
+	assert(x≥5);
+	return vector(x,1:!𝔹):⋃[k:!ℕ]. !𝔹^(k+5);
+}
+def knownValue(m:!ℕ){
+	x:=m+5;
+	return vector(x,1:!𝔹):⋃[k:!ℕ]. !𝔹^(k+5);
+}
+def inBranch(x:!ℕ):⋃[k:!ℕ]. !𝔹^(k+1){
+	if x≠0{ return vector(x,0:!𝔹); }
+	return vector(1,1:!𝔹);
+}
+def both(m:!ℕ):⋃[k:!ℕ]. 𝔹^(k+2)×𝔹^k{
+	x:=m+2;
+	return (vector(x,1:𝔹),vector(m,0:𝔹));
+}
+def main(){
+	r:=(afterAssert(5),afterAssert(7),knownValue(0),knownValue(1),inBranch(0),inBranch(2),measure(both(1)));
+	assert(r==([1,1,1,1,1],[1,1,1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1,1],[1],[0,0],([1,1,1],[0])));
+	return r;
+}

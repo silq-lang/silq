@@ -1,0 +1,56 @@
+// args: --run
+
+def successor(n:!ℕ){
+	m:=n+1;
+	return vector(m,0:𝔹);
+}
+def halves(n:!ℕ){
+	k:=n div 2;
+	l:=k+1;
+	return (vector(k,1:!ℕ),vector(l,2:!ℕ));
+}
+def updated(n:!ℕ){
+	m:=n;
+	v:=vector(m,0:!ℕ);
+	m+=1;
+	return (v,vector(m,1:!ℕ));
+}
+def scoped(n:!ℕ)⇒let{ m:=2·n; } in vector(m,3:!ℕ);
+def width(n:!ℕ){
+	w:=n+2;
+	return 5:uint[w];
+}
+def nested(n:!ℕ){
+	m:=n+1;
+	def g(k:!ℕ)⇒vector(m+k,1:!ℕ);
+	return g(2);
+}
+def sameLength(const xs:𝔹[]){
+	k:=xs.length;
+	return vector(k,1:𝔹);
+}
+def powers(n:!ℕ){
+	k:=2^n;
+	return vector(k,4:!ℕ);
+}
+def spread(n:!ℕ)mfree{
+	m:=n+1;
+	r:=vector(m,0:𝔹);
+	for i in 0..m{ r[i]:=H(r[i]); }
+	return r;
+}
+def main(){
+	a:=successor(2):𝔹^3;
+	(b,c):=halves(5):!ℕ^2×!ℕ^3;
+	(d,e):=updated(2):!ℕ^2×!ℕ^3;
+	f:=scoped(2):!ℕ^4;
+	g:=width(1):uint[3];
+	h:=nested(1):!ℕ^4;
+	xs:=[1:𝔹,0:𝔹];
+	ys:=sameLength(xs):𝔹^2;
+	p:=powers(3):!ℕ^8;
+	spread(1):=spread(1):𝔹^2;
+	r:=(measure(a),b,c,d,e,f,measure(g),h,measure(xs,ys),p);
+	assert(r==([0,0,0],[1,1],[2,2,2],[0,0],[1,1,1],[3,3,3,3],5,[1,1,1,1],([1,0],[1,1]),[4,4,4,4,4,4,4,4]));
+	return r;
+}

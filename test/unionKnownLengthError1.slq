@@ -1,0 +1,12 @@
+
+def unknown(x:!ℕ){
+	return vector(x,1:!𝔹):⋃[k:!ℕ]. !𝔹^(k+5); /// error
+}
+def tooSmall(m:!ℕ){
+	x:=m+4;
+	return vector(x,1:!𝔹):⋃[k:!ℕ]. !𝔹^(k+5); /// error
+}
+def otherBranch(x:!ℕ){
+	if x=0{ return vector(x,0:!𝔹):⋃[k:!ℕ]. !𝔹^(k+1); } /// error
+	return vector(x,0:!𝔹):⋃[k:!ℕ]. !𝔹^(k+1);
+}

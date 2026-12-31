@@ -1,0 +1,18 @@
+
+def changed(n:!ℕ){
+	m:=n;
+	n+=1;
+	return vector(m,0:!ℕ);
+}
+def unknown(n:!ℕ){
+	m:=0;
+	while m·m<n{ m+=1; }
+	return vector(m,0:!ℕ);
+}
+def successor(n:!ℕ){
+	m:=n+1;
+	return vector(m,0:!ℕ);
+}
+def f()⇒changed(2):!ℕ^2; /// error
+def g()⇒unknown(4):!ℕ^2; /// error
+def h()⇒successor(2):!ℕ^2; /// error

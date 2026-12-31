@@ -9206,8 +9206,24 @@ class ScopeWriter {
 		if(fromTy == toTy) return genNoopConvert(v, fromTy, toTy);
 		auto conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.annotation, stated);
 		if(!conv && facts) conv = ast_conv.typeExplicitConversion!true(fromTy, ast_sem.rescope(toTy, facts), ast_exp.TypeAnnotationType.annotation, stated);
+		if(!conv) conv = ast_conv.typeExplicitConversion!true(withKnownValues(fromTy), toTy, ast_exp.TypeAnnotationType.annotation, stated);
+		if(!conv) conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.coercion, stated); // (the variables that the known values mention can be gone after their last uses: the witness from the length, e.g., `x div 2`)
 		assert(conv, format("not a subtype: %s -> %s", fromTy, toTy));
 		return genConvert(conv, v);
+	}
+
+	Expression withKnownValues(Expression ty) { // (`ty` with the known values of its variables that only mention variables that are available here, e.g., `!𝔹^(2·m)` for `!𝔹^x` after `x:=2·m`, whose conversion to `⋃[k:!ℕ]. !𝔹^(2·k)` has the witness `m`, see `ast.semantic_.returnExpSemantic`)
+		return ast_exp.knownForm(ty, null, null, (ast_decl.Declaration d) {
+			auto known = ast_decl.knownValueOf(d);
+			if(!known) return false;
+			foreach(id; ast_ty.freeIdentifiers(known)) {
+				if(!id.meaning) return false;
+				if(id.meaning.isToplevelDeclaration()) continue;
+				auto p = vars.getPtr(id.meaning.getId);
+				if(!p || !p.value) return false;
+			}
+			return true;
+		}).eval();
 	}
 
 	Value genCoerce(Value v, Expression fromTy, Expression toTy) {

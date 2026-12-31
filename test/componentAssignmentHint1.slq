@@ -1,0 +1,23 @@
+
+def component(xs:𝔹^3){
+	xs[0]= /// note
+		H(xs[0]); /// error
+	return xs;
+}
+def inLoop(xs:𝔹^3){
+	for i in 0..3{
+		xs[i]= /// note
+			H(xs[i]); /// error
+	}
+	return xs;
+}
+def replaced(xs:𝔹^3){
+	xs[0]:=
+		H(xs[0]);
+	return xs;
+}
+def otherComponent(xs:𝔹^3){
+	xs[0]= /// error
+		H(xs[1]); /// error
+	return xs;
+}

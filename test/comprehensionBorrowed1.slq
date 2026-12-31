@@ -1,0 +1,18 @@
+// args: --run
+
+def first(const x:𝔹[])lifted⇒x[0];
+def lengths(const q:𝔹^3){
+	return ([dup(q[i]) for i in 0..2].length,[X(q[i]) for i in 0..3 if i≠1].length);
+}
+def copies(const q:𝔹^3){
+	a:=dup([dup(q[i]) for i in 0..3 if i≠1]);
+	b:=first([!q[i] for i in 0..3]);
+	c:=([q[i] for i in 0..3],1)[1];
+	return (a,b,c);
+}
+def main(){
+	q:=[0:𝔹,1:𝔹,1:𝔹];
+	r:=(lengths(q),measure(copies(q)),measure(q));
+	assert(r==((2,2),([0,1],1,1),[0,1,1]));
+	return r;
+}

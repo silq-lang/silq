@@ -8,6 +8,6 @@ def lengthChanged(){
 def consumed(){
 	n:=2;
 	def f(x:!𝔹^n)⇒x[0];
-	m:=move(n); /// error
+	m:=move(n);
 	return (f(vector(2,true)),m);
 }

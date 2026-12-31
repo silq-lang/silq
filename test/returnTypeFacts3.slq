@@ -1,0 +1,15 @@
+// args: --run
+
+def f(n:!ℕ,m:!ℕ){
+	if n=0{ return vector(2·n,0:𝔹); }
+	for i in 0..n{
+		if n=1{ return vector(m+5,0:𝔹); }
+	}
+	x:=m+5;
+	return vector(x,1:!𝔹);
+}
+def main(){
+	r:=measure(f(0,1),f(1,0),f(2,1));
+	assert(r==([],[0,0,0,0,0],[1,1,1,1,1,1]));
+	return r;
+}

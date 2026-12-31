@@ -1,0 +1,21 @@
+// args: --run
+
+def f(n:!ℕ,m:!ℕ){
+	if n=0{
+		if m=0{ return vector(0,0:𝔹); }
+		return vector(n,0:𝔹);
+	}
+	return vector(n,0:!𝔹);
+}
+def g(n:!ℕ){
+	if n=0{ return []; }
+	if n=0{ return vector(n,0:𝔹); }
+	return vector(n,1:!𝔹);
+}
+def main(){
+	x:=(f(0,0),f(0,1),f(2,2)):𝔹^0×𝔹^0×𝔹^2;
+	y:=(g(0),g(3)):𝔹^0×𝔹^3;
+	r:=measure(x,y);
+	assert(r==(([],[],[0,0]),([],[1,1,1])));
+	return r;
+}

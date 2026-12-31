@@ -1,0 +1,11 @@
+// args: --run
+
+def f(n:!ℕ)⇒vector(let{ r:=0; while r<n{ r+=1; } } in r,1:𝔹);
+def g(n:!ℕ)⇒(vector(let{ m:=n+1; } in m,0:𝔹),vector(n,1:𝔹));
+def main(){
+	x:=f(3);
+	reverse(f)(3,x);
+	y:=g(2);
+	reverse(g)(2,y);
+	return 1;
+}

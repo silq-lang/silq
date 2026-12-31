@@ -1,0 +1,36 @@
+// args: --run
+
+def add[n:!ℕ](const x:!ℕ^n,const y:!ℕ^n)⇒[x[i]+y[i] for i in 0..n];
+def together(n:!ℕ){
+	xs:=[1];
+	ys:=[2];
+	zs:=[]:!ℕ[];
+	for i in 0..n{
+		zs~=add(xs,ys);
+		xs~=[i];
+		ys~=[2·i];
+		zs~=add(xs,ys);
+	}
+	return zs;
+}
+def inTwoLoops(n:!ℕ){
+	xs:=[];
+	ys:=[];
+	s:=0;
+	for i in 0..n{
+		for j in 0..2{ xs~=[j]; }
+		ys~=[i,i];
+		for j in 0..2{
+			xs~=[1];
+			ys=ys~[2];
+			zs:=add(xs,ys);
+			s+=zs[zs.length-1];
+		}
+	}
+	return s;
+}
+def main(){
+	r:=(together(2),inTwoLoops(2));
+	assert(r==([3,3,0,3,0,3,0,3],12));
+	return r;
+}

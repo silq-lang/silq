@@ -1,0 +1,7 @@
+// args: --run
+
+def h(k:!ℕ,l:!ℕ):⋃[n:!ℕ][m:!ℕ]. !𝔹^n×!𝔹^m⇒(vector(k,1:!𝔹),vector(l,0:!𝔹));
+def main(){
+	x:=h(3,2) coerce ⋃[n:!ℕ]. !𝔹[]×!𝔹^(n+1);
+	y:=h(3,0) coerce ⋃[n:!ℕ]. !𝔹[]×!𝔹^(n+1); /// run_error
+}

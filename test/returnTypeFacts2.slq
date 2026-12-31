@@ -1,0 +1,24 @@
+
+def differentLengths(n:!ℕ){
+	if n=0{ return [1]; }
+	return vector(n,0:!ℕ);
+}
+def otherFact(n:!ℕ,m:!ℕ){
+	if m=0{ return []; }
+	return vector(n,0:!ℕ);
+}
+def consumed(n:!ℕ){
+	if n=2{
+		m:=move(n);
+		return [m,1];
+	}
+	return vector(n,0:!ℕ);
+}
+def shorter(n:!ℕ){
+	if n=0{ return []:!ℕ[]; }
+	return vector(n-1,0:!ℕ);
+}
+def f()⇒differentLengths(2):!ℕ^2; /// error
+def g()⇒otherFact(2,1):!ℕ^2; /// error
+def h()⇒consumed(3):!ℕ^3; /// error
+def i()⇒shorter(3):!ℕ^2; /// error

@@ -1,0 +1,20 @@
+// args: --run
+
+def f(k:!ℕ){
+	if k=0{ xs:=[7]; }else{ xs:=vector(k+1,1:!ℕ); }
+	return xs coerce _^(k+1);
+}
+def g(xs:⋃[n:!ℕ]. !ℕ^(n+1))⇒xs coerce _^3;
+def h(n:!ℕ){
+	xs:=[7];
+	for i in 1..n{
+		xs:=xs coerce _^i;
+		xs~=[i];
+	}
+	return xs;
+}
+def main(){
+	r:=(f(0):!ℕ^1,f(2):!ℕ^3,g([1,2,3]):!ℕ^3,h(3));
+	assert(r==([7],[1,1,1],[1,2,3],[7,1,2]));
+	return r;
+}

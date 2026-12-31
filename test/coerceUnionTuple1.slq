@@ -1,0 +1,18 @@
+// args: --run
+
+def h(k:!ℕ,l:!ℕ):⋃[n:!ℕ][m:!ℕ]. !𝔹^n×!𝔹^m⇒(vector(k,1:!𝔹),vector(l,0:!𝔹));
+def q(k:!ℕ,l:!ℕ):⋃[n:!ℕ][m:!ℕ]. 𝔹^n×𝔹^m⇒(vector(k,1:𝔹),vector(l,0:𝔹));
+def g(k:!ℕ,l:!ℕ):⋃[n:!ℕ][m:!ℕ]. (!𝔹^n)^2×(!ℕ×!𝔹^m)⇒((vector(k,1:!𝔹),vector(k,1:!𝔹)),(k,vector(l,0:!𝔹)));
+def second(k:!ℕ,l:!ℕ)⇒h(k,l) coerce ⋃[n:!ℕ]. !𝔹[]×!𝔹^(n+1);
+def first(k:!ℕ,l:!ℕ)⇒h(k,l) coerce ⋃[n:!ℕ]. !𝔹^(n+1)×!𝔹[];
+def opened(k:!ℕ,l:!ℕ){
+	x:=h(k,l);
+	return x coerce ⋃[n:!ℕ]. !𝔹[]×!𝔹^(n+1);
+}
+def nested(k:!ℕ,l:!ℕ)⇒g(k,l) coerce ⋃[n:!ℕ]. (!𝔹^(3·n))^2×(!ℕ×!𝔹[]);
+def even(k:!ℕ,l:!ℕ)⇒q(k,l) coerce ⋃[n:!ℕ]. 𝔹[]×𝔹^(2·n);
+def main(){
+	r:=(second(3,1),first(3,1),opened(0,2),nested(3,1),measure(even(1,4)));
+	assert(r==(([1,1,1],[0]),([1,1,1],[0]),([],[0,0]),(([1,1,1],[1,1,1]),(3,[0])),([1],[0,0,0,0])));
+	return r;
+}

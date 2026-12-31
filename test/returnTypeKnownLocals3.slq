@@ -1,0 +1,19 @@
+// args: --run
+
+def lastUse(n:!ℕ,c:!𝔹){
+	v:=if c then let{ j:=n; x:=2·j+2; } in vector(x,1:!𝔹) else [0:!𝔹];
+	return v;
+}
+def nested(n:!ℕ,m:!ℕ){
+	return if m≤1 then (if m≤0 then let{ j:=n; x:=2·j+2; } in vector(x,1:!𝔹) else let{ j:=measure(0:𝔹)+m; } in vector(3·j+1,1:𝔹)) else vector(m,0:𝔹);
+}
+def measured(n:!ℕ,m:!ℕ){
+	if n=0{ j:=measure(0:𝔹); return vector(2·j+1,0:𝔹); }
+	x:=2·m+1;
+	return vector(x,1:𝔹);
+}
+def main(){
+	r:=(lastUse(1,true),lastUse(1,false),measure(nested(0,0),nested(2,1),nested(2,3)),measure(measured(0,3),measured(1,1)));
+	assert(r==([1,1,1,1],[0],([1,1],[1,1,1,1],[0,0,0]),([0],[1,1,1])));
+	return r;
+}
