@@ -3,7 +3,7 @@
 def zeros(n:!ℕ)qfree:𝔹^n⇒vector(n,0:𝔹);
 def filled(n:!ℕ,b:!𝔹)qfree:𝔹^n⇒vector(n,b:𝔹);
 def inWith(k:!ℕ){
-	with { w:=zeros(k); } do { x:=dup(w); }
+	with { w:=zeros(dup(k)); } do { x:=dup(w); }
 	return measure(x);
 }
 def explicit(k:!ℕ,b:!𝔹){

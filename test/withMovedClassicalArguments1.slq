@@ -1,0 +1,99 @@
+
+def f(x:𝔹,b:!𝔹)mfree:𝔹{
+	if b { x:=X(x); }
+	return x;
+}
+def g(b:!𝔹)mfree:𝔹 ⇒ b;
+def h(x:𝔹,b:!𝔹×!𝔹)mfree:𝔹{
+	if b[0]&&b[1] { x:=X(x); }
+	return x;
+}
+def variable(q:𝔹,r:!𝔹)mfree{
+	with{
+		q:=f(q,r); /// error
+	}do{
+		q:=X(q);
+	}
+	return (q,r);
+}
+def constParameter(q:𝔹,const r:!𝔹)mfree{
+	with{
+		q:=f(q,r); /// error
+	}do{
+		q:=X(q);
+	}
+	return q;
+}
+def component(q:𝔹,r:!𝔹^2)mfree{
+	with{
+		q:=f(q,r[0]); /// error
+	}do{
+		y:=dup(q);
+	}
+	return (q,r,y);
+}
+def converted(r:!ℕ)mfree{
+	with{
+		q:=g((r as !uint[2])[0]); /// error
+	}do{
+		y:=dup(q);
+	}
+	return y;
+}
+def components(q:𝔹,r:!𝔹^2)mfree{
+	with{
+		q:=h(q,(r[0],r[1])); /// error
+	}do{
+		q:=X(q);
+	}
+	return (q,r);
+}
+def tuple(q:𝔹,r:!𝔹)mfree{
+	with{
+		q:=h(q,(r,true)); /// error
+	}do{
+		q:=X(q);
+	}
+	return (q,r);
+}
+def branch(q:𝔹,r:!𝔹^2)mfree{
+	with{
+		if r[1] {
+			q:=f(q,r[0]); /// error
+		}
+	}do{
+		q:=X(q);
+	}
+	return (q,r);
+}
+def loop[n:!ℕ](qs:𝔹^n,r:!ℕ)mfree{
+	with for i in 0..n{
+		qs[i]:=f(qs[i],(r as !uint[n])[i]); /// error
+	}do{
+		if n>0 { qs[0]:=X(qs[0]); }
+	}
+	return qs;
+}
+def aggregateRead(q:𝔹,r:!𝔹^2)mfree{
+	with{
+		q:=f(q,r[0]); /// error
+	}do{
+		y:=dup(q);
+		s:=r; /// error
+	}
+	return (q,y,s);
+}
+def copied[n:!ℕ](qs:𝔹^n,q:𝔹,r:!ℕ,s:!𝔹^2)mfree{
+	with{
+		for i in 0..n{
+			qs[i]:=f(qs[i],dup((r as !uint[n])[i]));
+		}
+		q:=f(q,dup(s[0]));
+		q:=h(q,dup(s));
+		q:=f(q,!s[1]);
+	}do{
+		q:=X(q);
+		t:=s;
+	}
+	return (qs,q,t);
+}

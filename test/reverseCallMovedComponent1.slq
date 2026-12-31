@@ -1,0 +1,48 @@
+
+def f(x:𝔹,b:!𝔹)mfree:𝔹{
+	if b { x:=X(x); }
+	return x;
+}
+def g(x:𝔹,b:!𝔹^2)mfree:𝔹{
+	if b[0]&&b[1] { x:=X(x); }
+	return x;
+}
+def component(q:𝔹,r:!𝔹^2)mfree{
+	q:=f(q,r[0]);
+	f(q,r[0]):=q; /// error
+	return q;
+}
+def slice(q:𝔹,r:!𝔹^3)mfree{
+	q:=g(q,r[0..2]);
+	g(q,r[0..2]):=q; /// error
+	return q;
+}
+def tuple(q:𝔹,r:!𝔹,s:!𝔹)mfree{
+	q:=g(q,(r,s));
+	g(q,(r,s)):=q; /// error
+	return q;
+}
+def vector(q:𝔹,r:!𝔹)mfree{
+	q:=g(q,[r,1]);
+	g(q,[r,1]):=q; /// error
+	return q;
+}
+def concatenation(q:𝔹,r:!𝔹^1,s:!𝔹^1)mfree{
+	q:=g(q,r~s);
+	g(q,r~s):=q; /// error
+	return q;
+}
+def copied(q:𝔹,r:!𝔹^2)mfree{
+	q:=g(q,r);
+	q:=f(q,r[0]);
+	f(q,dup(r[0])):=q;
+	g(q,(dup(r[0]),dup(r[1]))):=q;
+	return q;
+}
+def values(q:𝔹,r:!𝔹^2)mfree{
+	q:=f(q,!r[0]);
+	q:=f(q,r.length>1);
+	f(q,r.length>1):=q;
+	f(q,!r[0]):=q;
+	return q;
+}

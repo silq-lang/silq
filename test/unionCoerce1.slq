@@ -4,7 +4,7 @@ def lengths(k:!ℕ):⋃[n:!ℕ]. !ℕ^(n+1)⇒vector(k+1,k:!ℕ);
 def trimmed(b:!ℕ,x:⋃[n:!ℕ]. !ℕ^(n+1))⇒x coerce !ℕ^(b+1);
 def dropped(x:⋃[n:!ℕ]. !ℕ^(n+1)){ forget(x=lengths(1)); }
 def sizes(k:!ℕ,q:𝔹){
-	with { y:=lengths(k); } do { z:=y.length; q:=H(q); }
+	with { y:=lengths(dup(k)); } do { z:=y.length; q:=H(q); }
 	return (z,q);
 }
 def main(){

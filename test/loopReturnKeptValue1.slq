@@ -1,0 +1,35 @@
+// args: --run
+
+def f(k:!ℕ,w:𝔹^4)mfree{
+	t:=!w[1];
+	for i in 0..k+1{
+		w[3]:=X(w[3]);
+		u:=!t;
+		for j in 0..k{
+			v:=!u;
+			if j=k-1{ return w; }
+		}
+	}
+	return w;
+}
+def g(k:!ℕ,w:𝔹^4)mfree{
+	t:=!w[1];
+	for i in 0..k+1{
+		w[3]⊕=t;
+		u:=if t then dup(w[1]) else !w[0];
+		j:=0;
+		while j<k+1{
+			if j=k{
+				v:=!u;
+				return w;
+			}
+			j+=1;
+		}
+	}
+	return w;
+}
+def main(){
+	a:=H(0:𝔹);
+	b:=H(0:𝔹);
+	return (f(0,[0,1,0,0]),f(2,[a,1,b,0]),g(1,[0,0,1,0]));
+}

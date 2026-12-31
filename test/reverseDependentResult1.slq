@@ -28,7 +28,7 @@ def counted(n:!ℕ)mfree:!ℕ×uint[n]{
 }
 def conjugated(n:!ℕ,y:𝔹){
 	with{
-		x:=uniform(n);
+		x:=uniform(dup(n));
 		if x[0]{ x[1]:=Z(x[1]); }
 	}do{
 		y:=X(y);

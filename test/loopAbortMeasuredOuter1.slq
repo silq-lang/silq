@@ -1,0 +1,35 @@
+// args: --run
+
+def f(k:!ℕ,a:𝔹,b:𝔹){
+	t:=!b;
+	i:=0;
+	while i<3{
+		y:=0:𝔹;
+		if i=k{
+			a:=X(a);
+			measure(y,t);
+			assert(false);
+		}
+		if i=2{ return (a,b,0:𝔹); }
+		i+=1;
+	}
+	return (a,b,t);
+}
+def g(k:!ℕ,a:𝔹,b:𝔹){
+	t:=!b;
+	i:=0;
+	while i<3{
+		y:=1:𝔹;
+		if i=k{
+			a:=X(a);
+			(u,v):=measure(y,t);
+			return (a,b,u:𝔹);
+		}
+		if i=2{ return (a,b,0:𝔹); }
+		i+=1;
+	}
+	return (a,b,t);
+}
+def main(){
+	return (f(5,H(0:𝔹),H(0:𝔹)),g(1,0:𝔹,1:𝔹),g(5,0:𝔹,1:𝔹));
+}

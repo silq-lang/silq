@@ -3,15 +3,15 @@
 def f(x:𝔹,b:!𝔹)mfree:𝔹{ if b { x:=X(x); } return x; }
 
 def g1(q:𝔹,r:!𝔹^2)mfree{
-	with{ q:=f(q,r[0]); k:=r; }do q:=X(q);
+	with{ q:=f(q,dup(r[0])); k:=r; }do q:=X(q);
 	return q;
 }
 def g2(q:𝔹,r:!𝔹^2)mfree{
-	with{ k:=dup(r); q:=f(q,r[1]); }do q:=X(q);
+	with{ k:=dup(r); q:=f(q,dup(r[1])); }do q:=X(q);
 	return q;
 }
 def g3(q:𝔹,r:!ℕ)mfree{
-	with{ q:=f(q,(r as !uint[2])[0]); k:=r; }do q:=X(q);
+	with{ q:=f(q,dup((r as !uint[2])[0])); k:=r; }do q:=X(q);
 	return q;
 }
 def g4(){
@@ -50,7 +50,7 @@ def pauli_exp[n:!ℕ](qs:𝔹^n,θ:!ℝ,r:!ℕ,s:!ℕ) mfree:𝔹^n{
 	else{
 		target := identity_string(r,s);
 		with for j in [0..n){
-			qs[j] := pauli_basis_change(qs[j],(r as !uint[n])[j],(s as !uint[n])[j]);
+			qs[j] := pauli_basis_change(qs[j],dup((r as !uint[n])[j]),dup((s as !uint[n])[j]));
 			if j!=target{qs := cnot_col(qs,r,s,j,target);}
 		}do qs[target] := rotZ(-2*θ,qs[target]);
 	}
