@@ -1,0 +1,12 @@
+// args: --run
+
+def f(a:!ℤ,s:!ℤ,b:!ℤ){
+	r:=[];
+	for i in (a..s..b){ r~=[i]; } /// warning
+	return r;
+}
+def main(){
+	assert(f(-4,2,1)=[-2,0]);
+	assert(f(-5,3,-2)=[-4]);
+	assert(f(1,-2,-4)=[0,-2]);
+}

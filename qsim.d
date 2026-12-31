@@ -81,8 +81,8 @@ class LocalizedException: Exception{
 		this.loc=loc;
 	}
 }
-LocalizedException localizedException(Exception e,Location loc){
-	if(auto r=cast(LocalizedException)e) return r;
+Exception localizedException(Exception e,Location loc){
+	if(cast(LocalizedException)e||!loc.line) return e; // (the latter in an expression without a location, e.g., the length `x.length sub 1` of `x[1..x.length]` in an inferred type: at the expression around it)
 	return new LocalizedException(e,loc);
 }
 version=LOCALIZE;
@@ -3500,10 +3500,18 @@ struct Interpreter(QState){
 		return result;
 	}
 
+	bool inType=false; // (a number in a type is evaluated)
+	static MapSX!(string,QState.Value) typeCallCache; // (the values of the calls in types, for each function with its arguments)
+	QState.Value runTypeNumber(Expression e){
+		auto previous=inType;
+		inType=true;
+		scope(exit) inType=previous;
+		return runExp(e);
+	}
 	Expression evalType(Expression type){
 		type=type.eval();
 		if(auto intTy=isFixedIntTy(type)){
-			auto len=runExp(intTy.bits);
+			auto len=runTypeNumber(intTy.bits);
 			if(!cast(LiteralExp)intTy.bits){ // TODO: this is a hack, store integer bit lengths classically instead
 				auto llen=LiteralExp.makeInteger(len.asℤ);
 				llen.loc=intTy.bits.loc;
@@ -3516,7 +3524,7 @@ struct Interpreter(QState){
 			}
 		}
 		if(auto zmodTy=isℤmodTy(type)){
-			auto vN=runExp(zmodTy.N);
+			auto vN=runTypeNumber(zmodTy.N);
 			enforce(vN.isℤ,"ill-typed argument to ",zmodTy.isStar?"`ℤstar`":"`ℤmod`");
 			auto N=vN.asℤ;
 			if(zmodTy.isStar) enforce(N!=0,"argument of `ℤstar` cannot be `0`");
@@ -3538,7 +3546,7 @@ struct Interpreter(QState){
 		}
 		if(auto vec=cast(VectorTy)type){
 			auto next=evalType(vec.next);
-			auto num=runExp(vec.num);
+			auto num=runTypeNumber(vec.num);
 			auto lnum=LiteralExp.makeInteger(num.asℤ);
 			lnum.loc=vec.num.loc;
 			return vectorTy(next,lnum);
@@ -3946,7 +3954,7 @@ struct Interpreter(QState){
 		if(auto vt=cast(VectorTy)te){
 			auto next=closeSizes(vt.next),num=vt.num;
 			if(isOpen(num)){
-				auto v=runExp(num);
+				auto v=runTypeNumber(num);
 				if(v.isValid&&v.isClassical()&&v.isℤ()) num=LiteralExp.makeInteger(v.asℤ());
 			}
 			if(next is vt.next&&num is vt.num) return te;
@@ -3969,7 +3977,7 @@ struct Interpreter(QState){
 		}
 		if(auto vt=cast(VectorTy)e){
 			auto next=part(vt.next);
-			auto num=runExp(vt.num);
+			auto num=runTypeNumber(vt.num);
 			if(!next||!num.isValid) return null;
 			auto lnum=LiteralExp.makeInteger(num.asℤ());
 			lnum.loc=vt.num.loc;
@@ -4063,7 +4071,11 @@ struct Interpreter(QState){
 			static if(language==silq) auto argumentsFirst=ce.argumentsFirst; // (see `ast.semantic_.readsOpenedWitnesses`)
 			else enum argumentsFirst=false;
 			if(argumentsFirst) arg=doIt(ce.arg);
-			fun=doIt(ce.e);
+			try fun=doIt(ce.e);
+			catch(Exception ex){
+				static if(language==silq) if(!argumentsFirst&&ce.inferredArguments) doIt(ce.arg); // (the reason, e.g., `x[1..x.length]` for the inferred type `!ℕ^(x.length sub 1)` in `dup(x[1..x.length])`)
+				throw ex;
+			}
 			if(!argumentsFirst) arg=doIt(ce.arg);
 			static if(language==silq) arg=unionArgs(ce,arg);
 			static if(language==silq) if(fun.tag==QState.Value.Tag.closure&&fun.closure.context&&fun.closure.context.tag==QState.Value.Tag.record){ // (the call removes the moved captures from the context of the function, see `passContext`: from a copy, as the value can be shared, e.g., by both branches of a quantum conditional that call it)
@@ -4072,7 +4084,11 @@ struct Interpreter(QState){
 				context.record=context.record.dup;
 				fun.closure=QState.Closure(fun.closure.fun,context);
 			}
+			string key; // (of a call in a type)
+			if(inType&&id) if(auto fd=cast(FunctionDef)id.meaning) if(cast(TopScope)fd.scope_&&isPlainClassical(arg)) key=text(cast(void*)fd," ",arg.type," ",arg);
+			if(key.length) if(auto known=typeCallCache.getPtr(key)) return ce.constLookup?*known:QState.dupValue(*known);
 			auto r=qstate.call(fun,arg,ce.type,ce.loc);
+			if(key.length&&isPlainClassical(r)) typeCallCache[key]=r;
 			if(ce.newFunctionVar) qstate.assignTo(ce.newFunctionVar.getName,fun);
 			else if(fun.tag==QState.Value.Tag.closure&&fun.closure.context&&(id?id.name !in qstate.vars:!ce.e.constLookup)) // (the call consumed the function value, e.g., a `once` lambda: its `const` captures are copies)
 				fun.forget(qstate);
@@ -4288,7 +4304,7 @@ struct Interpreter(QState){
 					auto l=runExp(range.left), s=range.step?runExp(range.step):qstate.makeInteger(ℤ(1)), r=runExp(range.right);
 					enforce(l.isℤ()&&r.isℤ()&&s.isℤ(),"non-integer vector comprehension ranges not yet supported");
 					auto lz=l.asℤ(),rz=r.asℤ(),sz=s.asℤ();
-					ℤ mz=range.leftExclusive==range.rightExclusive?(lz+rz)>>1:range.leftExclusive?rz:lz;
+					ℤ mz=range.leftExclusive==range.rightExclusive?floordiv(lz+rz,ℤ(2)):range.leftExclusive?rz:lz;
 					auto adj=floormod(mz-lz,sz);
 					if(range.leftExclusive&&adj==0) adj=sz;
 					lz+=adj;
@@ -4934,14 +4950,15 @@ struct Interpreter(QState){
 							assignTo(arg,val,[]);
 							unitArgs~=q(arg,val);
 						}
-						bool given(size_t i){ return !constForReverse[i]&&oft.isConstForReverse[i]; } // (a `moved` quantum argument whose classical value the pattern has, as the static type takes it as a classical one, e.g., `1` in `f(1,0):=y;` for `f:=g:!𝔹×!𝔹 !→mfree 𝔹×𝔹` with `def g(x:𝔹,const y:𝔹)`)
-						auto anyGiven=constForReverse.length==oft.nargs&&iota(oft.nargs).any!given;
+						auto components=constForReverse.length==1&&!constForReverse[0]&&oft.nargs>1&&iota(oft.nargs).all!(i=>!oft.isConstForReverse[i]||isType(oft.argTy(i).getQuantum())); // (the function takes all arguments as one tuple, e.g., for `f:=g:!𝔹×!𝔹 !→mfree 𝔹×𝔹` with `def g(x:𝔹×𝔹)…`)
+						bool given(size_t i){ return (components||!constForReverse[i])&&oft.isConstForReverse[i]; } // (a `moved` quantum argument whose classical value the pattern has, as the static type takes it as a classical one, e.g., `1` in `f(1,0):=y;` for `f:=g:!𝔹×!𝔹 !→mfree 𝔹×𝔹` with `def g(x:𝔹,const y:𝔹)`)
+						auto anyGiven=(components||constForReverse.length==oft.nargs)&&iota(oft.nargs).any!given;
 						if(oft.nargs&&oft.isConstForReverse.all&&!anyGiven){
 							constArg=runExp(ce.arg);
 						}else if(!oft.isConstForReverse.any&&!constForReverse.any){
 							// no const arg
 							enforce(rf.params.length==1&&equal(rft.isConst,only(false))&&!rft.isTuple,"reversed function call not yet supported"); // (the parameter is classical for a classical result)
-						}else if(!ft.isTuple){
+						}else if(!ft.isTuple||components){
 							assert(ft.nargs==1);
 							if(constForReverse[0]){
 								assert(!oft.isConstForReverse.any);
@@ -4986,6 +5003,13 @@ struct Interpreter(QState){
 								else assignTo(arg,value,replacements);
 							}
 							if(!constForReverse.any&&!anyGiven) return assignTo(ce.arg,result,replacements);
+							if(components){
+								if(oft.isConstForReverse.all) return forget(result,runExp(ce.arg).convertTo(result.type));
+								auto tpl=cast(TupleExp)ce.arg;
+								enforce(tpl&&result.tag==QState.Value.Tag.array_&&tpl.length==result.array_.length,"reversed function call not yet supported");
+								foreach(i,arg;tpl.e) assign(i,arg,result.array_[i]);
+								return;
+							}
 							if(!ft.isTuple&&anyGiven) return assign(0,ce.arg,result);
 							if(ft.nargs&&constForReverse.all){ // TODO: remove?
 								assert(rft.cod is unit);
@@ -5360,7 +5384,7 @@ struct Interpreter(QState){
 				auto z=rep.asℤ();
 				convertOnLoopEntry(re.bdy);
 				auto intp=Interpreter(functionDef,re.bdy,qstate,hasFrame);
-				foreach(x;0.ℤ..z){
+				for(ℤ x=0;x<z;++x){
 					if(opt.trace) writeln("repetition: ",x+1);
 					intp.run(retState);
 					intp.closeScope(re.bdy.blscope_);
@@ -5396,7 +5420,7 @@ struct Interpreter(QState){
 						intp.run(retState);
 						intp.closeScope(fe.bdy.blscope_);
 					};
-					ℤ mz=range.leftExclusive==range.rightExclusive?(lz+rz)>>1:range.leftExclusive?rz:lz;
+					ℤ mz=range.leftExclusive==range.rightExclusive?floordiv(lz+rz,ℤ(2)):range.leftExclusive?rz:lz;
 					auto adj=floormod(mz-lz,sz);
 					if(range.leftExclusive&&adj==0) adj=sz;
 					lz+=adj;
@@ -5406,24 +5430,24 @@ struct Interpreter(QState){
 						for(ℤ j=lz;j-cast(int)range.rightExclusive>=rz;j+=sz) mixin(body_);
 					}
 					qstate=intp.qstate;
-				}else{
-					enforce(0,"non-integer for ranges not yet supported");
-					/+auto loopIndex=fe.leftExclusive?l.floor()+1:l.ceil();
-					auto bound=fe.rightExclusive?r.ceil()-1:r.floor();
+				}else{ // (rational or real bounds)
+					enforce(s.isℤ(),"non-integer step of a loop");
+					auto aligned=range.leftExclusive==range.rightExclusive?((l+r)/qstate.makeInteger(ℤ(2))).floor():range.leftExclusive?r:l;
+					auto adj=(aligned-l)%s;
+					if(range.leftExclusive&&adj.compare!"=="(qstate.makeInteger(ℤ(0))).asBoolean) adj=s;
+					auto j=l+adj;
+					bool up=s.asℤ()>=0;
+					convertOnLoopEntry(fe.bdy);
 					auto intp=Interpreter(functionDef,fe.bdy,qstate,hasFrame);
-					qstate.state=typeof(qstate.state).init;
-					for(int x=0;;++x){
-						auto ncond=bound.lt(loopIndex+x);
-						auto othwThen=intp.qstate.split(ncond);
-						qstate += othwThen[0];
-						intp.qstate = othwThen[1];
-						//intp.qstate.error = zero;
-						if(intp.qstate.unreachable) break;
-						intp.qstate.assignTo(fe.var.name,loopIndex+x);
-						if(opt.trace) writeln("repetition: ",x+1);
+					for(;;j=j+s){
+						auto first=up?j:r,second=up?r:j;
+						if(!(range.rightExclusive?first.compare!"<"(second):first.compare!"<="(second)).asBoolean) break;
+						if(opt.trace) writeln("loop-index: ",j);
+						intp.qstate.assignTo(fe.loopVar.getName,j.convertTo(fe.loopVar.vtype));
 						intp.run(retState);
 						intp.closeScope(fe.bdy.blscope_);
-					}+/
+					}
+					qstate=intp.qstate;
 				}
 			}else{
 				enforce(0,"non-ranged for loops not yet supported");

@@ -1,0 +1,10 @@
+// args: --run
+
+def main(){
+	xs:=[H(0:𝔹)];
+	z:=0:!ℕ;
+	with{ ys:=let{ r:=[]; r~=[H(dup(xs[0]))]; } in r; }do{ z+=ys.length; }
+	with{ ys:=let{ r:=[]; for i in 0..2{ r:=[H(dup(xs[0]))]~r; } } in r; }do{ z+=ys.length; }
+	with{ ys:=let{ r:=vector(1,0:!𝔹); for i in 0..1{ r~=[H(dup(xs[i]))]; } } in r; }do{ z+=ys.length; }
+	return (xs,z);
+}

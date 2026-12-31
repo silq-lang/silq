@@ -1,0 +1,20 @@
+
+def f(xs:𝔹^3,c:!𝔹)mfree{
+	return [H(x)
+		for x in xs /// error
+		if c]; /// note
+}
+def g(xs:𝔹^3)mfree{
+	return [(H(x),j)
+		for x in xs /// error
+		for j in 0..2]; /// note
+}
+def h(q:𝔹)mfree{ /// error
+	return [X(q)
+		for i in 0..3
+		if i%2=0]; /// note
+}
+def k(xs:𝔹^3)mfree{
+	ys:=[H(x) for x in xs if true]; /// error
+	return xs; /// error
+}

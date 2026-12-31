@@ -1,0 +1,20 @@
+// args: --run
+
+def f(n:!ℕ,q:𝔹)mfree{
+	r:=[q];
+	for i in 0..n{ r~=[H(0:𝔹)]; }
+	return r;
+}
+def g(const n:!ℕ)mfree:𝔹^(n+1) ⇒ [H(0:𝔹) for i in 0..n+1];
+def h(const n:!ℕ,b:𝔹)mfree:𝔹×𝔹^n ⇒ (b,vector(n,0:𝔹));
+def main(){
+	q:=H(0:𝔹);
+	r:=f(2,q);
+	q:=reverse(f)(2,r);
+	s:=g(2);
+	k:=reverse(g);
+	k(2,s);
+	t:=h(3,q);
+	q:=reverse(h)(3,t);
+	return q;
+}

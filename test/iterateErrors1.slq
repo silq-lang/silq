@@ -1,0 +1,12 @@
+
+def f(n:!ℕ){
+	s:=0;
+	for j in n{ s+=j; } /// error
+	return s;
+}
+def g(const x:uint[3])qfree ⇒ [dup(y) for y in x]; /// error
+def h(xs:!ℕ×𝔹)mfree ⇒ [x for x in xs]; /// error
+def k(f:!ℕ!→!ℕ){
+	for x in f{ } /// error
+}
+def l(n:!ℕ) ⇒ [i for i in 0..n for j in i]; /// error

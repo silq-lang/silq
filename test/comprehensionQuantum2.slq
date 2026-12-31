@@ -1,0 +1,13 @@
+// args: --run
+
+def parity[n:!ℕ](const xs:𝔹^n)lifted{
+	r:=false:𝔹;
+	for x in [xs[i]⊕xs[j] for i in 0..n for j in 0..i if (i+j)%2=1]{ r⊕=x; }
+	return r;
+}
+def main(){
+	xs:=[H(0:𝔹),0:𝔹,1:𝔹];
+	xs[1]:=X(xs[1]);
+	p:=parity(xs);
+	return (xs,p);
+}

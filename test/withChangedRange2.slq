@@ -1,0 +1,12 @@
+// args: --run
+
+def main(){
+	n:=1;
+	with{
+		r:=[];
+		for i in 0..n{ r~=[H(0:𝔹)]; } /// run_error
+	}do{
+		n+=r.length;
+	}
+	return n;
+}

@@ -1,0 +1,21 @@
+// args: --run
+
+def main(){
+	xs:=[H(0:𝔹)];
+	k:=2;
+	c:=false;
+	z:=0:!ℕ;
+	with{
+		r:=[];
+		if !c{ repeat k{ r~=[H(dup(xs[0]))]; } }
+	}do{ z+=r.length; }
+	with{
+		r:=[];
+		if !c{ for i in 0..z sub k{ r~=[(H(0:𝔹),1)]; } }
+	}do{ z+=r.length; }
+	with{
+		r:=[];
+		for i in 0..k{ if i%2=0{ r:=r~[H(dup(xs[0])),1:𝔹]; } }
+	}do{ z+=r.length; }
+	return (xs,z);
+}

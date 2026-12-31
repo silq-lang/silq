@@ -1,0 +1,35 @@
+
+def f(xs:𝔹^3)qfree{
+	r:=[];
+	for x /// error
+		in xs{ /// note
+		r~=[dup(x)];
+	}
+	return r;
+}
+def g(xs:𝔹^3)qfree{
+	return [dup(x)
+		for x /// error
+		in xs]; /// note
+}
+def h(xs:(𝔹×𝔹)^3)mfree{
+	return [H(x)
+		for (x,y) /// error
+		in xs /// note
+		if true]; /// note
+}
+def k(n:!ℕ)mfree{
+	for i in 0..n{ /// note
+		x:=H(0:𝔹); /// error
+	}
+	if n=1{ /// note
+		y:=H(0:𝔹); /// error
+	}
+	return n;
+}
+def l(q:𝔹,c:!𝔹){ /// error
+	if c{ /// note
+		measure(q);
+	}
+	return c;
+}

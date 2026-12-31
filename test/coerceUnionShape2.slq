@@ -1,0 +1,4 @@
+// args: --run
+
+def f(xs:𝔹[]) ⇒ xs coerce ⋃[i:!ℕ]. 𝔹^(2·i+1); /// run_error
+def main() ⇒ f([1:𝔹,1:𝔹]);

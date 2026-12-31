@@ -1,0 +1,13 @@
+// args: --run
+
+def size(n:!ℕ){ assert(n>0); return n; }
+def f(n:!ℕ){
+	r:=[]:!𝔹[];
+	if n>0{ r=vector(size(n),true):!𝔹^size(n); }
+	for i in 0..n{ r~=vector(size(n),false):!𝔹^size(n); }
+	return r;
+}
+def main(){
+	assert(f(0)=[]);
+	return f(2);
+}

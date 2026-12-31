@@ -1,0 +1,16 @@
+// args: --run
+
+def f(n:!ℕ) ⇒ [i for i in 0..n/2];
+def g(n:!ℕ) ⇒ [i for i in (0..n/2]];
+def h(n:!ℕ) ⇒ [i for i in [n/2..-2..0)];
+def k(n:!ℕ){
+	s:=0:!ℝ;
+	for i in 0..min(n,2){ s+=i; }
+	return s;
+}
+def main(){
+	assert([f(3),f(4)]=[[0,1],[0,1]]);
+	assert([g(3),g(4)]=[[1/2,3/2],[1,2]]);
+	assert(h(9)=[9/2,5/2,1/2]);
+	assert([k(1),k(5)]=[0,1]);
+}

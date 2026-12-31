@@ -1,0 +1,38 @@
+// args: --run
+
+def f(n:!ℕ):!ℕ^n{
+	r:=[];
+	for i in 0..n{ r~=[i]; }
+	return r;
+}
+def g(n:!ℕ):!ℕ^(n+(n+1) div 2){
+	r:=[];
+	for i in 0..n{
+		if i%2=0{ r~=[i,i]; }
+		else{ r~=[i]; }
+	}
+	return r;
+}
+def h(n:!ℕ,m:!ℕ):!ℕ^(n·(m+1)+1){
+	r:=[m];
+	for i in 0..n{
+		repeat m{ r~=[i]; }
+		r=[0]~r;
+		r=dup(r);
+	}
+	return r;
+}
+def k(n:!ℕ):!ℕ^(2·n){
+	r:=[];
+	repeat n{
+		r~=[1];
+		r=[2]~r;
+	}
+	return r;
+}
+def main(){
+	assert(f(3)=[0,1,2]);
+	assert(g(3)=[0,0,1,2,2]);
+	assert(h(2,2)=[0,0,2,0,0,1,1]);
+	assert(k(2)=[2,2,1,1]);
+}

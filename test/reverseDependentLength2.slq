@@ -1,0 +1,10 @@
+// args: --run
+
+def f(const n:!ℕ,b:𝔹)mfree:𝔹×𝔹^n ⇒ (b,[H(0:𝔹) for i in 0..n]);
+def main(){
+	g:=reverse(f); /// run_error
+	q:=H(0:𝔹);
+	r:=f(2,q);
+	q:=g(3,r);
+	return q;
+}

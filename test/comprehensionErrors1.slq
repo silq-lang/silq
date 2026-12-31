@@ -1,0 +1,10 @@
+
+def f(const xs:𝔹^3)qfree ⇒ [dup(x) for x in xs if x]; /// error
+def g(const xs:uint[2]^3)qfree ⇒ [dup(x) for x in xs if x=1 for i in 0..2]; /// error
+def h(n:!ℕ) ⇒ [i for i in 0..n if i]; /// error
+def k(n:!ℕ) ⇒ [i for i in 0..n if j=2]; /// error
+def l(n:!ℕ)mfree ⇒ [i for i in 0..n if measure(H(0:𝔹))]; /// error
+def m(xs:𝔹^3)mfree ⇒ [x for x in xs if X(x)]; /// error
+def p(n:!ℕ)qfree ⇒ [H(0:𝔹) for i in 0..n if i=1]; /// error
+def q(n:!ℕ) ⇒ [j for i in j..n for j in 0..i]; /// error
+def r(n:!ℕ) ⇒ [i for i in 0..n, i>2]; /// error

@@ -406,7 +406,7 @@ final class Value {
 		return v;
 	}
 
-	static Value newFunction(ScopeWriter sc, FunctionInfo fi, Value[] constCaptures, Value[] movedCaptures, CReg[] constQTypes, CReg[] movedQTypes) { // (`constQTypes`, `movedQTypes`: the quantum types of the captures, as their values were taken, see `getFunc`)
+	static Value newFunction(ScopeWriter sc, FunctionInfo fi, Value[] constCaptures, Value[] movedCaptures, CReg[] constQTypes, CReg[] movedQTypes, CReg[] typeCalls) { // (`constQTypes`, `movedQTypes`: the quantum types of the captures, as their values were taken, see `getFunc`)
 		auto cCapR = appender!(CReg[]);
 		void prepareCaptures(CapInfo[] info, Value[] captures, CReg[] qtypes, ref Appender!(CReg[]) qCapT, ref Appender!(QReg[]) qCapR) {
 			foreach(i, cap; info) {
@@ -433,6 +433,7 @@ final class Value {
 		auto qCapMovedT = appender!(CReg[]);
 		auto qCapMovedR = appender!(QReg[]);
 		prepareCaptures(fi.movedCaptures, movedCaptures, movedQTypes, qCapMovedT, qCapMovedR);
+		cCapR.put(typeCalls);
 
 		auto v = new Value();
 		v._creg = sc.ccg.funcPack(fi.indirectName, cCapR[]);
@@ -2876,6 +2877,7 @@ class ScopeWriter {
 		this.detPassthrough = true;
 		this.inStmt = parent.inStmt;
 
+		this.sharesCalls = parent.sharesCalls;
 		this.condMemo = parent.condMemo;
 		this.condShared = parent.condShared;
 		this.recordCond = parent.recordCond;
@@ -2901,6 +2903,7 @@ class ScopeWriter {
 		auto subsc = new ScopeWriter(null, this);
 		subsc.qcg = new QCGen(ccg, null);
 		subsc.qcg.inType = true;
+		subsc.sharesCalls = false;
 		subsc.inStmt = false;
 		return subsc;
 	}
@@ -3494,6 +3497,14 @@ class ScopeWriter {
 		return valDup(v);
 	}
 
+	CReg[] defineTypeCalls(FunctionInfo fi) { // (the parameters of the code of the function `fi` for the values of `FunctionInfo.typeCalls`)
+		return fi.typeCalls.map!((ei) {
+			auto r = new CReg();
+			cachedCalls[ei] = TypeCall(r, true);
+			return r;
+		}).array;
+	}
+
 	Value getFunc(ast_decl.FunctionDef fd, bool isDup, ast_exp.Identifier[] recaptures) {
 		auto fi = ctx.getFunctionInfo(fd);
 		Value[] makeCaptures(CapInfo[] info, out CReg[] qtypes) {
@@ -3555,7 +3566,7 @@ class ScopeWriter {
 		CReg[] constQTypes, movedQTypes;
 		auto constCaptures = makeCaptures(fi.constCaptures, constQTypes);
 		auto movedCaptures = makeCaptures(fi.movedCaptures, movedQTypes);
-		return Value.newFunction(this, fi, constCaptures, movedCaptures, constQTypes, movedQTypes);
+		return Value.newFunction(this, fi, constCaptures, movedCaptures, constQTypes, movedQTypes, fi.typeCalls.map!(ei => typeCall(ei)).array);
 	}
 
 	void checkEmpty(bool isAbort) {
@@ -5320,6 +5331,11 @@ class ScopeWriter {
 	}
 
 	Value implExpr(ast_exp.VectorTy e) {
+		if(sharesCalls) { // (first, as the type uses their values)
+			genExpr(e.next);
+			genExpr(e.num);
+			return implType(e);
+		}
 		auto r = implType(e);
 		if(!qcg.inType) {
 			genExpr(e.next);
@@ -5418,11 +5434,11 @@ class ScopeWriter {
 		assert(conv, format("bad conversion %s -> %s", e.e.type, e.type));
 		auto late = ast_sem.readsOpenedWitnesses(e.t, e.e); // (the type mentions the witnesses of values that the expression opens, see `ast_exp.OpenExp`)
 		if(!qcg.inType && !late) {
-			genExpr(e.t);
+			genTypeExpr(e.t);
 		}
 		auto v = genExpr(e.e);
 		if(!qcg.inType && late) {
-			genExpr(e.t);
+			genTypeExpr(e.t);
 		}
 		return genConvert(conv, v);
 	}
@@ -5645,8 +5661,9 @@ class ScopeWriter {
 				case "\u2124mod":
 				case "\u2124star": {
 					if(!e.arg.isDeterministic()) return implNondetType(e);
+					if(sharesCalls) genExpr(e.arg);
 					auto r = getRTTI(e).packed; // (before its argument consumes variables that it mentions, as for `ast_exp.VectorTy`, e.g., `uint[move(n)]`)
-					if(!qcg.inType) {
+					if(!qcg.inType && !sharesCalls) {
 						genExpr(e.arg);
 					}
 					return valNewC(r);
@@ -5673,6 +5690,21 @@ class ScopeWriter {
 			}
 		}
 
+		bool shares = qcg.inType && !inStmt;
+		if((shares || sharesCalls) && isTypeCall(e)) {
+			auto ei = ctx.exprEval(e);
+			if(isTypeCall(ei.expr)) {
+				if(shares) return valNewC(typeCall(ei));
+				if(auto p = cachedCall(ei, true)) return valNewC(p.value);
+				auto r = genCallValue(e);
+				cachedCalls[ei] = TypeCall(r.creg, true);
+				return r;
+			}
+		}
+		return genCallValue(e);
+	}
+
+	Value genCallValue(ast_exp.CallExp e) {
 		final switch(ast_sem.isBuiltInCall(e)) {
 			case ast_sem.BuiltIn.none:
 				break;
@@ -7403,10 +7435,10 @@ class ScopeWriter {
 		auto ltpl = cast(ast_exp.TupleExp) e.e1, tae = cast(ast_exp.TypeAnnotationExp) e.e2, rtpl = cast(ast_exp.TupleExp) tae.e;
 		auto lt = (pack ? e.opened[1] : tae.type).isTupleTy(); // (the member that the definition opens)
 		auto late = ast_sem.readsOpenedWitnesses(tae.t, rtpl); // (as for the annotation of the tuple, see `implExpr`)
-		if(!qcg.inType && !late) genExpr(tae.t);
+		if(!qcg.inType && !late) genTypeExpr(tae.t);
 		Expression[] types;
 		auto values = genComponents(rtpl, types);
-		if(!qcg.inType && late) genExpr(tae.t);
+		if(!qcg.inType && late) genTypeExpr(tae.t);
 		if(pendingAbort) { // (the definition aborts within, as others, see `implStmt(DefineExp)`)
 			foreach(v; values) valDeallocError(v);
 			return true;
@@ -8255,6 +8287,56 @@ class ScopeWriter {
 			exc.msg = format("%s\nat %s, zmod N: %s", exc.msg, e.loc, e);
 			throw exc;
 		}
+	}
+
+	static struct TypeCall { // (the value of a call in a type)
+		CReg value;
+		bool run; // (also its effect, i.e., whether it fails)
+	}
+
+	static bool isTypeCall(Expression e) { // (a call that types run once, see `typeCall`: not of the functions of the prelude and of operators)
+		auto ce = cast(ast_exp.CallExp) e;
+		if(!ce || ce.isClassical_ || !ce.isSemCompleted() || !ce.type || ast_ty.isEmpty(ce.type)) return false;
+		if(cast(ast_ty.ProductTy) ast_exp.unfoldTypeVariable(ce.type) || !typeHasClassical(ce.type) || typeHasQuantum(ce.type) || !ce.isDeterministic()) return false;
+		Expression f = ce.e;
+		while(auto sube = cast(ast_exp.CallExp) f) f = sube.e;
+		auto id = cast(ast_exp.Identifier) f;
+		if(!id || !id.meaning || ast_sem.isBuiltIn(id) != ast_sem.BuiltIn.none) return false;
+		auto tsc = cast(ast_scope.TopScope) id.meaning.scope_;
+		return !tsc || !util.among(tsc.moduleName, ".prelude", ".operators");
+	}
+
+	TypeCall* cachedCall(ExprInfo ei, bool run) {
+		for(auto par = this; par; par = par.parent) {
+			if(auto p = par.cachedCalls.getPtr(ei)) if(p.run || !run) return p;
+		}
+		return null;
+	}
+
+	CReg typeCall(ExprInfo ei) {
+		if(auto p = cachedCall(ei, false)) return p.value;
+		auto sc = evalScope(ei);
+		auto subsc = sc.typeScope();
+		auto r = subsc.genCallValue(cast(ast_exp.CallExp) ei.expr).creg;
+		subsc.checkEmpty(false);
+		sc.cachedCalls[ei] = TypeCall(r, false);
+		return r;
+	}
+
+	Value genTypeExpr(Expression e) { // (a type outside of types: its calls run here unless they have been run before)
+		bool calls = false;
+		if(!qcg.inType) foreach(x; e.subexpressions) {
+			auto id = cast(ast_exp.Identifier) x;
+			if(cast(ast_exp.LetExp) x || cast(ast_exp.LambdaExp) x || cast(ast_exp.OpenExp) x || id && !id.constLookup && !id.implicitDup && cast(ast_decl.VarDecl) id.meaning) { // (it consumes or defines variables)
+				calls = false;
+				break;
+			}
+			if(isTypeCall(x)) calls = true;
+		}
+		auto prev = sharesCalls;
+		sharesCalls = calls;
+		scope(exit) sharesCalls = prev;
+		return genExpr(e);
 	}
 
 	CReg getExprNat(Expression expr) {
@@ -9794,6 +9876,8 @@ private:
 	CReg pendingAbort; // (a `let` within the current statement aborts, so the statement aborts as well)
 
 	MapSX!(ExprInfo,CReg) cachedNat;
+	MapSX!(ExprInfo,TypeCall) cachedCalls;
+	bool sharesCalls = false; // (outside of types, for the code of a type, see `genTypeExpr`)
 	MapSX!(ExprInfo,RTTI) cachedRTTI;
 
 	IdMapSX!(Expression, Value)* condMemo;
@@ -11002,6 +11086,7 @@ class FunctionInfo {
 	ast_ty.CaptureAnnotation captureAnnotation;
 	CapInfo[] constCaptures;
 	CapInfo[] movedCaptures;
+	ExprInfo[] typeCalls; // (the calls in the types of the captures, and in the types of the parameters and the result of the function of a lowered loop, that only depend on variables from outside: the context holds their values as well, see `ScopeWriter.typeCall`)
 	ParamInfo[] params;
 	bool retHasClassical, retHasQuantum;
 	bool isExtern;
@@ -11240,6 +11325,21 @@ class Writer {
 			}
 			fi.constCaptures = constCaptures[];
 			fi.movedCaptures = movedCaptures[];
+			void addCalls(Expression e) {
+				if(cast(ast_ty.ProductTy) e || cast(ast_ty.UnionTy) e || cast(ast_exp.LetExp) e || cast(ast_exp.LambdaExp) e) return; // (which bind variables)
+				if(!ScopeWriter.isTypeCall(e)) {
+					foreach(x; e.components) addCalls(x);
+					return;
+				}
+				foreach(id; ast_ty.freeIdentifiers(e)) if(!id.meaning || !id.meaning.scope_ || id.meaning.scope_.isNestedIn(fd.fscope_)) return;
+				auto ei = exprEval(e);
+				if(ScopeWriter.isTypeCall(ei.expr) && !fi.typeCalls.canFind!((a, b) => a is b)(ei)) fi.typeCalls ~= ei;
+			}
+			foreach(cap; chain(fi.constCaptures, fi.movedCaptures)) addCalls(typeForDecl(cap.innerDecl));
+			if(fd.lowersLoop) {
+				foreach(param; fd.params) addCalls(typeForDecl(param));
+				addCalls(fd.ret);
+			}
 		}
 		return fi;
 	}
@@ -11316,6 +11416,7 @@ class Writer {
 		auto qcArgs = appender!(QReg[]);
 		auto qiArgs = appender!(QReg[]);
 
+		auto typeCalls = sc.defineTypeCalls(fi);
 		foreach(cap, isMoved; chain(zip(fi.constCaptures, repeat(false)), zip(fi.movedCaptures, repeat(true)))) {
 			if(!cap.innerDecl) {
 				assert(fi.isExtern, "only extern functions have fake captures");
@@ -11331,9 +11432,10 @@ class Writer {
 				else qcArgs.put(v.qreg);
 			} else assert(!v.hasQuantum);
 		}
+		cArgs.put(typeCalls);
 		foreach(i, param; fi.params) {
 			auto d = fd.params[i];
-			sc.genExpr(d.vtype);
+			sc.genTypeExpr(d.vtype);
 			auto v = sc.defineParam(d);
 			if(param.hasClassical) cArgs.put(v.creg);
 			if(param.hasQuantum) {
@@ -11344,7 +11446,7 @@ class Writer {
 			}
 		}
 
-		sc.genExpr(fd.rret ? fd.rret : fd.ret);
+		sc.genTypeExpr(fd.rret ? fd.rret : fd.ret);
 
 		auto res = sc.genStmt(fd.body_);
 		assert(!res.mayPass, format("function %s did not return", fd.name));
@@ -11382,6 +11484,7 @@ class Writer {
 		auto qiCapT = appender!(CReg[]);
 		auto qiCapR = appender!(QReg[]);
 
+		auto typeCalls = sc.defineTypeCalls(fi);
 		foreach(cap, isMoved; chain(zip(fi.constCaptures, repeat(false)), zip(fi.movedCaptures, repeat(true)))) {
 			if(!cap.innerDecl) {
 				assert(!cap.hasQuantum, "fake capture with quantum component");
@@ -11410,6 +11513,7 @@ class Writer {
 				assert(0, "Capture has no quantum component but argument does");
 			}
 		}
+		cCap.put(typeCalls);
 
 		QReg qcCap = new QReg();
 		QReg qiCap = new QReg();

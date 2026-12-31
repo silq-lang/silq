@@ -1,0 +1,11 @@
+// args: --run
+
+def size(n:!ℕ){
+	assert(n>0); /// run_error
+	return n;
+}
+def f(n:!ℕ){
+	x:=[]:!𝔹[] coerce !𝔹^size(n);
+	return x.length;
+}
+def main() ⇒ f(0);

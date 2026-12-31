@@ -1,0 +1,12 @@
+// args: --run
+
+def map[a:!*,b:!*,n:!ℕ](f:a!→b,xs:a^n) ⇒ [f(x) for x in xs];
+def fold[a:!*,b:!*,n:!ℕ](f:b×a!→b,x:b,xs:a^n){
+	for y in xs{ x:=f(x,y); }
+	return x;
+}
+def main(){
+	assert(map((n:!ℕ)⇒[i for i in 0..n],[1,2])=[[0],[0,1]]);
+	assert(map((n:!ℕ)⇒vector(n,1),[]:!ℕ^0)=[]);
+	assert(fold((xs:!ℕ[],n:!ℕ)⇒xs~[i for i in 0..n],[]:!ℕ[],[1,2])=[0,0,1]);
+}

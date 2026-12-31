@@ -1,0 +1,19 @@
+// args: --run
+
+def f(n:!ℕ) ⇒ [[(i,j) for j in 0..n if i<j] for i in 0..n];
+def g(n:!ℕ) ⇒ [[j for j in 0..i if j%2=0] for i in 0..n if i≠1];
+def h(xs:!ℕ[],n:!ℕ){
+	s:=0;
+	for x in [x·y for x in xs for y in 0..n if (x+y)%2=0]{ s+=x; }
+	return s;
+}
+def k(n:!ℕ) ⇒ [λ(x:!ℕ)⇒x+i for i in 0..n if i%2=1];
+def main(){
+	xs:=[i^2 for i in 0..10 if i%3=1];
+	assert(f(3)=[[(0,1),(0,2)],[(1,2)],[]]);
+	assert(g(4)=[[],[0],[0,2]]);
+	assert(h([1,2,3],4)=20);
+	assert([a(10) for a in k(6)]=[11,13,15]);
+	assert(xs=[1,16,49]);
+	assert([x for x in xs if x>1].length=2);
+}

@@ -1,0 +1,18 @@
+// args: --run
+
+def f[n:!ℕ](const xs:𝔹^n)qfree ⇒ [dup(xs[i]) for i in 0..n if i%2=0];
+def g(n:!ℕ)mfree ⇒ [H(0:𝔹) for i in 0..n for j in 0..i];
+def h[n:!ℕ](const xs:𝔹^n)mfree ⇒ [(H(dup(x)),j) for x in xs for j in 0..2];
+def main(){
+	xs:=[H(0:𝔹),1:𝔹,H(1:𝔹)];
+	ys:=f(xs);
+	forget(ys=f(xs));
+	h(xs):=h(xs);
+	g(3):=g(3);
+	with{
+		zs:=[H(dup(xs[i])) for i in 0..3 if i≥1];
+	}do{
+		assert(zs.length=2);
+	}
+	return [H(x) for x in xs];
+}

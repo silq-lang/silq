@@ -1,0 +1,10 @@
+
+def f(n:!ℕ){
+	def g(n:!ℕ):!ℕ^n ⇒ vector(n+1,0); /// error
+	return g(n);
+}
+def g(n:!ℕ){
+	def h[n:!ℕ](xs:!ℕ^n,ys:!ℕ^n) ⇒ xs;
+	return h([1,2],[3]); /// error
+}
+def k(f:!ℕ,g:!ℕ):!ℕ^(f·g) ⇒ vector(f+g,0); /// error

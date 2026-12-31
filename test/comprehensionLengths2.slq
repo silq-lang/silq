@@ -1,0 +1,20 @@
+// args: --run
+
+def product(n:!ℕ,m:!ℕ):(!ℕ×!ℕ)^(n·m) ⇒ [(i,j) for i in 0..n for j in 0..m];
+def pairs(n:!ℕ):(!ℕ×!ℕ)^(n·(n sub 1) div 2) ⇒ [(i,j) for i in 0..n for j in 0..i];
+def ordered(n:!ℕ):(!ℕ×!ℕ)^(n·(n sub 1) div 2) ⇒ [(i,j) for i in 0..n for j in 0..n if i<j];
+def distinct(n:!ℕ):(!ℕ×!ℕ)^(n·n sub n) ⇒ [(i,j) for i in 0..n for j in 0..n if i≠j];
+def diagonal(n:!ℕ):(!ℕ×!ℕ)^n ⇒ [(i,j) for i in 0..n for j in 0..n if i=j];
+def mixed(n:!ℕ):(!ℕ×!ℕ)^(2·((n+1) div 2)) ⇒ [(i,j) for i in 0..n if i%2=0 for j in 0..3 if j≠1];
+def sums(xs:!ℕ[],ys:!ℕ^2):!ℕ^(2·xs.length) ⇒ [x+y for x in xs for y in ys];
+def triples():(!ℕ^3)^2 ⇒ [(a,b,c) for c in 1..11 for b in 1..c for a in 1..b if a·a+b·b=c·c];
+def main(){
+	assert(product(2,1)=[(0,0),(1,0)]);
+	assert(pairs(3)=[(1,0),(2,0),(2,1)]);
+	assert(ordered(3)=[(0,1),(0,2),(1,2)]);
+	assert(distinct(2)=[(0,1),(1,0)]);
+	assert(diagonal(2)=[(0,0),(1,1)]);
+	assert(mixed(3)=[(0,0),(0,2),(2,0),(2,2)]);
+	assert(sums([1,2],[10,20])=[11,21,12,22]);
+	assert(triples()=[(3,4,5),(6,8,10)]);
+}

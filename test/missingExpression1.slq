@@ -1,0 +1,18 @@
+
+def f(n:!ℕ){
+	x:=[i for i in ]; /// error
+	y:=[i for i in 0..n if]; /// error
+	return x~y;
+}
+def g(n:!ℕ){
+	x:=[n,n+]; /// error
+	y:=(n·); /// error
+	z:=max(n-,2); /// error
+	return x~[y,z];
+}
+def h(n:!ℕ){
+	if { return n; } /// error
+	for i in { n+=1; } /// error
+	x:=n+; /// error
+	return n;
+}

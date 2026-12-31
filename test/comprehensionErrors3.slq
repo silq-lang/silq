@@ -1,0 +1,10 @@
+
+def f(n:!ℕ){
+	x:=[i if i>2 for i in 0..n]; /// error
+	y:=[i if i>2 for i in 0..n for j in 0..i]; /// error
+	return x~y;
+}
+def g(n:!ℕ){
+	x:=[i for i in 0..n if i>2 else 3]; /// error
+	return x;
+}

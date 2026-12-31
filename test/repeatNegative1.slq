@@ -1,0 +1,15 @@
+// args: --run
+
+def f(n:!ℤ){
+	r:=0;
+	repeat n{ r+=1; }
+	return r;
+}
+def g(n:!ℤ,q:𝔹)mfree{
+	repeat n{ q:=X(q); }
+	return q;
+}
+def main(){
+	assert([f(-2),f(0),f(3)]=[0,0,3]);
+	return (g(-1,0:𝔹),g(3,0:𝔹));
+}

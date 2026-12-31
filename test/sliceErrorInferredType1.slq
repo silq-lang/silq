@@ -1,0 +1,6 @@
+// args: --run
+
+def main(){
+	x:=[]:!ℕ[];
+	return dup(x[1..x.length]); /// run_error
+}

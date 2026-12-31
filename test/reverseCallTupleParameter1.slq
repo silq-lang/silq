@@ -1,0 +1,14 @@
+// args: --run
+
+def f(x:𝔹×𝔹)mfree{
+	(a,b):=x;
+	return (H(b),a);
+}
+def main(){
+	g:=f:!𝔹×!𝔹 !→mfree 𝔹×𝔹;
+	() := reverse(g)(1,0,g(1,0));
+	g(1,0):=g(1,0);
+	h:=f:!𝔹×𝔹 !→mfree 𝔹×𝔹;
+	h(1,y):=h(1,0);
+	return y;
+}

@@ -1,0 +1,23 @@
+// args: --run
+
+def f(n:!ℕ){
+	xs:=[n for n in 0..n if n%2=0];
+	return (n,xs);
+}
+def g(m:!ℕ,xs:!ℕ[]) ⇒ [([m for m in 0..m if m%2=0],m,x) for x in xs if x<m];
+def h(n:!ℕ){
+	i:=n+1;
+	def k(){
+		ys:=[i for i in 0..i for i in 0..i];
+		return (i,ys);
+	}
+	return k();
+}
+def main(){
+	assert(f(5)=(5,[0,2,4]));
+	assert(g(3,[2,4])=[([0,2],3,2)]);
+	assert(h(2)=(3,[0,0,1]));
+	i:=7;
+	xs:=[(i,j) for i in 0..2 for j in 0..2 if i≤j];
+	assert((i,xs)=(7,[(0,0),(0,1),(1,1)]));
+}

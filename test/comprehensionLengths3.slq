@@ -1,0 +1,20 @@
+// args: --run
+
+def f[n:!ℕ](const xs:𝔹^n)mfree:𝔹^((n+1) div 2) ⇒ [H(dup(xs[i])) for i in 0..n if i%2=0];
+def g[n:!ℕ](const xs:!ℕ^n) ⇒ (n,xs);
+def h(n:!ℕ){
+	x:=[i for i in 0..n if i%2=0]:!ℕ^((n+1) div 2);
+	y:=[i for i in 0..n if i%2=1]:!ℕ^(n div 2);
+	return (g(x),g(y));
+}
+def swap[n:!ℕ](x:𝔹^n,y:𝔹^n)qfree:𝔹^n×𝔹^n ⇒ (y,x);
+def main(){
+	assert(h(5)=((3,[0,2,4]),(2,[1,3])));
+	n:=3;
+	x:=[(i%4=0):𝔹 for i in 0..2·n if i%2=0];
+	y:=[(i%4=1):𝔹 for i in 0..2·n if i%2=1];
+	(x,y):=swap(x,y);
+	xs:=x~y;
+	f(xs):=f(xs);
+	return xs;
+}

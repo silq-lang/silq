@@ -1,0 +1,39 @@
+// args: --run
+
+def f(n:!ℕ):!ℕ^n{
+	r:=[];
+	for i in (n..-1..0]{ r~=[i]; }
+	return r;
+}
+def g(n:!ℕ,s:!ℕ,k:!ℕ):!ℕ^((n+2) div 3){
+	r:=[];
+	for i in k..3..n+k{ r~=[i]; }
+	return r;
+}
+def h(n:!ℕ,s:!ℕ):!ℕ^((n+(s sub 1)) div s){
+	r:=[];
+	for i in 0..s..n{ r~=[i]; }
+	return r;
+}
+def k(xs:!ℕ[]):!ℕ^(xs.length+1){
+	r:=[0];
+	for x in xs{ r~=[r[r.length-1]+x]; }
+	return r;
+}
+def l(n:!ℕ){
+	r:=[];
+	m:=n;
+	for i in 0..n{
+		r~=[m];
+		m+=1;
+	}
+	r:=r:!ℕ^n;
+	return (r,m);
+}
+def main(){
+	assert(f(3)=[2,1,0]);
+	assert(g(4,3,1)=[1,4]);
+	assert(h(5,2)=[0,2,4]);
+	assert(k([1,2,3])=[0,1,3,6]);
+	assert(l(2)=([2,3],4));
+}

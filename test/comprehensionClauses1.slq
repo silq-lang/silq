@@ -1,0 +1,18 @@
+// args: --run
+
+def evens(n:!ℕ) ⇒ [i for i in 0..n if i%2=0];
+def below(n:!ℕ) ⇒ [(i,j) for i in 0..n for j in 0..i];
+def primes(n:!ℕ) ⇒ [p for p in 2..n if [d for d in 2..p if p%d=0]=[]];
+def triples(n:!ℕ) ⇒ [(a,b,c) for c in 1..n for b in 1..c for a in 1..b if a^2+b^2=c^2];
+def main(){
+	assert(evens(7)=[0,2,4,6]);
+	assert(evens(0)=[]);
+	assert(below(3)=[(1,0),(2,0),(2,1)]);
+	assert(primes(20)=[2,3,5,7,11,13,17,19]);
+	assert(triples(18)=[(3,4,5),(6,8,10),(5,12,13),(9,12,15),(8,15,17)]);
+	assert([(i,j) for i in 0..4 if i%2=1 for j in 0..i if j≠1]=[(1,0),(3,0),(3,2)]);
+	assert([x+y for x in [1,2,3] for y in [10,20]]=[11,21,12,22,13,23]);
+	assert([x for xs in [[1,2],[3],[]:!ℕ^0] for x in xs]=[1,2,3]);
+	assert([a·b for (a,b) in [(1,2),(3,4),(5,6)] if a+b>3 if a<5]=[12]);
+	assert([i for i in 10..-3..0 if i≠4]=[10,7,1]);
+}

@@ -1,0 +1,22 @@
+// args: --run
+
+def f(i:!ℕ){
+	r:=[]:!ℕ[];
+	if i=0{ if 4≤i{ r~=[i-5]:!ℕ^1; } }
+	if 4≤i{ if i≤1{ r~=[i-5]:!ℕ^1; } }
+	return r;
+}
+def g(i:!ℕ,n:!ℕ){
+	r:=[]:!ℕ[];
+	if n+4≤i{ if i=n{ r~=[i-5]:!ℕ^1; } }
+	return r;
+}
+def h(n:!ℕ,m:!ℕ){
+	r:=[];
+	for i in n..1{
+		r~=[n];
+		for j in 0..i{ r~=[i-m]; }
+	}
+	return r;
+}
+def main() ⇒ (f(0),g(0,1),h(0,2));

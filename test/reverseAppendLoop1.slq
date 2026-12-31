@@ -1,0 +1,27 @@
+// args: --run
+
+def f(const xs:𝔹^2)mfree{
+	r:=[];
+	for i in 0..2{ r~=[H(dup(xs[i]))]; }
+	return r;
+}
+def g(const xs:𝔹^2,k:!ℕ,c:!𝔹)mfree{
+	r:=[];
+	for i in 0..2{ if i≥k{ r~=[H(dup(xs[i]))]; } }
+	if !c{ repeat k{ r~=[H(dup(xs[0]))]; } }
+	return r;
+}
+def h(const xs:𝔹^2,n:!ℕ)mfree{
+	r:=[0:!𝔹];
+	k:=r[0] as !ℕ;
+	for i in 0..n{ r~=[H(dup(xs[k]))]; }
+	r~=[X(dup(xs[1]))];
+	return r;
+}
+def main(){
+	xs:=[H(0:𝔹),1:𝔹];
+	f(xs):=f(xs);
+	g(xs,1,false):=g(xs,1,false);
+	h(xs,2):=h(xs,2);
+	return xs;
+}

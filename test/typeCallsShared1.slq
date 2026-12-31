@@ -1,0 +1,25 @@
+// args: --run
+
+def size(n:!ℕ){ print(n); return n+1; }
+def sizes(n:!ℕ){ return (size(n),2); }
+def flip[n:!ℕ](x:𝔹^size(n))mfree:𝔹^size(n){
+	for i in 0..x.length{ x[i]:=H(x[i]); }
+	return x;
+}
+def f(n:!ℕ)mfree{
+	x:=vector(size(n),0:𝔹):𝔹^size(n);
+	x:=flip[n](x);
+	x:=reverse(flip[n])(x);
+	def g(k:!ℕ){
+		if k=0{ return dup(x[0]); }
+		y:=X(dup(x[k%x.length]));
+		z:=g(k sub 1);
+		return y⊕z;
+	}
+	y:=[g(1),g(2)];
+	if n>1{ z:=vector(sizes(n)[1],1:𝔹):𝔹^sizes(n)[1]; }
+	else{ z:=vector(sizes(n)[0],0:𝔹):𝔹^sizes(n)[0]; }
+	for i in 0..z.length{ if x[0]{ z[i]:=X(z[i]); } }
+	return (x,y,z);
+}
+def main() ⇒ (f(1),f(2));

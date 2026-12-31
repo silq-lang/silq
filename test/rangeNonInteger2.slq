@@ -1,0 +1,20 @@
+// args: --run
+
+def f(n:!ℕ)mfree{
+	r:=[]:𝔹[];
+	for i in (0..n/2]{ r~=[rotX(i·π/4,0:𝔹)]; }
+	return r;
+}
+def main(){
+	r:=f(3);
+	f(3):=r;
+	q:=H(0:𝔹);
+	with{
+		for i in 0..3/2{ q:=rotZ(i·π/4,q); }
+		q:=H(q);
+	}do{
+		q:=X(q);
+	}
+	for i in 0..3/2{ q:=rotZ(i·π/2,q); }
+	return H(q);
+}

@@ -1,0 +1,13 @@
+// args: --run
+
+def f(xs:⋃[j:!ℕ]. (!ℕ^j)[]) ⇒ xs.length;
+def g(n:!ℕ){
+	r:=[];
+	for j in 0..n{ r=[vector(j,1),vector(j,2)]; }
+	return r;
+}
+def main(){
+	xs:=[]:!ℕ[]^0;
+	ys:=xs:⋃[j:!ℕ]. (!ℕ^j)[];
+	return (f([]),f([[1,2],[3,4]]),ys,g(0),g(3));
+}
