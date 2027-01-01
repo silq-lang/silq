@@ -1,3 +1,4 @@
+// args: --run
 
 def foo[n:!ℕ](xs:𝔹^n,t:!ℕ)⇒xs;
 def bar[k:!ℕ](xs:𝔹^k,t:!ℕ)⇒xs;
@@ -20,4 +21,10 @@ def classicalResult(){
 	n:=2;
 	x:=baz(vector(n,0),let forget(n) in 2);
 	return x;
+}
+def main(){
+	reversed();
+	renamed();
+	generic();
+	return classicalResult();
 }

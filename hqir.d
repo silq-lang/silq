@@ -4701,6 +4701,7 @@ class ScopeWriter {
 					qcg.deallocUnit(v.qreg);
 					v = Value.newReg(v.creg, null);
 				}
+				if(v.hasClassical && !typeHasClassical(outerTy2)) v = valNewQ(null, v.qreg); // (a vector without components, e.g., `x:!ℕ^0` in the body of `for i in 0..x.length{ x[i]+=1; }`, which does not run)
 				return r;
 			}
 			auto tupTy2 = outerTy2.isTupleTy();
@@ -4830,6 +4831,7 @@ class ScopeWriter {
 			auto i = idx.creg;
 			ccg.checkLtInt(true, i, len);
 			rc = ccg.boxIndex(ctypeSilqTuple, len, vc, i);
+			if(!rc) rc = classicalPlaceholder(itemTy1); // (as above: the check fails)
 		}else {
 			assert(!vc);
 		}
@@ -4931,7 +4933,13 @@ class ScopeWriter {
 			auto vecTy2 = cast(ast_ty.VectorTy) outerTy2;
 			assert(vecTy2, format("slice replacement %s -> %s", outerTy1, outerTy2));
 			CReg len = getVectorLength(vecTy1);
-			return implSliceSwapVector(v, vecTy1.next, vecTy2.next, len, sliceLen, li, ri, repl);
+			auto r = implSliceSwapVector(v, vecTy1.next, vecTy2.next, len, sliceLen, li, ri, repl);
+			if(v.hasQuantum && !typeHasQuantum(outerTy2)) { // (as for an index)
+				qcg.deallocUnit(v.qreg);
+				v = valNewC(v.creg);
+			}
+			if(v.hasClassical && !typeHasClassical(outerTy2)) v = valNewQ(null, v.qreg);
+			return r;
 		}
 		if(auto arrTy1 = cast(ast_ty.ArrayTy) outerTy1) {
 			auto arrTy2 = cast(ast_ty.ArrayTy) outerTy2;

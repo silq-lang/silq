@@ -147,12 +147,10 @@ int run(Backend backend, Expression[] exprs, Scope sc, FunctionDef fun=null){
 			sc.error("top level expression must be declaration",expr.loc);
 	}
 	if(opt.check){
-		foreach(expr;exprs){
-			if(auto fd=cast(FunctionDef)expr){
-				import ast.checker:checkFunction;
-				checkFunction(fd);
-			}
-		}
+		import ast.checker:checkFunction;
+		import ast.semantic_:orderedFunctions;
+		foreach(expr;exprs) if(auto fd=cast(FunctionDef)expr) checkFunction(fd);
+		foreach(fd;orderedFunctions) checkFunction(fd);
 	}
 	// TODO: add some backends
 	if(sc.handler.nerrors) return 1;

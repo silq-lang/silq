@@ -6,5 +6,6 @@ def coerced(n:!ℕ,k:!ℕ){
 	return x coerce !𝔹^twice(n sub k); /// run_error
 }
 def main(){
-	return coerced(1,2);
+	(n,k):=(measure(1:𝔹) as !ℕ,2);
+	return coerced(n,k);
 }

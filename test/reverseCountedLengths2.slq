@@ -1,5 +1,4 @@
-// TODO: args: --run
-// should be faster to run
+// args: --run
 
 def turned[n:!ℕ](x:𝔹^n)mfree{
 	for i in 0..n{ x[i]:=H(x[i]); }
@@ -35,9 +34,10 @@ def exchanged[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
 	return turned(b)~a;
 }
 def main(){
-	x:=[1:𝔹,0:𝔹,1:𝔹];
-	(a,b,c,d,e):=(joined[3](dup(x),1),joined[3](dup(x),0),loops[3](dup(x),3),exchanged[3](dup(x),1),exchanged[3](x,2));
-	r:=measure(reverse(joined[3])(a,1),reverse(joined[3])(b,0),reverse(loops[3])(c,3),reverse(exchanged[3])(d,1),reverse(exchanged[3])(e,2));
-	assert(r==([1,0,1],[1,0,1],[1,0,1],[1,0,1],[1,0,1]));
-	return r;
+	x:=[1:!𝔹,0:!𝔹,1:!𝔹];
+	(a,b):=(measure(reverse(joined[3])(joined[3](x,1),1)),measure(reverse(joined[3])(joined[3](x,0),0)));
+	c:=measure(reverse(loops[3])(loops[3](x,3),3));
+	(d,e):=(measure(reverse(exchanged[3])(exchanged[3](x,1),1)),measure(reverse(exchanged[3])(exchanged[3](x,2),2)));
+	assert((a,b,c,d,e)==(x,x,x,x,x));
+	return (a,b,c,d,e);
 }

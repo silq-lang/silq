@@ -1,4 +1,4 @@
-// args --run
+// args: --run
 
 def integer(n:!ℕ){ x:=3:uint[n]; return (x,move(n)); }
 def signed(n:!ℕ){ x:=-1:int[n+1]; return (x,move(n)); }

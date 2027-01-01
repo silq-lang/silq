@@ -1,0 +1,28 @@
+// args: --run
+
+def next(n:!ℕ)⇒n+1;
+def half(n:!ℕ)⇒n/2;
+def coin()⇒measure(H(0:𝔹));
+def sameCall(n:!ℕ,m:!ℕ)⇒[i for i in next(n)..next(n)+m];
+def literalLength(n:!ℕ)⇒[i for i in next(n)..next(n)+2];
+def stepped(n:!ℕ)⇒[i for i in (next(n)..2..next(n)+4]];
+def rational(n:!ℕ)⇒[i for i in 0..half(n)];
+def letBound(m:!ℕ,k:!ℕ)⇒[i for i in 0..let{ u:=(m,k)[0]; } in u+1];
+def letStepped(n:!ℕ)⇒[i for i in (0..2..let{ m:=n+1; } in m]];
+def movedBound(n:!ℕ)⇒[i for i in 0..move(n)];
+def movedStepped(n:!ℕ)⇒[i for i in (0..2..move(n)]];
+def measured(q:𝔹)⇒[i for i in 0..measure(q)+1];
+def nested(q:𝔹)⇒[[j for j in 0..i] for i in 0..measure(q)+2];
+def random(){
+	x:=[i for i in 0..coin()];
+	n:=0;
+	for i in x{ n+=1; }
+	return x.length=n;
+}
+def main(){
+	r:=(sameCall(0,2),literalLength(1),stepped(1),rational(5),letBound(2,5),letStepped(4));
+	s:=(movedBound(2),movedStepped(5),measured(1:𝔹),measured(0:𝔹),nested(1:𝔹),random());
+	assert(r==([1,2],[2,3],[4,6],[0,1,2],[0,1,2],[1,3,5]));
+	assert(s==([0,1],[1,3,5],[0,1],[0],[[],[0],[0,1]],1));
+	return (r,s);
+}

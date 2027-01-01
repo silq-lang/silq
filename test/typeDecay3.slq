@@ -1,3 +1,5 @@
+// args: --run
+
 def constLocal(){
 	n:=2;
 	const x:=vector(n,0:!ℕ);
@@ -6,6 +8,12 @@ def constLocal(){
 }
 
 def constParameter(n:!ℕ)(const x:!ℕ^n){
-	n=3; /// TODO
+	n=3;
 	return dup(x);
+}
+
+def main(){
+	r:=(constLocal(),constParameter(2)([3,4]));
+	assert(r==([0,0],[3,4]));
+	return r;
 }

@@ -1,0 +1,25 @@
+// args: --run
+
+def positive(x:!ℕ^2)⇒x[0]>0;
+def both(const x:𝔹^2)lifted⇒x[0]&x[1];
+def ifPair[n:!ℕ](x:!ℕ^n)⇒n=2&&positive(x);
+def unlessPair[n:!ℕ](x:!ℕ^n)⇒n≠2||positive(x);
+def arrays(x:!ℕ[],y:!ℕ[])⇒x.length=2&&y.length=x.length&&positive(y)&&(x.length≠y.length||positive(x));
+def quantumPair[n:!ℕ](const x:𝔹^n,const y:𝔹)lifted⇒n=2&&both(x)&&y;
+def loop(x:!ℕ[]){
+	i:=0;
+	while x.length=2&&positive(x)&&i<3{ i+=1; }
+	return i;
+}
+def conditional(c:!𝔹)(x:if c then !ℕ else !ℕ^2)⇒c&&x>0||!c&&x[1]>0;
+def main(){
+	n:=3;
+	x:=[1:𝔹,1:𝔹];
+	y:=1:𝔹;
+	r:=(ifPair([1,2]),ifPair([1,2,3]),ifPair([0,2]),unlessPair([1,2]),unlessPair([1]),unlessPair([0,2]));
+	s:=(arrays([1,2],[1,2]),arrays([1,2,3],[1]),arrays([0,2],[2,3]),measure(quantumPair(x,y)),loop([1,2]),loop([0,2]),loop([1]));
+	t:=(conditional(true)(2),conditional(false)([2,0]),conditional(false)([0,2]),n≥4&&vector(n sub 4,0).length>0,n<4||vector(n sub 4,0).length>0);
+	assert(r==(1,0,0,1,1,0)&&s==(1,0,0,1,3,0,0)&&t==(1,0,1,0,1));
+	measure(x,y);
+	return (r,s,t);
+}

@@ -1,3 +1,4 @@
+// args: --run
 
 def direct(m:!ℕ){
 	z:=vector(m+1,false);
@@ -23,4 +24,9 @@ def afterForget(m:!ℕ){ // (and the code after the forget can consume it)
 	z:=vector(m+1,false);
 	forget(z=vector(m+1,false));
 	return move(m);
+}
+def main(){
+	r:=(direct(2),constForgotten(2),tupleForgotten(2),readOnly(2),afterForget(2));
+	assert(r==(1,1,1,2,2));
+	return r;
 }

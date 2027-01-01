@@ -1,0 +1,31 @@
+// args: --run
+
+def tail[n:!ℕ](const x:!ℕ^n)⇒[x[i] for i in 1..n];
+def stated(n:!ℕ):!ℕ^(n sub 1)⇒[i for i in 1..n];
+def same[n:!ℕ](const x:!ℕ^n){
+	y:=[x[0]]~tail(x);
+	return y:!ℕ^n;
+}
+def known(n:!ℕ){
+	x:=[i for i in 4..n];
+	if n≥4{ return (x:!ℕ^(n sub 4)).length; }
+	return (x:!ℕ^0).length+10;
+}
+def shorter[n:!ℕ](x:!ℕ^(n sub 1),y:!ℕ^n)⇒x~y;
+def passed(n:!ℕ){
+	x:=[i for i in 1..n];
+	if n=5{ return x; }
+	return shorter[n](x,vector(n,0));
+}
+def joined(n:!ℕ,c:!𝔹){
+	x:=[0]~[i for i in 1..n];
+	if c{ x=vector(n,1); }
+	return x;
+}
+def sum[n:!ℕ](const x:!ℕ^n,const y:!ℕ^n)⇒[x[i]+y[i] for i in 0..n];
+def twice(n:!ℕ)⇒sum(joined(n,true),joined(n,false));
+def main(){
+	r:=(stated(3),stated(1),same([1,2,3]),same([4]),known(6),known(4),known(1),passed(3),passed(5),joined(3,true),joined(2,false),twice(3));
+	assert(r==([1,2],[],[1,2,3],[4],2,0,10,[1,2,0,0,0],[1,2,3,4],[1,1,1],[0,1],[1,2,3]));
+	return r;
+}

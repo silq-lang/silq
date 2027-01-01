@@ -1,0 +1,61 @@
+// args: --run
+
+def updated(n:!ℕ)(const x:!ℕ^n){
+	n+=1;
+	return (n,x[0],x.length);
+}
+def quantumParameter(n:!ℕ)(const x:𝔹^n){
+	m:=move(n);
+	return (m,dup(x));
+}
+def taken(n:!ℕ)(x:𝔹^n){
+	n+=x.length;
+	return (x,n);
+}
+def inLoop(n:!ℕ)(const x:!ℕ^n){
+	for i in 0..2{ n+=i+1; }
+	return [x[i%x.length]+n for i in 0..n];
+}
+def inBranch(n:!ℕ)(const x:!ℕ^n,const y:!ℕ^n){
+	if x[0]=1{ n=5; }
+	return (n,[x[i]+y[i] for i in 0..x.length]);
+}
+def exchanged(n:!ℕ,k:!ℕ)(const x:!ℕ^n):!ℕ^n{
+	(n,k)=(k,n);
+	return [x[i]+n for i in 0..k];
+}
+def curried(n:!ℕ)(const x:!ℕ^n)(const y:!ℕ^n){
+	n=3;
+	return (x[0]+y[1],n);
+}
+def recursive(n:!ℕ)(const x:!ℕ^n){
+	n+=1;
+	if x[0]=1{ return recursive(n)(x~[0]); }
+	return n;
+}
+def returned(n:!ℕ){
+	return λ(const x:!ℕ^n){ n=3; return dup(x)~[n]; };
+}
+def closure(n:!ℕ){
+	g:=λ(const x:!ℕ^n){ n=3; return x[0]+n; };
+	return (g(vector(n,2)),n);
+}
+def nested(){
+	t:=2;
+	g:=λ(x:!𝔹^t){
+		h:=λ(y:!𝔹^t){ t=3; return t+y.length; };
+		r:=h(x);
+		t=5;
+		return r+t;
+	};
+	return (g(vector(t,0)),t);
+}
+def main(){
+	(k,y):=quantumParameter(2)([1:𝔹,0:𝔹]);
+	(z,m):=taken(2)([1:𝔹,0:𝔹]);
+	r:=(updated(2)([1,2]),measure(k,y),measure(z,m),inLoop(2)([1,2]),inBranch(2)([1,2],[3,4]),inBranch(2)([2,2],[3,4]));
+	s:=(exchanged(2,7)([0,2]),curried(2)([1,2])([3,4]),recursive(2)([0,2]),returned(2)([1,2]),closure(2),nested());
+	assert(r==((3,1,2),(2,[1,0]),([1,0],4),[6,7,6,7,6],(5,[4,6]),(2,[5,6])));
+	assert(s==([7,9],(5,3),3,[1,2,3],(5,2),(10,2)));
+	return (r,s);
+}

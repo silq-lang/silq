@@ -1,3 +1,5 @@
+// args: --run
+
 def take[k:!ℕ](a:𝔹^k,b:!ℕ)⇒a;
 def count[k:!ℕ](a:𝔹^k,b:!ℕ){ measure(a); return k+b; }
 def fixedWidth(n:!ℕ){
@@ -42,4 +44,9 @@ def classicalWidth(n:!ℕ){
 	y:=(c,move(n))[0];
 	z:=y+1;
 	return z as !ℕ;
+}
+def main(){
+	r:=(fixedWidth(3),inferred(3),inferredResult(3),operand(3),dependent(3),borrowed(2),borrowedSlice(2),borrowedConditional(3),borrowedConditional(2),classicalWidth(3));
+	assert(r==(3,3,6,4,3,[0,0],([0,0],),[0,0,0],[0,0],2));
+	return r;
 }

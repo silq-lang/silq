@@ -1,0 +1,32 @@
+// args: --run
+
+def news(m:!ℕ,n:!ℕ)mfree⇒[X(0:𝔹) for i in m..n];
+def flip[n:!ℕ](x:𝔹^n)mfree{
+	for i in 1..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def rest[n:!ℕ](const x:𝔹^n)qfree⇒[dup(x[i]) for i in 1..n];
+def prepared(const n:!ℕ,const k:!ℕ)mfree{
+	x:=news(k,n);
+	if k<n{ x[0]:=X(x[0]); }
+	x~=[0:𝔹];
+	x:=flip(x);
+	return x;
+}
+def padded[n:!ℕ](x:𝔹^n,m:!ℕ)mfree⇒x~[0:𝔹 for i in n..m];
+def joined(const n:!ℕ,const k:!ℕ)mfree{
+	x:=news(k,n);
+	if k=1{ x~=[1:𝔹]; }
+	x:=padded(x,3);
+	return x;
+}
+def main(){
+	(a,b,c):=(prepared(1,3),prepared(4,2),prepared(2,2));
+	(d,e,f):=(rest(a),rest(b),rest([]:𝔹^0));
+	() := reverse(prepared)(1,3,prepared(1,3));
+	() := reverse(prepared)(4,2,prepared(4,2));
+	() := reverse(joined)(2,1,joined(2,1));
+	r:=measure(a,b,c,d,e,f,joined(0,2),joined(3,1),joined(6,1));
+	assert(r==([0],[0,0,1],[0],[],[0,1],[],[0,0,0],[1,1,1],[1,1,1,1,1,1]));
+	return r;
+}

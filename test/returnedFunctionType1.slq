@@ -1,0 +1,30 @@
+// args: --run
+
+def extended(n:!ℕ){
+	m:=n+1;
+	return λ(x:!ℕ^m)⇒x;
+}
+def produced(n:!ℕ){
+	m:=dup(n);
+	g:=λ(x:!ℕ)⇒vector(m,x);
+	return (g,m);
+}
+def changed(n:!ℕ){
+	m:=n;
+	k:=m;
+	g:=λ(const x:!ℕ^k){ m+=1; return x[0]+m; };
+	return g;
+}
+def quantumFunction(n:!ℕ){
+	m:=2·n;
+	return λ(const x:𝔹^m)lifted⇒x[0]&x[m sub 1];
+}
+def add[n:!ℕ](x:!ℕ^n,y:!ℕ^n)⇒[x[i]+y[i] for i in 0..n];
+def main(){
+	x:=vector(4,1:𝔹);
+	(p,q):=(produced(2),produced(2));
+	r:=(extended(2)([1,2,3]),add(p[0](3),q[0](4)),changed(2)([5,6]),measure(quantumFunction(2)(x)));
+	assert(r==([1,2,3],[7,7],8,1));
+	measure(x);
+	return r;
+}

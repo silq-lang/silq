@@ -1,0 +1,54 @@
+
+def register(){
+	n:=3;
+	return 0 as !uint[n sub 4]; /// error
+}
+def converted(){
+	n:=3;
+	return ([]:!ℕ[]) coerce !ℕ^(n sub 4); /// error
+}
+def component(){
+	n:=3;
+	(x,y):=(vector(n sub 4,0),1); /// error
+	return y;
+}
+def nested(){
+	n:=3;
+	return vector(2,vector(n sub 4,0)); /// error
+}
+def byCondition(n:!ℕ){
+	if n<4{
+		x:=vector(n sub 4,0); /// error
+		return x.length;
+	}
+	return n;
+}
+def declared(n:!ℕ):!ℕ^(n sub 1)⇒[i for i in 1..n];
+def call(){
+	return declared(0); /// error
+}
+def computed(){
+	n:=3;
+	x:=vector(5,0);
+	m:=n sub 1;
+	return x[n..m]; /// error
+}
+def sliceByCondition(x:!ℕ[],n:!ℕ){
+	if n>x.length{
+		return x[n..x.length]; /// error
+	}
+	return x;
+}
+def quantumSlice(){
+	n:=5;
+	x:=vector(3,0:𝔹);
+	y:=dup(x[n..3]); /// error
+	return (x,y);
+}
+def inClosure(){
+	n:=3;
+	f:=λ(){
+		return vector(n sub 4,0); /// error
+	};
+	return n;
+}

@@ -2402,10 +2402,18 @@ struct QState{
 				auto cty=ty.getClassical();
 				return makeTuple(cty,iota(tpl.length).map!(i=>zero(tpl[i])).array);
 			}
+			if(cast(ArrayTy)ty) return makeArray(ty.getClassical(),[]);
+			if(isNumericTy(ty)!=NumericType.none) return makeInteger(ℤ(0)).convertTo(ty.getClassical());
 			enforce(0,text("`__dummy` not yet supported for type `",ty,"`"));
 			assert(0);
 		}
 		return zero(type).convertTo(type);
+	}
+	static bool hasDummy(Expression type){ // (whether `makeDummy` supports the type)
+		if(isNumericTy(type)!=NumericType.none||isFixedIntTy(type)||isℤmodTy(type)||cast(ArrayTy)type) return true;
+		if(auto vec=cast(VectorTy)type) return hasDummy(vec.next);
+		if(auto tpl=type.isTupleTy()) return iota(tpl.length).all!(i=>hasDummy(tpl[i]));
+		return false;
 	}
 	static Value zeroLike(Value v,scope Value delegate(Expression) size){ // (of the shape of `v`, e.g., in place of a component that a quantum index selects)
 		if(v.tag==Value.Tag.array_) return makeArray(v.type,v.array_.map!(e=>zeroLike(e,size)).array);
@@ -3811,10 +3819,14 @@ struct Interpreter(QState){
 			}
 		}
 		if(!member){
-			auto w=runtimeWitness(value,ut,u);
-			enforce(!!w,text("cannot determine the value of `",ut.name,"` for a value of type `",value.type,"` in `",ut,"`"));
-			witness=runExp(w);
-			member=u.cod.substitute(u.name,w);
+			if(auto w=runtimeWitness(value,ut,u)){
+				witness=runExp(w);
+				member=u.cod.substitute(u.name,w);
+			}else{
+				enforce(ut.name&&!ut.cod.hasFreeVar(ut.name)&&QState.hasDummy(ut.dom),text("cannot determine the value of `",ut.name,"` for a value of type `",value.type,"` in `",ut,"`"));
+				witness=dummyValue(ut.dom); // (any value is a witness, e.g., for `3` and `⋃[v:!ℕ[]]. if x then !ℕ^v.length else !ℕ` where `x` is false)
+				member=ut.cod;
+			}
 		}
 		auto mvalue=convert?convertTo(value,member,consumeArg,checkPositiveWidth,from,bindings):unionView(value,evalType(closedType(bind(member,bindings))),false,member,from,bindings);
 		if(isOpen(ut)) if(auto cut=cast(UnionTy)evalType(closedType(bind(ut,bindings)))) ut=cut; // (the type of the pair mentions values, not the variables of this scope, e.g., `⋃[t:!ℕ^2]. 𝔹^4 × 𝔹^t[0]` for `⋃[t:!ℕ^2]. 𝔹^t'[0] × 𝔹^t[0]` in the result of a function, which its caller compares with its own type)
@@ -4307,6 +4319,7 @@ struct Interpreter(QState){
 				if(auto range=vfe.fe.aggr.isRange){
 					auto l=runExp(range.left), s=range.step?runExp(range.step):qstate.makeInteger(ℤ(1)), r=runExp(range.right);
 					enforce(l.isℤ()&&r.isℤ()&&s.isℤ(),"non-integer vector comprehension ranges not yet supported");
+					if(vfe.len) runExp(vfe.len); // (fails where the code needs that the range does not end before it starts, but it does, see `ast.semantic_.assumeOrderedRanges`)
 					auto lz=l.asℤ(),rz=r.asℤ(),sz=s.asℤ();
 					ℤ mz=range.leftExclusive==range.rightExclusive?floordiv(lz+rz,ℤ(2)):range.leftExclusive?rz:lz;
 					auto adj=floormod(mz-lz,sz);
@@ -5302,8 +5315,8 @@ struct Interpreter(QState){
 					auto cod=closeType(su.cod,&readInType);
 					if(cod.isSemCompleted()&&!cod.isSemEvaluated()) cod=cod.eval();
 					witness=runtimeWitness(rhs,unionTy(su.name,su.dom,cod),u);
-					if(!witness&&su.name&&!cod.freeIdentifiers.any!(id=>id.id==su.name)&&isSubtype(su.dom,ℤt(true))){ // (one that they eliminate, e.g., `m` in `⋃[m:!ℕ]. !ℕ^(n₍₁₎·m+1)` for `n₍₁₎=0`: any value is a witness)
-						qstate.assignTo(w.getName,qstate.makeInteger(ℤ(0)).convertTo(su.dom));
+					if(!witness&&su.name&&!cod.freeIdentifiers.any!(id=>id.id==su.name)&&QState.hasDummy(su.dom)){ // (one that they eliminate, e.g., `m` in `⋃[m:!ℕ]. !ℕ^(n₍₁₎·m+1)` for `n₍₁₎=0`: any value is a witness)
+						qstate.assignTo(w.getName,dummyValue(su.dom));
 						continue;
 					}
 				}

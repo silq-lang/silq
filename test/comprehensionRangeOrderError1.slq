@@ -1,0 +1,13 @@
+// args: --run
+
+def f(n:!ℕ){
+	x:=[i for i in 1..n];
+	y:=x.length;
+	z:=x:!ℕ^(n sub 1); /// run_error
+	return (y,z);
+}
+def main(){
+	assert(f(3)==(2,[1,2])&&f(1)==(0,[]));
+	k:=measure(0:𝔹) as !ℕ;
+	return f(k);
+}
