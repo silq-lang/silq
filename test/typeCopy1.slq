@@ -1,0 +1,62 @@
+// args: --run
+
+def f(k:!ℕ)⇒k+1;
+def operand(n:!ℕ){
+	y:=(3:!uint[n])+f(move(n));
+	return y;
+}
+def dependent(m:!ℕ){
+	y:=(vector(m,1),vector(m,2),f(move(m)));
+	return y;
+}
+def inReturn(m:!ℕ){
+	return (vector(m,1)~[1])~vector(f(move(m)),2);
+}
+def inCondition(m:!ℕ){
+	if (vector(m,1)~[1]).length=f(move(m)){ return 1; }
+	return 2;
+}
+def inLoop(m:!ℕ){
+	r:=0;
+	for i in 0..3{
+		x:=vector(m,i);
+		(y,m):=(x~vector(m,i),f(move(m)));
+		r+=y.length;
+	}
+	return (r,m);
+}
+def constVariable(m:!ℕ){
+	const z:=vector(m+1,1);
+	k:=move(m);
+	return (z.length,k);
+}
+def viaVariables(n:!ℕ){
+	y:=vector(n,1);
+	z:=y;
+	const x:=(z,1);
+	n+=1;
+	return (x,n);
+}
+def typeVariable(n:!ℕ){
+	τ:=!ℕ^n;
+	const x:=vector(n,1):τ;
+	n+=1;
+	return (x,n);
+}
+def comprehension(n:!ℕ){
+	const x:=[(n,m) for m in 0..n];
+	n+=1;
+	return (x,n);
+}
+def inBranch(n:!ℕ,b:!𝔹){
+	r:=0;
+	if b{
+		const x:=vector(n,1);
+		n+=1;
+		r=x.length;
+	}
+	return (r,n);
+}
+def main(){
+	return (operand(3),dependent(2),inReturn(2),inCondition(2),inLoop(2),constVariable(2),viaVariables(2),typeVariable(2),comprehension(2),inBranch(2,true),inBranch(2,false));
+}

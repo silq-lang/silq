@@ -1,0 +1,53 @@
+// args: --run
+
+def update(x:!𝔹){
+	y:=if x then ((1:𝔹):if x then 𝔹 else 𝔹^3) else (vector(3,0:𝔹):if x then 𝔹 else 𝔹^3);
+	if x{ y:=H(y); }
+	else{
+		y[1]:=X(y[1]);
+		for i in 0..3{ y[i]:=X(y[i]); }
+	}
+	if x{ y:=H(y); }
+	return measure(y);
+}
+def controlled(x:!𝔹,q:𝔹){
+	y:=if x then ((1:𝔹):if x then 𝔹 else 𝔹^3) else (vector(3,0:𝔹):if x then 𝔹 else 𝔹^3);
+	if q{
+		if x{ y:=X(y); }
+		else{ y[2]:=X(y[2]); }
+	}
+	return measure(y,q);
+}
+def control(x:!𝔹,q:𝔹){
+	y:=if x then (q:if x then 𝔹 else 𝔹^2) else ((q,0:𝔹):if x then 𝔹 else 𝔹^2);
+	z:=0:𝔹;
+	if x{
+		if y{ z:=X(z); }
+	}else if y[0]{ z:=X(z); }
+	return measure(y,z);
+}
+def maybeClassical(x:!𝔹,q:𝔹){
+	y:=if x then (q:if x then 𝔹 else !𝔹) else (measure(q):if x then 𝔹 else !𝔹);
+	z:=0:𝔹;
+	with{ w:=dup(y); }do{ if w{ z:=X(z); } }
+	u:=y:𝔹;
+	return measure(u,z);
+}
+def swapped(x:!𝔹,q:𝔹,r:𝔹^2){
+	if x{ return (q,r):if x then 𝔹×𝔹^2 else 𝔹^2×𝔹; }
+	return (r,q):if x then 𝔹×𝔹^2 else 𝔹^2×𝔹;
+}
+def swaps(){
+	(a,b):=swapped(true,1:𝔹,(0:𝔹,1:𝔹));
+	(c,d):=swapped(false,1:𝔹,(0:𝔹,1:𝔹));
+	return measure(a,b,c,d);
+}
+def assigned[x:!𝔹](y:if x then 𝔹^2 else !ℕ×!𝔹){
+	if x{ if y[0]{ y[1]:=X(y[1]); } }
+	else{ y=(0,false); }
+	return measure(y);
+}
+def main(){
+	return (update(true),update(false),controlled(true,1:𝔹),controlled(false,1:𝔹),controlled(true,0:𝔹),control(true,1:𝔹),control(false,1:𝔹),
+		maybeClassical(true,1:𝔹),maybeClassical(false,1:𝔹),swaps(),assigned[true]((1:𝔹,0:𝔹)),assigned[false]((5,true)));
+}

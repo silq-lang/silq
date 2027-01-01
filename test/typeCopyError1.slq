@@ -1,0 +1,17 @@
+
+def f(k:!ℕ)⇒k+1;
+def useAfterMove(m:!ℕ){
+	return (vector(m,1),move(m),m); /// error
+}
+def useAfterMove2(m:!ℕ){
+	y:=(move(m),vector(m,1)); /// error
+	return y;
+}
+def useAfterMove3(m:!ℕ){
+	y:=(3:!uint[m])+f(move(m));
+	return (y,m); /// error
+}
+def moveTwice(m:!ℕ){
+	y:=(3:!uint[m])+f(move(m))+f(move(m)); /// error
+	return y;
+}

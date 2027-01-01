@@ -1,0 +1,43 @@
+// args: --run
+
+def f(x:!𝔹,z:!𝔹):if x then if z then !ℕ else !𝔹^2 else !ℕ^2{
+	if x{
+		if z{ return 3; }
+		else{ return (true,false); }
+	}
+	return [4,5];
+}
+def use(x:!𝔹,z:!𝔹){
+	y:=f(x,z);
+	if !x{ return y[1]; }
+	if z{ return y; }
+	return if y[0] then 100 else 200;
+}
+def merge(x:!𝔹,n:!ℕ){
+	if !x{
+		if n<2{ y:=(1:𝔹,0):if !x then (if n<2 then 𝔹×!ℕ else !𝔹) else (if n<2 then !ℕ×!𝔹 else 𝟙); }
+		else{ y:=false:if !x then (if n<2 then 𝔹×!ℕ else !𝔹) else (if n<2 then !ℕ×!𝔹 else 𝟙); }
+	}else{
+		if n<2{ y:=(1,true):if !x then (if n<2 then 𝔹×!ℕ else !𝔹) else (if n<2 then !ℕ×!𝔹 else 𝟙); }
+		else{ y:=():if !x then (if n<2 then 𝔹×!ℕ else !𝔹) else (if n<2 then !ℕ×!𝔹 else 𝟙); }
+	}
+	if !x&&n<2{ y[0]:=X(y[0]); y[1]+=1; }
+	return measure(y);
+}
+def components[x:!𝔹,n:!ℕ](y:(if x then if n%2=0 then 𝔹 else !𝔹 else if n%2=0 then 𝔹 else !ℕ)^2){
+	if !x&&!(n%2=0){ y[0]=7; }
+	for i in 0..3{ if x&&n%2=0{ y[1]:=X(y[1]); } }
+	return measure(y);
+}
+def mixed[x:!𝔹,n:!ℕ](y:(if x then 𝔹 else !ℕ)×(if n<2 then 𝔹^2 else 𝟙)){
+	if x{ y[0]:=X(y[0]); }
+	else{ y[0]+=2; }
+	if n<2{ y[1][0]:=X(y[1][0]); }
+	return measure(y);
+}
+def main(){
+	return (use(true,true),use(true,false),use(false,true),f(true,false),
+		merge(true,1),merge(true,2),merge(false,1),merge(false,2),
+		components[true,2]((0:𝔹,1:𝔹)),components[true,1]((true,false)),components[false,2]((1:𝔹,0:𝔹)),components[false,3]((1,2)),
+		mixed[true,1]((0:𝔹,(1:𝔹,1:𝔹))),mixed[false,2]((3,())));
+}

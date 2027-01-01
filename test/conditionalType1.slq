@@ -1,0 +1,32 @@
+// args: --run
+
+def merged(x:!𝔹){
+	if x{
+		y:=0:if x then !ℕ else ⊥;
+	}else{
+		y:=[1,2]:if x then ⊥ else !ℕ^2;
+	}
+	return y;
+}
+def sameAnnotation(x:!𝔹){
+	if x{ y:=0:if x then !ℕ else !ℕ^2; }
+	else{ y:=[1,2]:if x then !ℕ else !ℕ^2; }
+	return y;
+}
+def expression(x:!𝔹){
+	return if x then (0:if x then !ℕ else !ℕ^2) else ([1,2]:if x then !ℕ else !ℕ^2);
+}
+def declared(x:!𝔹):if x then !ℕ else !ℕ^2{
+	if x{ return 0; }
+	return [1,2];
+}
+def measured(){
+	x:=measure(H(0:𝔹));
+	if x{ y:=0:if x then !ℕ else ⊥; }
+	else{ y:=[1,2]:if x then ⊥ else !ℕ^2; }
+	if x{ return y=0; }
+	return y==[1,2];
+}
+def main(){
+	return (merged(true),merged(false),sameAnnotation(true),sameAnnotation(false),expression(true),expression(false),declared(true),declared(false),measured());
+}

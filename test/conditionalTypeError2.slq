@@ -1,0 +1,2 @@
+
+def foo(x:!𝔹) ⇒ (if x then 2 else [0,2]):if x then !ℕ else !ℕ^2; /// error

@@ -1,0 +1,7 @@
+// args: --run
+
+def main(){
+	n:=measure(0:𝔹) as !ℕ;
+	x:=12%n; /// run_error
+	return 1;
+}

@@ -1,0 +1,36 @@
+// args: --run
+
+def known(){
+	n:=3;
+	return [i for i in 4..n];
+}
+def bounds(){
+	n:=2;
+	k:=4;
+	return ([i for i in k..n],[i for i in k..2..n],[i for i in n..-1..k],[i+j for i in k..n for j in 0..2]);
+}
+def fact(n:!ℕ){
+	if n<4{ return [i for i in 4..n]; }
+	return [n];
+}
+def fact2(m:!ℕ,n:!ℕ){
+	if n<m{ x:=[i for i in m..n]; }
+	else{ x:=[i for i in 0..n]; }
+	return x;
+}
+def appended(){
+	n:=3;
+	x:=[i for i in 4..n];
+	for i in 0..2{ x~=[i]; }
+	x~=[n];
+	return x;
+}
+def qubits(){
+	n:=1;
+	x:=[H(0:𝔹) for i in 2..n];
+	x~=[1:𝔹];
+	return measure(x);
+}
+def main(){
+	return (known(),bounds(),fact(3),fact(5),fact2(3,1),fact2(1,2),appended(),qubits());
+}

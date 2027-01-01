@@ -1,0 +1,43 @@
+// args: --run
+
+def generic[x:!𝔹](y:if x then 𝔹 else 𝔹^2)⇒measure(y);
+def inferredReturn(x:!𝔹){
+	if x{ return generic[x](1:𝔹); }
+	return if generic[x]((0:𝔹,1:𝔹))[1] then 5 else 6;
+}
+def closure(x:!𝔹,q:𝔹){
+	f:=λ(y:if x then 𝔹 else 𝔹^2)lifted⇒if x then dup(y) else y[0]&&y[1];
+	if x{ r:=f(q); }
+	else{ r:=f((q,q)); }
+	return measure(q,r);
+}
+def functions(x:!𝔹){
+	f:=if x then ((λ(y:!ℕ)⇒y+1):if x then !ℕ!→!ℕ else !ℕ^2!→!ℕ) else ((λ(y:!ℕ^2)⇒y[1]):if x then !ℕ!→!ℕ else !ℕ^2!→!ℕ);
+	if x{ return f(3); }
+	return f([4,5]);
+}
+def typeVariable(x:!𝔹,y:!𝔹^2){
+	τ:=if x then !𝔹 else !𝔹^2;
+	z:=if x then (y[0]:τ) else (y:τ);
+	if x{ return z; }
+	return z[1];
+}
+def choose[τ:type,σ:type](x:!𝔹,a:τ,b:σ)lifted:if x then τ else σ{
+	if x{ return a; }
+	return b;
+}
+def chosen(x:!𝔹){
+	a:=[4];
+	b:=[1,2,3];
+	r:=choose(x,a,b);
+	return (r==[4],r==[1,2,3],r);
+}
+def recursive(n:!ℕ):if n=0 then 𝟙 else !ℕ{
+	if n=0{ return (); }
+	if n=1{ return 1; }
+	return n·recursive(n-1);
+}
+def main(){
+	return (inferredReturn(true),inferredReturn(false),closure(true,1:𝔹),closure(false,1:𝔹),functions(true),functions(false),
+		typeVariable(true,(true,false)),typeVariable(false,(true,false)),chosen(true),chosen(false),recursive(0),recursive(4)+1);
+}

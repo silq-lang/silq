@@ -1,0 +1,67 @@
+
+def noKnowledge(x:!𝔹){
+	y:=0:if x then !ℕ else !ℕ^2; /// error
+	return y;
+}
+def wrongBranch(x:!𝔹){
+	if x{ y:=[1,2]:if x then !ℕ else !ℕ^2; } /// error
+	else{ y:=0:if x then !ℕ else !ℕ^2; } /// error
+	return y;
+}
+def f(x:!𝔹):if x then !ℕ else !ℕ^2{
+	if x{ return 0; }
+	return [1,2];
+}
+def wrongReturn(x:!𝔹):if x then !ℕ else !ℕ^2{
+	if x{ return [1,2]; } /// error
+	return 0; /// error
+}
+def operator(x:!𝔹){
+	y:=f(x);
+	return y+1; /// error
+}
+def index(x:!𝔹){
+	y:=f(x);
+	return y[0]; /// error
+}
+def otherCondition(x:!𝔹,z:!𝔹){
+	y:=f(x);
+	if z{ return y+1; } /// error
+	return 0;
+}
+def otherBranch(x:!𝔹){
+	y:=f(x);
+	if x{ return y[0]; } /// error
+	return y+1; /// error
+}
+def changedCondition(x:!𝔹){
+	y:=f(x);
+	x=!x;
+	if x{ return y+1; } /// error
+	return 0;
+}
+def annotation(x:!𝔹){
+	y:=f(x);
+	return y:!ℕ; /// error
+}
+def coercion(x:!𝔹){
+	y:=f(x);
+	return y coerce !ℕ; /// error
+}
+def noAnnotation(x:!𝔹){
+	if x{ y:=0; /// note
+	}else{ y:=[1,2]; } /// note
+	return y; /// error
+}
+def quantumCondition(x:𝔹){
+	if x{ y:=0:if x then !ℕ else !ℕ^2; } /// error
+	else{ y:=[1,2]:if x then !ℕ else !ℕ^2; } /// error
+	return (x,y);
+}
+def quantumControl(x:!𝔹,q:𝔹){
+	y:=f(x);
+	if q{
+		if x{ y+=1; } /// note
+	}
+	return (y,q); /// error
+}

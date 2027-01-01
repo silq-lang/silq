@@ -1,0 +1,26 @@
+// args: --run
+
+def removed[k:!ℕ,n:!ℕ](a:𝔹^(n+k)):𝔹^n{
+	if k≠0{
+		a~(b coerce 𝔹^k):=a;
+		measure(b);
+	}
+	return a;
+}
+def otherBranch[k:!ℕ,n:!ℕ](a:!ℕ^(n+k)):!ℕ^n{
+	if k=0{
+		a[0]+=1;
+	}else{
+		a=a[0..n];
+	}
+	return a;
+}
+def replaced[n:!ℕ,m:!ℕ](a:!ℕ^n,b:!ℕ^m):!ℕ^n{
+	if n=m{ a=b; }
+	return a;
+}
+def main(){
+	r:=(measure(removed[1,2](vector(3,1:𝔹)),removed[0,3](vector(3,1:𝔹))),otherBranch[1,2]([4,5,6]),otherBranch[0,3]([4,5,6]),replaced([1,2],[3,4]),replaced([1,2],[3]));
+	assert(r==(([1,1],[1,1,1]),[4,5],[5,5,6],[3,4],[1,2]));
+	return r;
+}

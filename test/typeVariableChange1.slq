@@ -14,12 +14,12 @@ def g(n:!ℕ){
 def k(n:!ℕ){
 	a:=𝔹^n;
 	v:=vector(n,1:𝔹) coerce a;
-	n+=1; /// error
+	n+=1;
 	return measure(v);
 }
 def l(n:!ℕ){
 	a:=𝔹^n;
 	v:=vector(n,1:𝔹) coerce a;
-	m:=move(n); /// error
+	m:=move(n);
 	return (m,measure(v));
 }

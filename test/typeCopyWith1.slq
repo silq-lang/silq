@@ -1,0 +1,29 @@
+// args: --run
+
+def constCopy(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	r:=0;
+	with{ const y:=dup(x); }do{ n+=1; r=n; }
+	return (measure(x),r,n);
+}
+def movedInBody(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	r:=0;
+	with{ const y:=dup(x); z:=dup(y); }do{ k:=move(n); r=k; }
+	return (measure(x),r);
+}
+def superposed(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	x[0]:=H(x[0]);
+	r:=0;
+	with{ const y:=dup(x); }do{ z:=dup(y); k:=move(n); r=k+z.length; forget(z=x); }
+	x[0]:=H(x[0]);
+	return (measure(x),r);
+}
+def nested(n:!ℕ){
+	x:=vector(n,0:𝔹);
+	r:=0;
+	with{ const y:=dup(x); }do{ with{ const z:=dup(y); }do{ n+=1; r=n; } r+=y.length; }
+	return (measure(x),r,n);
+}
+def main()⇒(constCopy(2),movedInBody(2),superposed(2),nested(2));

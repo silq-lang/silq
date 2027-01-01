@@ -1,0 +1,35 @@
+
+def called(){
+	xs:=[];
+	for i in 0..3{
+		xs~=[i];
+		y:=unknownNames(i);
+	}
+	return xs;
+}
+def unknownNames(i:!ℕ):!ℕ{
+	x:=undefinedName; /// error
+	return i;
+}
+def reads(){
+	xs:=[];
+	for i in 0..3{
+		xs~=[i];
+		y:=x;
+	}
+	return xs;
+}
+x:=undefinedName; /// error
+def nested(){
+	xs:=[];
+	for i in 0..3{
+		xs~=[i];
+		f:=(){
+			ys:=[];
+			for j in 0..i{ ys~=[wrongType(j)]; }
+			return ys;
+		};
+	}
+	return xs;
+}
+def wrongType(j:!ℕ):𝔹^2⇒[0:𝔹]; /// error

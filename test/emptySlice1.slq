@@ -1,0 +1,15 @@
+// args: --run
+
+def split1(x:𝔹^1){
+	(a,b):=(x[0..1],x[1..x.length]);
+	return (b,a);
+}
+def split3(x:𝔹^3){
+	(a,b,c,d):=(x[0..0],x[0..2],x[2..2],x[2..3]);
+	return (d~c~b,a);
+}
+def main(){
+	r:=measure(split1([1:𝔹]),split3([1:𝔹,0:𝔹,0:𝔹]));
+	assert(r==(([],[1]),([0,1,0],[])));
+	return r;
+}

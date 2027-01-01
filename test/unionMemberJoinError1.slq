@@ -1,0 +1,8 @@
+
+def constants(c:!𝔹)⇒if c then 3:!uint[2] else 4:!uint[3]; /// error
+def variables(n:!ℕ,m:!ℕ,c:!𝔹){
+	x:=1:!uint[n]; y:=1:!uint[m];
+	if c { (x,y)=(y,x); }
+	return x; /// error
+}
+def literal()⇒[1:!uint[2],1:!uint[3]]; /// error

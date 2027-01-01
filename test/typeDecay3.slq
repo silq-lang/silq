@@ -1,6 +1,11 @@
 def constLocal(){
 	n:=2;
 	const x:=vector(n,0:!ℕ);
-	n=3; /// error
+	n=3;
+	return dup(x);
+}
+
+def constParameter(n:!ℕ)(const x:!ℕ^n){
+	n=3; /// TODO
 	return dup(x);
 }

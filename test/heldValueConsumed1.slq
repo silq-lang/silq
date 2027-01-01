@@ -15,11 +15,11 @@ def inferredResult(n:!ℕ){
 	return count(x,move(n));
 }
 def operand(n:!ℕ){
-	y:=(3:!uint[n])+(λ(k:!ℕ)⇒1)(move(n)); /// error
+	y:=(3:!uint[n])+(λ(k:!ℕ)⇒1)(move(n));
 	return y as !ℕ;
 }
 def dependent(m:!ℕ){
-	y:=vector(m,(λ(k:!ℕ)⇒0:𝔹)(move(m))); /// error
+	y:=vector(m,(λ(k:!ℕ)⇒0:𝔹)(move(m)));
 	return y.length;
 }
 def borrowed(n:!ℕ){

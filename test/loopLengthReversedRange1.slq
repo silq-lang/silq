@@ -1,0 +1,26 @@
+// args: --run
+
+def c(n:!ℕ){
+	x:=[i for i in 4..n];
+	for i in 0..2{ x~=[i]; }
+	return x;
+}
+def d(n:!ℕ){
+	x:=[i for i in 4..n];
+	repeat 2{ x~=[n]; }
+	return x;
+}
+def ordered(n:!ℕ){
+	if n<4{ return []; }
+	x:=[i for i in 4..n];
+	for i in 0..2{ x~=[i]; }
+	return x:!ℕ^(n sub 2);
+}
+def slice(x:!ℕ^5,n:!ℕ){
+	y:=x[n..5];
+	for i in 0..2{ y~=[i]; }
+	return y:!ℕ^((5 sub n)+2);
+}
+def main(){
+	return (c(3),c(6),d(0),ordered(3),ordered(6),slice((1,2,3,4,5),3));
+}

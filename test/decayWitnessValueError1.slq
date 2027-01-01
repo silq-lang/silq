@@ -1,0 +1,15 @@
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def wrongUpdate(a:𝔹[],p:!ℕ){
+	a:=a coerce _^p;
+	a~=[0:𝔹,1:𝔹];
+	p+=1;
+	return (size[p](a),a); /// error
+}
+def twice(a:𝔹[],p:!ℕ){
+	a:=a coerce _^p;
+	a~=[0:𝔹];
+	p+=1;
+	p+=1;
+	return (size[p](a),a); /// error
+}

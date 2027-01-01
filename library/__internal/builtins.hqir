@@ -764,14 +764,23 @@ def primitive.int.mul($a, $b) [artificial]
 	return $r
 
 def primitive.int.div($a, $b) [artificial]
+	$lit0 := literal[0]()
+	$zero := int_cmp_eq($b, $lit0)
+	if[$zero=1] $none := abort()
 	$r := int_div($a, $b)
 	return $r
 
 def primitive.int.mod($a, $b) [artificial]
+	$lit0 := literal[0]()
+	$zero := int_cmp_eq($b, $lit0)
+	if[$zero=1] $none := abort()
 	$r := int_mod($a, $b)
 	return $r
 
 def primitive.int.pow($a, $b) [artificial]
+	$lit0 := literal[0]()
+	$negative := int_cmp_lt($b, $lit0)
+	if[$negative=1] $none := abort()
 	$r := int_pow($a, $b)
 	return $r
 
@@ -989,16 +998,23 @@ def primitive.real.mul($a, $b) [artificial]
 	return $r
 
 def primitive.real.div($a, $b) [artificial]
+	$lit0 := literal[float(0, 0)]
+	$zero := float_cmp_eq($b, $lit0)
+	if[$zero=1] $none := abort()
 	$r := float_div($a, $b)
 	return $r
 
 def primitive.real.powf($a, $b) [artificial]
+	$lit0 := literal[float(0, 0)]
+	$negative := float_cmp_lt($b, $lit0)
+	if[$negative=1] $zero := float_cmp_eq($a, $lit0)
+	if[$negative=1, $zero=1] $none := abort()
 	$r := float_pow($a, $b)
 	return $r
 
 def primitive.real.powi($a, $b) [artificial]
 	$bf := float_from_int($b)
-	$r := float_pow($a, $bf)
+	$r := classical_call[primitive.real.powf]($a, $bf)
 	return $r
 
 def primitive.real.sqrt($a) [artificial]

@@ -1,0 +1,54 @@
+// args: --run
+
+def par[n:!ℕ](const x:𝔹^n)lifted:𝔹{
+	r:=0:𝔹;
+	for i in 0..n{ r⊕=x[i]; }
+	return r;
+}
+def flip[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def controlled[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	if x[0]{ x[1]:=X(x[1]); }
+	return x;
+}
+def sameLength[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	w:=vector(x.length,1:𝔹);
+	for i in 0..x.length{ if x[i]{ w[i]:=X(w[i]); } }
+	return (w,x);
+}
+def longer[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	w:=vector(x.length+1,0:𝔹);
+	x~=[1:𝔹];
+	for i in 0..x.length{ w[i]⊕=x[i]; }
+	return (x,w);
+}
+def rotated[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	return x[1..x.length]~x[0..1];
+}
+def parts[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	w:=vector(x.length,0:𝔹);
+	(a,b):=(x[0..1],x[1..x.length]);
+	return (b,a,w);
+}
+def held[n:!ℕ](x:𝔹^n,k:!ℕ){
+	if k=1{ x~=[0:𝔹]; }
+	m:=x.length;
+	p:=par(x);
+	par[m](x):=p;
+	x:=x;
+	x:=flip[m](x);
+	return x;
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=measure(controlled(dup(x),1),sameLength(dup(x),1),longer(dup(x),1),rotated(dup(x),1),parts(dup(x),0),held(x,1));
+	assert(r==([1,1,0],([0,1,1],[1,0,0]),([1,0,0,1],[1,0,0,1]),[0,0,1],([0],[1],[0,0]),[0,1,1]));
+	return r;
+}

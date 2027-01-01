@@ -1,0 +1,45 @@
+// args: --run
+
+def pad[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree⇒x~vector(k,0:𝔹);
+def turned[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ x[i]:=H(x[i]); }
+	return x;
+}
+def par[n:!ℕ](const x:𝔹^n)lifted:𝔹{
+	r:=0:𝔹;
+	for i in 0..n{ r⊕=x[i]; }
+	return r;
+}
+def inPlace[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	if k=1{ x~=[0:𝔹]; }
+	x:=turned(x);
+	return pad(x,1);
+}
+def twice[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	if k=1{ x~=[0:𝔹]; }
+	x:=turned(x);
+	x:=[1:𝔹]~turned(x);
+	return turned(x);
+}
+def inBranch[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	if k=1{ x~=[0:𝔹]; }
+	x:=turned(x);
+	if k=0{
+		x:=turned(x);
+	}else{
+		x~=vector(k,1:𝔹);
+	}
+	return x;
+}
+def read[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	if k=1{ x~=[0:𝔹]; }
+	y:=X(par(x));
+	return (x,y);
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	(a,b,c,d,e):=(inPlace[2](dup(x),1),twice[2](dup(x),1),inBranch[2](dup(x),0),inBranch[2](dup(x),1),read[2](x,1));
+	r:=measure(reverse(inPlace[2])(a,1),reverse(twice[2])(b,1),reverse(inBranch[2])(c,0),reverse(inBranch[2])(d,1),reverse(read[2])(e,1));
+	assert(r==([1,0],[1,0],[1,0],[1,0],[1,0]));
+	return r;
+}

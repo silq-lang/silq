@@ -6,7 +6,7 @@ def direct(m:!ℕ){
 }
 def constForgotten(m:!ℕ){ // (the forget converts its value to the type of the forgotten `const` value after it evaluates it, which needs `m`)
 	const z:=vector(m+1,false);
-	forget(z=vector((λ(){ return move(m); })()+1,false)); /// error
+	forget(z=vector((λ(){ return move(m); })()+1,false));
 	return 1;
 }
 def tupleForgotten(m:!ℕ){

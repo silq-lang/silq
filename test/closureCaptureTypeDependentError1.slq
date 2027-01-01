@@ -29,7 +29,7 @@ def assignBottomInBranch(c:!𝔹){
 	t:=([2,3] coerce ⊥);
 	g:=λ(){
 		z:=vector(t[0],0:𝔹);
-		if c { t=[3,1]; } /// error
+		if c { t=[3,1]; }
 		y:=dup(z);
 		return (measure(y),measure(z),t);
 	};

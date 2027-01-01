@@ -1,0 +1,53 @@
+// args: --run
+
+def f(x:!𝔹):if x then !ℕ else !ℕ^2{
+	if x{ return 3; }
+	return [4,5];
+}
+def branches(x:!𝔹){
+	y:=f(x);
+	if x{ r:=y+1; }
+	else{ r:=y[0]+y[1]; }
+	return (r,y);
+}
+def negated(x:!𝔹){
+	y:=f(x);
+	if !x{ return y[1]; }
+	return y+5;
+}
+def expression(x:!𝔹){
+	y:=f(x);
+	return if x then y+1 else y[0]+y.length;
+}
+def conjunction(x:!𝔹,z:!𝔹){
+	y:=f(x);
+	if x&&z{ return y+1; }
+	if z{ return y[0]; }
+	return 7;
+}
+def disjunction(x:!𝔹,z:!𝔹){
+	y:=f(x);
+	if x||z{
+		if !z{ return y; }
+		return 6;
+	}
+	return y[1];
+}
+def updated(x:!𝔹){
+	y:=f(x);
+	if x{ y+=1; }
+	else{ y[1]=y[0]; y=[y[1],7]; }
+	return y;
+}
+def passedOn(x:!𝔹){
+	y:=f(x);
+	z:=[y,y];
+	if x{ return z[0]; }
+	return z[1][1];
+}
+def main(){
+	return (branches(true),branches(false),negated(true),negated(false),expression(true),expression(false),
+		conjunction(true,true),conjunction(false,true),conjunction(true,false),
+		disjunction(true,false),disjunction(true,true),disjunction(false,false),
+		updated(true),updated(false),passedOn(true),passedOn(false));
+}

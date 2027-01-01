@@ -1,0 +1,43 @@
+// TODO: args: --run
+// should be faster to run
+
+def turned[n:!ℕ](x:𝔹^n)mfree{
+	for i in 0..n{ x[i]:=H(x[i]); }
+	return x;
+}
+def swapped[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m)mfree⇒(y,x);
+def joined[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	y:=[1:𝔹];
+	if k=1{ x~=[0:𝔹]; y~=[1:𝔹]; }
+	x~=vector(k+1,0:𝔹);
+	x:=turned(x);
+	return x~y;
+}
+def loops[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	y:=[1:𝔹];
+	for i in 0..k{
+		x~=[0:𝔹];
+		if i%2=0{ (x,y):=swapped(x,y); }
+	}
+	x:=turned(x);
+	z:=x~y;
+	if z[0]{ z[1]:=X(z[1]); }
+	return z;
+}
+def exchanged[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	(a,b):=(x[0..1],x[1..n]);
+	if k=1{
+		(a,b):=swapped(a,b);
+	}else{
+		a~=vector(k,0:𝔹);
+	}
+	if a[0]{ b:=turned(b); }
+	return turned(b)~a;
+}
+def main(){
+	x:=[1:𝔹,0:𝔹,1:𝔹];
+	(a,b,c,d,e):=(joined[3](dup(x),1),joined[3](dup(x),0),loops[3](dup(x),3),exchanged[3](dup(x),1),exchanged[3](x,2));
+	r:=measure(reverse(joined[3])(a,1),reverse(joined[3])(b,0),reverse(loops[3])(c,3),reverse(exchanged[3])(d,1),reverse(exchanged[3])(e,2));
+	assert(r==([1,0,1],[1,0,1],[1,0,1],[1,0,1],[1,0,1]));
+	return r;
+}

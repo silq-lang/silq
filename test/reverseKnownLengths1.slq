@@ -1,0 +1,40 @@
+// args: --run
+
+def pad[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree⇒x~vector(k,0:𝔹);
+def par[n:!ℕ](const x:𝔹^n)lifted:𝔹{
+	r:=0:𝔹;
+	for i in 0..n{ r⊕=x[i]; }
+	return r;
+}
+def appended[n:!ℕ](x:𝔹^(n+1),const k:!ℕ)mfree{
+	for i in 0..k{ x~=[0:𝔹]; x[i]:=H(x[i]); }
+	if x[0]{ x[1]:=X(x[1]); }
+	x:=pad(x,k);
+	for i in 0..x.length{ if i%2=0{ x[i]:=X(x[i]); } }
+	return x;
+}
+def conditional[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	(a,b):=(x[0..1],x[1..n]);
+	if k=1{
+		m:=k+1;
+		b~=vector(m,0:𝔹);
+	}else{
+		b[0]:=H(b[0]);
+	}
+	if a[0]{ b[0]:=X(b[0]); }
+	return (b,a);
+}
+def accumulated[n:!ℕ](x:𝔹^n,const k:!ℕ)mfree{
+	r:=[];
+	for i in 0..k{ r~=[H(0:𝔹)]; }
+	if par(r){ x[0]:=X(x[0]); }
+	r~=[0:𝔹];
+	return (x,r);
+}
+def main(){
+	x:=[1:𝔹,0:𝔹,1:𝔹];
+	(a,b,c,d):=(appended[2](dup(x),2),conditional[3](dup(x),1),conditional[3](dup(x),0),accumulated[3](x,2));
+	r:=measure(reverse(appended[2])(a,2),reverse(conditional[3])(b,1),reverse(conditional[3])(c,0),reverse(accumulated[3])(d,2));
+	assert(r==([1,0,1],[1,0,1],[1,0,1],[1,0,1]));
+	return r;
+}

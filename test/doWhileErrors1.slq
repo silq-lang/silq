@@ -20,7 +20,7 @@ def constAssign():!𝔹[]{
 	n:=1;
 	do{
 		const v:=vector(n,0:𝔹);
-		n+=1; /// error
+		n+=1;
 	}while n<3;
 	return measure(v);
 }

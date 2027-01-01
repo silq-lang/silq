@@ -1,0 +1,41 @@
+// args: --run
+
+def swapped(x:⋃[k:!ℕ]. !uint[k],y:⋃[k:!ℕ]. !uint[k],c:!𝔹){
+	if c { (x,y)=(y,x); }
+	x+=5;
+	return (x,y);
+}
+def swappedInLoop(x:⋃[k:!ℕ]. !uint[k],y:⋃[k:!ℕ]. !uint[k]){
+	x+=1; y+=1;
+	repeat 3{ (x,y)=(y,x); }
+	return (x,y);
+}
+def expression(x:⋃[k:!ℕ]. !uint[k],y:⋃[k:!ℕ]. !uint[k],c:!𝔹){
+	x+=1; y+=1;
+	return if c then x else y;
+}
+def literal(x:⋃[k:!ℕ]. !uint[k],y:⋃[k:!ℕ]. !uint[k]){
+	zs:=[x,y];
+	zs~=[9:!uint[7]];
+	return zs;
+}
+def changingWidth(n:!ℕ){
+	x:=5:!uint[n];
+	for i in 0..4{
+		if i%2=0{ n+=1; x=(x as !ℕ) as !uint[n]; }
+		x+=5;
+	}
+	return (x,n);
+}
+def oneBranch(n:!ℕ,c:!𝔹){
+	x:=(3:!uint[n]):⋃[k:!ℕ]. !uint[k];
+	if c { x=4:!uint[n+1]; }
+	x+=1;
+	return x;
+}
+def main(){
+	(a,b):=(3:!uint[2],4:!uint[3]);
+	r:=(swapped(a,b,true),swapped(a,b,false),swappedInLoop(a,b),expression(a,b,true),expression(a,b,false),literal(a,b),changingWidth(3),oneBranch(2,true),oneBranch(2,false));
+	assert(r==((1,3),(0,4),(5,0),0,5,[3,4,9],(25,5),5,0));
+	return r;
+}

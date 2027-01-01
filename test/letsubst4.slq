@@ -1,6 +1,7 @@
+// args: --run
 
 def cond[τ:type,σ:type](c:!𝔹,a:τ,b:σ)lifted: if c then let σ:=τ in σ else σ{
-	if c { return a; } else { return b; } /// TODO
+	if c { return a; } else { return b; }
 }
 def leak(){
 	c:=measure(H(0));

@@ -3764,6 +3764,10 @@ struct Interpreter(QState){
 	static Expression runtimeWitness(QState.Value value,UnionTy ut,out UnionTy u){ // (the witness of the union for a value, see `unionWitness` and `valueType`: the type of a classical value can be the quantum version, e.g., `!ℕ → !ℕ` for `λ(x:!ℕ). x+1` in `⋃[a:*]. !a × (a !→ a)`)
 		auto type=valueType(value,value.type);
 		if(auto w=unionWitness(type,ut,u)) return w;
+		if(!ut.name||!ut.cod.hasFreeVar(ut.name)) if(auto w=anyWitness(ut.dom)){ // (e.g., for `3` and `⋃[n:!ℕ]. !ℕ`, the value of `⋃[n:!ℕ]. if x then !ℕ^n else !ℕ` where `x` is false)
+			u=ut;
+			return w;
+		}
 		if(ut.isClassical()) if(auto c=type.getClassical()) return unionWitness(c,ut,u);
 		return null;
 	}

@@ -1,0 +1,41 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def updatedBefore(a:𝔹[],p:!ℕ){
+	a:=a coerce _^p;
+	p+=2;
+	a~=[0:𝔹,1:𝔹];
+	return (size[p](a),measure(a));
+}
+def updatedAfter(a:𝔹[],p:!ℕ){
+	a:=a coerce _^p;
+	a~=[0:𝔹,1:𝔹];
+	p+=2;
+	return (size[p](a),measure(a));
+}
+def assigned(a:𝔹[],p:!ℕ){
+	a:=a coerce _^p;
+	a~=[0:𝔹,1:𝔹];
+	p=p+2;
+	return (size[p](a),measure(a));
+}
+def sum(a:𝔹[],p:!ℕ){
+	a:=a coerce _^(p+1);
+	a~=[0:𝔹,1:𝔹];
+	p+=2;
+	return (size[p+1](a),measure(a));
+}
+def product(a:𝔹[],p:!ℕ){
+	a:=a coerce _^(2·p);
+	a~=[0:𝔹,1:𝔹];
+	p+=1;
+	return (size[2·p](a),measure(a));
+}
+def capture(n:!ℕ){
+	y:=vector(n,1:𝔹);
+	g:=λ(x:𝔹^n){ return measure(x); };
+	return g(y);
+}
+def main(){
+	return (updatedBefore([1:𝔹],1),updatedAfter([1:𝔹],1),assigned([1:𝔹],1),sum([1:𝔹,1:𝔹],1),product([1:𝔹,1:𝔹],1),capture(2));
+}

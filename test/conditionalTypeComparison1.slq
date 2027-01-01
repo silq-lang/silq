@@ -1,0 +1,52 @@
+// args: --run
+
+def equal(n:!ℕ){
+	y:=if n=0 then (():if n=0 then 𝟙 else !ℕ^n) else (vector(n,3):if n=0 then 𝟙 else !ℕ^n);
+	if n=0{ return 0; }
+	return y[0]+y.length;
+}
+def ordered(n:!ℕ){
+	y:=if n<2 then (n:if n<2 then !ℕ else !𝔹^(n sub 2)) else (vector(n sub 2,1):if n<2 then !ℕ else !𝔹^(n sub 2));
+	if n≥2{ return y.length; }
+	return y;
+}
+def list(n:!ℕ):if n=0 then 𝟙 else !ℕ×!ℕ^(n sub 1){
+	if n=0{ return (); }
+	return (n,vector(n sub 1,7));
+}
+def length(n:!ℕ){
+	y:=list(n);
+	if n=0{ return 0; }
+	(a,b):=y;
+	return a+b.length;
+}
+def find(xs:!ℕ[],v:!ℕ){
+	i:=0;
+	found:=false;
+	while !found&&i<xs.length{
+		if xs[i]=v{ found=true; }
+		else{ i+=1; }
+	}
+	if found{ r:=i:if found then !ℕ else 𝟙; }
+	else{ r:=():if found then !ℕ else 𝟙; }
+	return (found,r);
+}
+def changed(n:!ℕ){
+	x:=n%2=0;
+	y:=if x then (n:if x then !ℕ else 𝟙) else (():if x then !ℕ else 𝟙);
+	x=!x;
+	return (x,y);
+}
+def inLoop(n:!ℕ){
+	s:=0;
+	for i in 0..n{
+		x:=i%2=0;
+		y:=if x then (i:if x then !ℕ else !𝔹) else (true:if x then !ℕ else !𝔹);
+		if x{ s+=y; }
+		else if y{ s+=100; }
+	}
+	return s;
+}
+def main(){
+	return (equal(0),equal(3),ordered(1),ordered(5),length(0),length(3),find([3,4,5],5),find([3,4,5],6),changed(2),changed(3),inLoop(2),inLoop(5));
+}

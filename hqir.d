@@ -736,6 +736,8 @@ private ConvertFlags conversionFlags(ast_conv.Conversion conv) {
 			is(T == ast_conv_ZstarToZmodConversion)
 		) {
 			return ConvertFlags.noop;
+		}else static if(is(T == ast_conv.ConditionalConversion)) {
+			return conv.cases[].filter!(sub => !!sub).fold!((v, sub) => v | conversionFlags(sub))(ConvertFlags.noop);
 		}else static if(is(T == ast_conv.UnionPackConversion) || is(T == ast_conv.UnionUnpackConversion)) {
 			return ConvertFlags.classical | ConvertFlags.quantum;
 		}else static assert(0, "TODO: `conversionFlags` for `" ~ T.stringof ~ "`");
@@ -3620,8 +3622,10 @@ class ScopeWriter {
 
 	CondAny genCond(Expression e) {
 		CondAny cond;
-		auto ty = ast_exp.unfoldTypeVariable(e.type); // (the value of a type variable, e.g., `B` after `B:=dup(B)`)
-		auto c = genNoopConvert(genExpr(e), e.type, ty); // (a type variable of a wider kind has both parts, e.g., `V` after `V:=𝔹 as *`)
+		auto ty = structureOf(e.type); // (the value of a type variable, e.g., `B` after `B:=dup(B)`)
+		auto conditional = !!ast_exp.conditionalType(ty);
+		if(conditional) ty = ast_exp.operandType(ty); // (e.g., `𝔹` for `if x then 𝔹 else !𝔹`)
+		auto c = conditional ? genSubtype(genExpr(e), e.type, ty) : genNoopConvert(genExpr(e), e.type, ty); // (a type variable of a wider kind has both parts, e.g., `V` after `V:=𝔹 as *`)
 		if(ty is ast_ty.Bool(true)) {
 			assert(c.creg);
 			return CondAny(c.creg);
@@ -4199,6 +4203,7 @@ class ScopeWriter {
 		}
 
 		auto v = getVar(decl, isDup);
+		if(ast_exp.conditionalTypes) v = genNoopConvert(v, dty, e.type); // (where the condition of a conditional type is known, the value has only the parts that it has there, see `ast.expression.withKnownKinds`)
 		if(view) {
 			CReg len;
 			return valArrayToVector((cast(ast_ty.ArrayTy) dty).next, len, v);
@@ -4281,7 +4286,8 @@ class ScopeWriter {
 				if(auto bv = borrowVar(id)) v = openValue(oe, bv);
 		bool borrowed = !!v;
 		if(!borrowed) v = genExpr(e.e);
-		auto ty = ast_exp.unfoldTypeVariable(e.e.type); // (the structure of the value of a type variable)
+		auto ty = structureOf(e.e.type); // (the structure of the value of a type variable)
+		v = opened(v, e.e.type, ty, borrowed);
 		if(auto tupTy = cast(ast_ty.TupleTy) ty) {
 			if(e.a.isConstant()) {
 				if(borrowed) return indexTupleConst(v, tupTy.types, e.a, e.type);
@@ -4313,7 +4319,7 @@ class ScopeWriter {
 		bool borrowed = !!v;
 		if(!borrowed) v = getVar(comp, true);
 		Index i = genIndex(index);
-		auto r = implIndexDup(v, ty, ast_exp.unfoldTypeVariable(typeForDecl(comp)), i);
+		auto r = implIndexDup(v, ty, structureOf(typeForDecl(comp)), i);
 		if(!borrowed) valForget(v);
 		i.forget(this);
 		return r;
@@ -4357,7 +4363,7 @@ class ScopeWriter {
 	Value genIndexClassical(ast_exp.IndexExp e) { // (the classical part of the value of `e`, see `genClassicalPart`; `null` if `e` has a quantum index or indexes another kind of value)
 		if(e.byRef || e.replacements.length || ast_ty.isEmpty(e.type) || e.isClassical_ && ast_ty.isType(e) || e in condShared || typeHasQuantum(e.a.type)) return null;
 		if(e.componentCapture && holdsComponent(e.componentCapture)) return null; // (read from the context, see `componentRead`)
-		auto ty = ast_exp.unfoldTypeVariable(e.e.type);
+		auto ty = structureOf(e.e.type);
 		auto tupTy = cast(ast_ty.TupleTy) ty;
 		auto vecTy = cast(ast_ty.VectorTy) ty;
 		auto arrTy = cast(ast_ty.ArrayTy) ty;
@@ -4522,7 +4528,13 @@ class ScopeWriter {
 	}
 
 	Value implIndexDup(Value v, Expression rTy, Expression ty, Index idx) {
-		ty = ast_exp.unfoldTypeVariable(ty);
+		auto outerTy = ty, givenTy = rTy;
+		ty = structureOf(ty);
+		v = opened(v, outerTy, ty, true);
+		if(ast_exp.conditionalTypes) {
+			rTy = structureOf(rTy);
+			if(rTy !is givenTy) return opened(implIndexDup(v, rTy, ty, idx), rTy, givenTy);
+		}
 		if(auto tupTy = cast(ast_ty.TupleTy) ty) {
 			if(!idx.isQuantum) {
 				if(auto ii = ctx.asIndex(idx.creg, tupTy.types.length)) {
@@ -4673,8 +4685,11 @@ class ScopeWriter {
 	}
 
 	Value implIndexSwap(ref Value v, Expression outerTy1, Expression outerTy2, Index idx, Value delegate(ref Expression, CReg) repl) {
-		outerTy1 = ast_exp.unfoldTypeVariable(outerTy1);
-		outerTy2 = ast_exp.unfoldTypeVariable(outerTy2);
+		auto givenTy1 = outerTy1, givenTy2 = outerTy2;
+		outerTy1 = structureOf(outerTy1);
+		outerTy2 = structureOf(outerTy2);
+		v = opened(v, givenTy1, outerTy1);
+		scope(success) v = opened(v, outerTy2, givenTy2);
 		if(auto tupTy1 = cast(ast_ty.TupleTy) outerTy1) {
 			return implIndexSwapTuple(v, tupTy1.types, outerTy2, idx, repl);
 		}
@@ -4896,8 +4911,11 @@ class ScopeWriter {
 	}
 
 	Value implSliceSwap(ref Value v, Expression outerTy1, Expression outerTy2, Expression sliceLen, CReg li, CReg ri, Value delegate(ref Expression, CReg, CReg) repl) { // (as `implIndexSwap`, for a slice: `repl` replaces the slice, whose type, classical value and quantum type it gets)
-		outerTy1 = ast_exp.unfoldTypeVariable(outerTy1);
-		outerTy2 = ast_exp.unfoldTypeVariable(outerTy2);
+		auto givenTy1 = outerTy1, givenTy2 = outerTy2;
+		outerTy1 = structureOf(outerTy1);
+		outerTy2 = structureOf(outerTy2);
+		v = opened(v, givenTy1, outerTy1);
+		scope(success) v = opened(v, outerTy2, givenTy2);
 		if(auto tupTy2 = cast(ast_ty.TupleTy) outerTy2) { // (constant bounds, see `ast.semantic_.updatedSliceType`)
 			Expression[] types1;
 			if(auto tupTy1 = cast(ast_ty.TupleTy) outerTy1) {
@@ -5033,7 +5051,7 @@ class ScopeWriter {
 		assert(e.r.constLookup || !typeHasQuantum(e.r.type), "slice right index must be const");
 
 		Value v = null;
-		if(borrowSliced) if(auto id = cast(ast_exp.Identifier) arg) if(cast(ast_exp.VectorTy) ast_exp.unfoldTypeVariable(arg.type)) v = borrowVar(id); // (the aggregate of a component capture, without a copy of the other components, see `makeCaptures`)
+		if(borrowSliced) if(auto id = cast(ast_exp.Identifier) arg) if(cast(ast_exp.VectorTy) structureOf(arg.type)) v = borrowVar(id); // (the aggregate of a component capture, without a copy of the other components, see `makeCaptures`)
 		bool borrowed = !!v;
 		if(!borrowed) v = genExpr(arg);
 
@@ -5044,7 +5062,8 @@ class ScopeWriter {
 
 		CReg li = lidx.creg;
 		CReg ri = ridx.creg;
-		auto argTy = ast_exp.unfoldTypeVariable(arg.type); // (the structure of the value of a type variable)
+		auto argTy = structureOf(arg.type); // (the structure of the value of a type variable)
+		v = opened(v, arg.type, argTy, borrowed);
 
 		if(auto varTy = cast(ast_ty.VariadicTy) argTy) {
 			CReg len, rttis;
@@ -5452,7 +5471,7 @@ class ScopeWriter {
 
 	CReg genLength(Expression type, Value v) { // (of a value of type `type` with the classical part `v`)
 		CReg r;
-		auto ety = ast_exp.unfoldTypeVariable(type); // (the structure of the value of a type variable)
+		auto ety = structureOf(type); // (the structure of the value of a type variable)
 		if(auto tupTy = cast(ast_ty.TupleTy) ety) {
 			r = ctx.literalInt(tupTy.types.length);
 		} else if(auto vecTy = cast(ast_ty.VectorTy) ety) {
@@ -5474,6 +5493,17 @@ class ScopeWriter {
 	}
 
 	Value implExpr(ast_exp.IteExp e) {
+		if(ast_exp.conditionalType(e)) { // (as a value, it has the kind of both branches, see `ast.expression.withKnownKinds`)
+			auto kind = ast_ty.joinTypes(ast_exp.branchType(e, true).type, ast_exp.branchType(e, false).type);
+			if(kind != e.type) {
+				auto wide = new ast_exp.IteExp(e.cond, e.then, e.othw);
+				wide.loc = e.loc;
+				wide.type = kind;
+				wide.constLookup = e.constLookup;
+				wide.setSemEvaluated();
+				return implExpr(wide);
+			}
+		}
 		// Pin evaluation of lengths etc. outside the if statement
 		pinTypeDeep(e.type); // (the RTTI is completed lazily in this writer, possibly after a branch of a later `if` statement consumed a variable that the type mentions)
 
@@ -5867,9 +5897,12 @@ class ScopeWriter {
 	}
 
 	Value genConcat(Expression ty, Value lhsV, Expression lhsTy, Value rhsV, Expression rhsTy) {
-		ty = ast_exp.unfoldTypeVariable(ty);
-		lhsTy = ast_exp.unfoldTypeVariable(lhsTy);
-		rhsTy = ast_exp.unfoldTypeVariable(rhsTy);
+		auto outerTy = ty, outerLhsTy = lhsTy, outerRhsTy = rhsTy;
+		ty = structureOf(ty);
+		lhsTy = structureOf(lhsTy);
+		rhsTy = structureOf(rhsTy);
+		lhsV = opened(lhsV, outerLhsTy, lhsTy);
+		rhsV = opened(rhsV, outerRhsTy, rhsTy);
 		if(ast_ty.isEmpty(ty)) {
 			if(ast_ty.isEmpty(lhsTy)) return lhsV;
 			if(ast_ty.isEmpty(rhsTy)) return rhsV;
@@ -6215,7 +6248,7 @@ class ScopeWriter {
 	}
 
 	void implLhs(ast_exp.CatExp e, Value ret) {
-		auto ty = ast_exp.unfoldTypeVariable(e.type);
+		auto ty = structureOf(e.type);
 		if(auto tupTy = cast(ast_ty.TupleTy) ty) {
 			return implUncatTuple(tupTy, e.e1, e.e2, ret);
 		}
@@ -6355,12 +6388,15 @@ class ScopeWriter {
 	Result genCompoundStmt(ast_exp.CompoundExp e) {
 		assert(nscope);
 		assert(nscope == e.blscope_);
+		e.blscope_.numCurrentFacts = e.blscope_.numEntryFacts;
+		scope(exit) e.blscope_.numCurrentFacts = size_t.max;
 		forgetUncomputedAtSplit();
 		foreach(decl; nscope.forgottenVarsOnEntry) {
 			if(dropLent(decl, nscope.diverges)) continue;
 			forgetVar(decl, getVar(decl, false));
 		}
 		auto r = genStmts(e.s);
+		e.blscope_.numCurrentFacts = size_t.max;
 		scope loc = PushLocation(ctx, e.loc);
 		auto w = this; // (of the paths that pass: after a conditional return, those under the condition that it does not return, as for the statements after it, see `genStmts`)
 		if(r.isConditionalReturn) {
@@ -7129,6 +7165,9 @@ class ScopeWriter {
 
 	Result genStmt(Expression e) {
 		assert(e, "genStmt(null)");
+		auto block = cast(ast_scope.BlockScope) nscope;
+		if(block) block.enter(e);
+		scope(exit) if(block) block.leave(e);
 		scope loc = PushLocation(ctx, e.loc);
 		auto oldInStmt = inStmt;
 		inStmt = true;
@@ -7531,7 +7570,9 @@ class ScopeWriter {
 				return r;
 			}
 			auto idx = indices[0];
-			baseTy = ast_exp.unfoldTypeVariable(baseTy);
+			auto outerTy = baseTy;
+			baseTy = structureOf(baseTy);
+			v = w.opened(v, outerTy, baseTy);
 			if(auto tupTy = cast(ast_ty.TupleTy) baseTy) {
 				assert(!idx.isQuantum, "attempted quantum index replacement on tuple");
 				auto ix = idx.creg;
@@ -7722,8 +7763,12 @@ class ScopeWriter {
 				return;
 			}
 			auto idx = indices[0];
-			baseTy1 = ast_exp.unfoldTypeVariable(baseTy1);
-			baseTy2 = ast_exp.unfoldTypeVariable(baseTy2);
+			auto outerTy1 = baseTy1, outerTy2 = baseTy2;
+			baseTy1 = structureOf(baseTy1);
+			baseTy2 = structureOf(baseTy2);
+			auto innerTy2 = baseTy2;
+			v = w.opened(v, outerTy1, baseTy1);
+			scope(success) v = w.opened(v, innerTy2, outerTy2);
 			Expression arrayTy2 = null;
 			bool makeArray = false;
 			if(dummyTypes.length > 1) {
@@ -9197,7 +9242,28 @@ class ScopeWriter {
 		if(v.hasClassical && !typeHasClassical(toTy)) {
 			v = valNewQ(null, v.qreg);
 		}
+		if(!v.hasClassical && typeHasClassical(toTy) && ast_exp.hasConditionalType(toTy)) {
+			v = valNewQ(classicalPlaceholder(toTy), v.qreg); // (as for the value of a type variable without classical data)
+		}
 		return v;
+	}
+	Expression atCurrentFacts(Expression ty) { // (`ty` where the facts of the current scope decide the conditions of the conditional types in it, see `ast.expression.conditionalType`)
+		if(!ast_exp.conditionalTypes) return ty;
+		auto w = this;
+		while(w && !w.nscope) w = w.parent;
+		return w ? ast_sem.rescope(ty, w.nscope) : ty;
+	}
+	private CReg classicalPlaceholder(Expression ty) { // (the classical part of a value of type `ty` whose conditional types stand for types without classical data here, e.g., of `(if x then 𝔹 else !𝔹)^2` in the branch of `if x`)
+		if(!typeHasClassical(ty)) return null;
+		if(auto tupTy = cast(ast_ty.TupleTy) ty) return ccg.boxPack(ctypeSilqTuple, iota(tupTy.length).map!(i => classicalPlaceholder(tupTy[i])).array);
+		if(auto vecTy = cast(ast_ty.VectorTy) ty) return ccg.boxRepeat(ctypeSilqTuple, getVectorLength(vecTy), classicalPlaceholder(vecTy.next));
+		return ctx.nullReg;
+	}
+	Expression structureOf(Expression ty) => ast_exp.unfoldTypeVariable(ast_exp.withKnownConditions(atCurrentFacts(ty))); // (that of the value of a type variable, or of the branch of a conditional type)
+	Value opened(Value v, Expression from, Expression ty, bool borrowed = false) { // (`v`, a value of type `from`, as a value of `ty`, the type that it stands for in the current scope, see `structureOf`)
+		if(!ast_exp.conditionalTypes || from is ty) return v;
+		if(!borrowed) return genNoopConvert(v, from, ty);
+		return valNewQ(typeHasClassical(ty) ? v.creg : null, typeHasQuantum(ty) ? v.qreg : null);
 	}
 
 	Value genSubtype(Value v, Expression fromTy, Expression toTy, Expression stated = null, ast_scope.Scope facts = null) { // (`stated`: see `ast.type.statedType`; `facts`: the scope whose facts the conversion may need, e.g., the branch of `if n=0` for `!𝔹^1` to `!𝔹^(n+1)` at a merge, as in the analysis, see `ast.semantic_.rescope`)
@@ -9206,6 +9272,7 @@ class ScopeWriter {
 		if(fromTy == toTy) return genNoopConvert(v, fromTy, toTy);
 		auto conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.annotation, stated);
 		if(!conv && facts) conv = ast_conv.typeExplicitConversion!true(fromTy, ast_sem.rescope(toTy, facts), ast_exp.TypeAnnotationType.annotation, stated);
+		if(!conv && ast_exp.conditionalTypes) conv = ast_conv.typeExplicitConversion!true(atCurrentFacts(fromTy), atCurrentFacts(toTy), ast_exp.TypeAnnotationType.annotation, stated);
 		if(!conv) conv = ast_conv.typeExplicitConversion!true(withKnownValues(fromTy), toTy, ast_exp.TypeAnnotationType.annotation, stated);
 		if(!conv) conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.coercion, stated); // (the variables that the known values mention can be gone after their last uses: the witness from the length, e.g., `x div 2`)
 		assert(conv, format("not a subtype: %s -> %s", fromTy, toTy));
@@ -9231,6 +9298,7 @@ class ScopeWriter {
 		assert(toTy && toTy.isSemEvaluated());
 		if(fromTy == toTy) return genNoopConvert(v, fromTy, toTy);
 		auto conv = ast_conv.typeExplicitConversion!true(fromTy, toTy, ast_exp.TypeAnnotationType.coercion);
+		if(!conv && ast_exp.conditionalTypes) conv = ast_conv.typeExplicitConversion!true(atCurrentFacts(fromTy), atCurrentFacts(toTy), ast_exp.TypeAnnotationType.coercion);
 		assert(conv, format("not a valid coercion: %s -> %s", fromTy, toTy));
 		return genConvert(conv, v);
 	}
@@ -9277,6 +9345,24 @@ class ScopeWriter {
 	Value implConvert(ast_conv.AnnotationPun conv, Value v) => genNoopConvert(v, conv.from, conv.to);
 	Value implConvert(ast_conv_UintToNConversion conv, Value v) => genNoopConvert(v, conv.from, conv.to);
 	Value implConvert(ast_conv_IntToZConversion conv, Value v) => genNoopConvert(v, conv.from, conv.to);
+
+	Value implConvert(ast_conv.ConditionalConversion conv, Value v) {
+		Value convert(ScopeWriter w, ast_conv.Conversion sub, Value v) => w.genNoopConvert(w.genConvert(sub, w.genNoopConvert(v, conv.from, sub.from)), sub.to, conv.to);
+		if(!conv.cases[0] || !conv.cases[1]) return convert(this, conv.cases[0] ? conv.cases[0] : conv.cases[1], v); // (the condition is known)
+		auto fw = this;
+		while(fw && !fw.nscope) fw = fw.parent;
+		auto known = fw ? ast_sem.conditionValue(conv.cond, fw.nscope) : -1;
+		if(known >= 0) return convert(this, conv.cases[known], v);
+		auto cond = genCond(conv.cond);
+		ScopeWriter[2] w;
+		genSplit(cond, w[0], null, w[1], null);
+		Value[2] vs;
+		valSplit(cond, vs[0], vs[1], v);
+		foreach(k; 0 .. 2) vs[k] = convert(w[k], conv.cases[k], vs[k]);
+		auto r = valMerge(cond, vs[0], vs[1]);
+		foreach(x; w) x.checkEmpty(false);
+		return r;
+	}
 
 	Value implConvert(ast_conv.UnionPackConversion conv, Value v) {
 		auto dom = (cast(ast_ty.UnionTy) conv.to).dom, w = genExpr(conv.witness);
@@ -11142,6 +11228,7 @@ struct PushLocation {
 class Writer {
 	this(File output, Options opt) {
 		this.options = opt;
+		ast_scope.BlockScope.outerFactsOnly = true;
 		this.output = output;
 		this.byDirectName["silq_function"] = null;
 

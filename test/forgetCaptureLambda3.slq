@@ -19,7 +19,7 @@ def inLoop(k:!ℕ){
 def typeMentioned(k:!ℕ){
 	n:=k+1;
 	v:=vector(n,0:!𝔹);
-	f:=λ(){ forget(n); return 0; }; /// error
+	f:=λ(){ forget(n); return 0; };
 	return (f(),v);
 }
 def quantumCapture(k:!ℕ){
