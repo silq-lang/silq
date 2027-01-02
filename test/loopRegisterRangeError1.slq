@@ -1,0 +1,23 @@
+
+def types(n:!uint[8],m:!uint[9],k:!int[8]){
+	for i in n..m{} /// error
+	for i in n..k{} /// error
+	for i in 0..n{} /// error
+	for i in n+1..10{} /// error
+	for i in 0..n..10{} /// error
+	x:=[i for i in 0..n]; /// error
+	y:=[i for i in 0..n if i%2=0]; /// error
+	return (x,y);
+}
+def modular(n:!ℤmod[5]){
+	for i in n..n{} /// error
+}
+def notClassical(n:uint[8]){
+	for i in 0:uint[8]..n{} /// error
+	return n;
+}
+def variable(n:!uint[8]){
+	for i in n..n+3{
+		x:=i:!ℕ; /// error
+	}
+}

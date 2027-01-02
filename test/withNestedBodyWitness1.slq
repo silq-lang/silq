@@ -1,0 +1,45 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	x[0]:=X(x[0]);
+	return x;
+}
+def component(xs:𝔹[][],y:𝔹)mfree{
+	with {
+		with {} do { xs[0]:=flipped(xs[0]); }
+	} do {
+		if xs[0][0]{ y:=X(y); }
+	}
+	return (xs,y);
+}
+def definitions(x:𝔹[],y:𝔹)mfree{
+	with {
+		with {} do {
+			x:=flipped(x):𝔹[];
+			x[1]:=X(x[1]);
+			x:=flipped(x);
+		}
+	} do {
+		if x[1]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def severalBodies(x:𝔹[],y:𝔹)mfree{
+	with {
+		with { y:=X(y); } do {
+			with { y:=X(y); } do { if y{ phase(π); } }
+			x:=flipped(x):𝔹[];
+			x:=flipped(x);
+			x:=flipped(x);
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def main(){
+	x:=[0:𝔹,0:𝔹];
+	r:=measure(component([dup(x),[1:𝔹]],0:𝔹),definitions(dup(x),0:𝔹),severalBodies(x,0:𝔹));
+	assert(r==(([[0,0],[1]],1),([0,0],1),([0,0],1)));
+	return r;
+}

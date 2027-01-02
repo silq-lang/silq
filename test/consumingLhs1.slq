@@ -1,3 +1,4 @@
+// args: --run
 
 def undup[T](const x: T, y: T) {
 	dup(x) := y;

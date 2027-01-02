@@ -1,3 +1,4 @@
+// args: --run
 
 unsigned := uint;
 signed := int;

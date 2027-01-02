@@ -1,3 +1,4 @@
+// args: --run
 
 t:=ℤ;
 def main(){

@@ -1,3 +1,4 @@
+// args: --run
 
 def task[state](
 	numbers: !ℝ[],

@@ -1,3 +1,5 @@
+// args: --run
+
 def call(f: unit !-> !B): !B {
 	return f();
 }

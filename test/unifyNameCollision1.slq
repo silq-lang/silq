@@ -1,3 +1,4 @@
+// args: --run
 
 def foo[a:qtype](f:a!->qfree a){
 	return f;

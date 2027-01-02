@@ -1,0 +1,19 @@
+
+def nestedCall(x:𝔹[])mfree{
+	with {
+		x:=undefined(x); /// error
+		with { x:=x:𝔹[]; x[0]:=X(x[0]); } do {}
+	} do {}
+	return x;
+}
+def nestedDefinition(const z:⋃[n:!ℕ]. uint[n])mfree{
+	x:=dup(z):⋃[n:!ℕ]. uint[n];
+	with {
+		x:=undefined(x); /// error
+		with {
+			x:=undefined(x):⋃[n:!ℕ]. uint[n]; /// error
+			x[0]:=X(x[0]);
+		} do {}
+	} do {}
+	return x;
+}

@@ -1,0 +1,53 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def grown[n:!ℕ](x:𝔹^n)mfree:𝔹^(n+1)⇒x~[1:𝔹];
+def loops(x:𝔹^2,k:!ℕ)mfree:𝔹^(k+2){
+	for i in 0..k{
+		x:=flipped(x);
+		with { x:=grown(x); } do { x~=[1:𝔹]; }
+	}
+	return x coerce 𝔹^(k+2);
+}
+def transformedLoop(x:𝔹^2)mfree:𝔹^3{
+	x:=x:𝔹[];
+	with {
+		with {
+			for i in 0..2{ x:=[1:𝔹]~x; }
+		} do {}
+	} do { x~=[0:𝔹]; }
+	with { x:=flipped(x); } do {}
+	return x coerce 𝔹^3;
+}
+def conditional[n:!ℕ](x:𝔹^n,k:!ℕ)mfree:𝔹^(n+1){
+	with { x:=flipped(x); } do {}
+	with {
+		if k=1{}else{ x:=[0:𝔹]~x; }
+	} do { x~=[1:𝔹]; }
+	return x coerce 𝔹^(n+1);
+}
+def nestedBody(x:𝔹^2)mfree:𝔹^4{
+	with {
+		x:=[1:𝔹]~x:𝔹[];
+		with {} do { x[0]:=X(x[0]); }
+	} do {
+		x:=x~[1:𝔹]:𝔹[];
+		x:=flipped(x):𝔹[];
+		x:=flipped(x):𝔹[];
+	}
+	with {} do { x:=x~[0:𝔹]:𝔹[]; }
+	return x coerce 𝔹^4;
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=measure(
+		loops(dup(x),2),transformedLoop(dup(x)),conditional(dup(x),0),nestedBody(dup(x)),
+		reverse(loops)(loops(dup(x),2),2),reverse(transformedLoop)(transformedLoop(dup(x))),
+		reverse(conditional[2])(conditional(dup(x),0),0),reverse(nestedBody)(nestedBody(x)),
+	);
+	assert(r==([1,0,0,1],[1,0,0],[1,0,1],[1,0,1,0],[1,0],[1,0],[1,0],[1,0]));
+	return r;
+}

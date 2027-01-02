@@ -1,3 +1,5 @@
+// args: --run
+
 def expand[n: !ℕ](x: uint[n]) qfree: uint[2*n] {
     v₀ := 0 as uint[n];
     return ((x as 𝔹^n) ~ (v₀ as 𝔹^n)) as uint[2*n];

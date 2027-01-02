@@ -1,3 +1,5 @@
+// args: --run
+
 def f(moved x: B) @noinline qfree: B {
 	return x;
 }

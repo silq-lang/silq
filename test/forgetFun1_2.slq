@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	def foo()⇒2;

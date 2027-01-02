@@ -1,3 +1,5 @@
+// args: --run
+
 // according to: https://quantumcomputing.stackexchange.com/a/11740
 
 def H_n[n:!ℕ](xs:𝔹^n){

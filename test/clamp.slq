@@ -1,3 +1,4 @@
+// args: --run
 
 def clamp(x:!ℝ, lo:!ℝ, hi:!ℝ):!ℝ{
 	if x < lo { return lo; }

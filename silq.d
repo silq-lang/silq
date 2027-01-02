@@ -148,9 +148,7 @@ int run(Backend backend, Expression[] exprs, Scope sc, FunctionDef fun=null){
 	}
 	if(opt.check){
 		import ast.checker:checkFunction;
-		import ast.semantic_:orderedFunctions;
 		foreach(expr;exprs) if(auto fd=cast(FunctionDef)expr) checkFunction(fd);
-		foreach(fd;orderedFunctions) checkFunction(fd);
 	}
 	// TODO: add some backends
 	if(sc.handler.nerrors) return 1;

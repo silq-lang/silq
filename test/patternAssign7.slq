@@ -1,3 +1,4 @@
+// args: --run
 
 def Hsq[moved x:B]=>H(x);
 def main(){

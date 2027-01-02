@@ -1,3 +1,5 @@
+// args: --run
+
 def main(): B x B {
 	x := H(0:B);
 	if x {

@@ -1,3 +1,4 @@
+// args: --run
 
 def bar(n:!ℕ){
 	if n≠0{ return foo(n sub 1)+1; }

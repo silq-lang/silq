@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	if measure(H(0:𝔹)){

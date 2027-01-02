@@ -1,3 +1,4 @@
+// args: --run
 
 def add[n:!ℕ](v:!ℕ^n,w:!ℕ^n):!ℕ^n{
 	r:=vector(n,0:!ℕ);

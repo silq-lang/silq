@@ -1,3 +1,4 @@
+// args: --run
 
 x := !ℕ;
 def main(){

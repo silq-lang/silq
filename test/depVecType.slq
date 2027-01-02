@@ -1,3 +1,5 @@
+// args: --run
+
 def foo[n:!𝔹]()⇒vector(n,0:𝔹);
 
 def main():𝔹^(1:!ℕ){

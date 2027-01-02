@@ -1,3 +1,5 @@
+// args: --run
+
 bool := 𝔹;
 def foo():!bool⇒true;
 def main(){

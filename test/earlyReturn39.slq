@@ -1,3 +1,4 @@
+// args: --run
 
 def test1(const c:𝔹, gc:!𝔹, const gq:𝔹, q:𝔹) wild {
     x := 0:𝔹;

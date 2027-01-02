@@ -1,3 +1,4 @@
+// args: --run
 
 def len(const x: 𝔹[]) qfree: !ℕ {
 	return x.length;

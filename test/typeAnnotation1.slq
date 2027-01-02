@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	x: !uint[2] := 2;

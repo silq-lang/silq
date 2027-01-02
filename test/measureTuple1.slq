@@ -1,3 +1,4 @@
+// args: --run
 
 def foo(const idx:uint[1],arr:𝔹^2,val:𝔹)qfree ⇒ (arr,val);
 

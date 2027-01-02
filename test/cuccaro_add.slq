@@ -1,3 +1,5 @@
+// args: --run
+
 // https://arxiv.org/pdf/quant-ph/0410184
 
 def maj(a:𝔹,b:𝔹,c:𝔹){

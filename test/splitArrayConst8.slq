@@ -1,3 +1,5 @@
+// args: --run
+
 def main(){
 	t:=vector(2,vector(2,1:𝔹));
 	t[0][0]:=H(t[0][0]);

@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	x:=2 coerce ℤstar[5];

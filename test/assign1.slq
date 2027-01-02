@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	b0:=1:𝔹;

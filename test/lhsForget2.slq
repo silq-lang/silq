@@ -1,3 +1,5 @@
+// args: --run
+
 def main(){
 	x:=1:int[10];
 	forget(x=2:int[10]):=forget(x=1:int[10]);

@@ -1,0 +1,23 @@
+// args: --run
+
+def ranges(n:!ℕ,m:!ℕ){
+	s:=0;
+	for i in (n+1)..m{ s+=i; }
+	for i in (n+1)·2..2..(m+1)·2{ s+=i; }
+	return (s,[i for i in (n sub 1)..m],[(i) for i in (m)..-1..(n)]);
+}
+def containers(xs:!ℕ[]){
+	s:=0;
+	for x in (xs){ s+=x; }
+	for x in (xs~[1]){ s+=x; }
+	for x in [0,1]~xs{ s+=x; }
+	for x in (0,1){ s+=x; }
+	for (x,y) in [(0,1),(2,3)]{ s+=x+y; }
+	for x in [0..3){ s+=x; }
+	return s;
+}
+def main(){
+	r:=(ranges(1,4),containers([5,6]));
+	assert(r==((23,[0,1,2,3],[4,3,2]),45));
+	return r;
+}

@@ -1,3 +1,4 @@
+// args: --run
 
 def ghz(n:!ℕ){ // (not particularly useful)
 	xs:=[H(0) for i in 0..n];

@@ -1,3 +1,4 @@
+// args: --run
 
 def id_B(x:𝔹)qfree⇒x;
 def id[τ:*](x:τ)qfree⇒x;

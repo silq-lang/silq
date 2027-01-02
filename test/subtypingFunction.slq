@@ -1,3 +1,5 @@
+// args: --run
+
 def simple(x: B[]): B[] {
 	return x;
 }

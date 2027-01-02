@@ -1,0 +1,52 @@
+// args: --run
+
+def sum(a:!uint[8],b:!uint[8]){
+	s:=0:!uint[8];
+	for i in a..b{ s+=i; }
+	return s;
+}
+def signed(n:!int[4],m:!int[4],step:!int[4]){
+	r:=[]:!int[4][];
+	for i in n..m{ r~=[i]; }
+	for i in m..-2..n{ r~=[i]; }
+	for i in n..step..m{ r~=[i]; }
+	return r;
+}
+def generic[n:!ℕ](a:!uint[n],b:!uint[n]){
+	r:=0:!ℕ;
+	for i in a..b{ r+=i as !ℕ; }
+	return (r,[i+1 for i in a..b],[(i,j) for i in a..b for j in i..b if i≠j],[0 for _ in a..b]);
+}
+def found(x:!𝔹[],a:!uint[3],b:!uint[3]){
+	for i in a..b{ if x[i]{ return i; } }
+	return b;
+}
+def flipped(x:𝔹^3,const a:!uint[2],const b:!uint[2])mfree{
+	for i in a..b{ x[i]:=X(x[i]); }
+	return x;
+}
+def rotated(x:𝔹^3,const a:!uint[2],const b:!uint[2])mfree{
+	for i in a..b{
+		x[i]:=H(x[i]);
+		with { k:=i; } do { if x[k]{ phase(2·π/((k as !ℕ)+1)); } }
+	}
+	return x;
+}
+def transformed(x:𝔹^3,const b:!uint[2])mfree{
+	with { for i in 0:!uint[2]..b{ x[i]:=H(x[i]); } } do { x[0]:=X(x[0]); x[1]:=Z(x[1]); }
+	return x;
+}
+def main(){
+	r:=(
+		sum(3:!uint[8],6:!uint[8]),sum(5:!uint[8],2:!uint[8]),signed(-2:!int[4],1:!int[4],2:!int[4]),
+		generic(2:!uint[3],5:!uint[3]),found([0,0,1,1],1:!uint[3],4:!uint[3]),found([0,0],0:!uint[3],2:!uint[3]),
+		measure(flipped([0:𝔹,0:𝔹,0:𝔹],1:!uint[2],3:!uint[2])),measure(transformed([0:𝔹,0:𝔹,0:𝔹],2:!uint[2])),
+		measure(reverse(rotated)(rotated([0:𝔹,1:𝔹,1:𝔹],0:!uint[2],3:!uint[2]),0:!uint[2],3:!uint[2])),
+	);
+	assert(r==(
+		12,0,[-2,-1,0,1,-1,-2,0],
+		(9,[3,4,5],[(2,3),(2,4),(3,4)],[0,0,0]),2,2,
+		[0,1,1],[0,1,0],[0,1,1],
+	));
+	return r;
+}

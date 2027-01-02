@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	x:=vector(2^18,0);

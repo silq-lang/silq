@@ -1,3 +1,4 @@
+// args: --run
 
 def f[w: !Pi[_:!ℕ]lifted. *](
 	make: !Pi[n: !ℕ]lifted. !ℕ !→qfree w[n],

@@ -1,0 +1,15 @@
+
+def annotated(n:!ℕ){
+	x:=[0]~[i for i in 1..n];
+	return x:!ℕ^n; /// error
+}
+def returned(n:!ℕ):!ℕ^(n sub 1)⇒[i for i in 1..n]; /// error
+def merged(n:!ℕ,c:!𝔹){
+	x:=[0]~[i for i in 1..n];
+	if c{ x=vector(n,1); }
+	return x:!ℕ^n; /// error
+}
+def sum[n:!ℕ](const x:!ℕ^n,const y:!ℕ^n)⇒[x[i]+y[i] for i in 0..n];
+def passed(n:!ℕ)⇒sum([0]~[i for i in 1..n],vector(n,1)); /// error
+def shorter[n:!ℕ](x:!ℕ^(n sub 1),y:!ℕ^n)⇒x~y;
+def passedLength(n:!ℕ)⇒shorter[n]([i for i in 1..n],vector(n,0)); /// error

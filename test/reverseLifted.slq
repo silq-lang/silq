@@ -1,3 +1,5 @@
+// args: --run
+
 def bitor[n:!ℕ,m:!ℕ](x:int[m]^n)lifted{
 	r:=0:int[m];
 	for i in 0..n{

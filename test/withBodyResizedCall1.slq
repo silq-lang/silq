@@ -1,0 +1,57 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def called[n:!ℕ](x:𝔹^n)mfree{
+	with { x:=flipped(x); } do { x~=[1:𝔹]; }
+	return x;
+}
+def array(x:𝔹[])mfree{
+	with { x:=flipped(x):𝔹[]; } do { x~=[1:𝔹]; }
+	return x;
+}
+def component(xs:𝔹[][])mfree{
+	with { xs[0]:=flipped(xs[0]); } do { xs[0]~=[1:𝔹]; }
+	return xs;
+}
+def loop(x:𝔹^2,k:!ℕ)mfree{
+	with {
+		for i in 0..k{ x:=flipped(x); }
+	} do { x:=[1:𝔹]~x; }
+	return x;
+}
+def nestedTransformation(x:𝔹[])mfree{
+	with {
+		with { x:=flipped(x); } do { x~=[0:𝔹]; }
+	} do { x:=[1:𝔹]~x; }
+	return x;
+}
+def nestedLoop(x:𝔹^2)mfree{
+	with {
+		with {
+			for i in 0..2{ x:=[1:𝔹]~x; }
+		} do {
+			x[2]:=X(x[2]);
+			x:=x~[1:𝔹];
+		}
+	} do { x:=[0:𝔹]~x; }
+	return x;
+}
+def nestedBody(x:𝔹^2)mfree{
+	with { x:=flipped(x); } do {
+		with { x:=flipped(x); } do { x~=[1:𝔹]; }
+		x:=[1:𝔹]~x;
+	}
+	return x;
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=measure(
+		called(dup(x)),array(dup(x)),component([dup(x),[1:𝔹]]),
+		loop(dup(x),3),nestedTransformation(dup(x)),nestedLoop(dup(x)),nestedBody(x),
+	);
+	assert(r==([1,0,0],[1,0,0],[[1,0,0],[1]],[0,1,0],[1,1,0],[1,0,0],[0,1,0,1]));
+	return r;
+}

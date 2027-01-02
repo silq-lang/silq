@@ -1,3 +1,4 @@
+// args: --run
 
 def compose[f: !ℕ!->qfree !ℕ, g: 𝟙!->qfree !ℕ](): (!ℕ^f(g()))[]⇒();
 def foo(x: !ℕ)qfree: !ℕ ⇒ x;

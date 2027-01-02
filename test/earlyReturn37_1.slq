@@ -1,3 +1,5 @@
+// args: --run
+
 def test_N_N(const c:!𝔹, gc:!𝔹, const gq:𝔹, q:𝔹) wild {
 	if c {
 	} else {

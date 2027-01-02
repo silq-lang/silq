@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	xs:=(1,2,3);

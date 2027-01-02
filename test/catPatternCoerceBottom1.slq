@@ -1,5 +1,7 @@
+// args: --run
+
 def f(){
-	(x coerce ⊥)~(y:_^2):=(1,2,3):!ℕ[];
+	(x coerce ⊥)~(y:_^2):=(1,2,3):!ℕ[]; /// run_error
 	return (x,y);
 }
 def g(){

@@ -1,3 +1,4 @@
+// args: --run
 
 def foo(x: !Π(n:!ℕ,)qfree. 𝔹^n)qfree⇒x(3,);
 def bar(x: !Π(const n:!ℕ^1)qfree. 𝔹^n[0])qfree⇒x(3,);

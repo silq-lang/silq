@@ -1,3 +1,5 @@
+// args: --run
+
 // quantum pseudo-telepathy
 
 def prepare(){

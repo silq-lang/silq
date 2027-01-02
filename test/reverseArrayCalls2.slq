@@ -1,0 +1,47 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	x[0]:=X(x[0]);
+	return x;
+}
+def grown[n:!ℕ](x:𝔹^n)mfree:𝔹^(n+1)⇒x~[1:𝔹];
+def calls(x:𝔹^2)mfree:𝔹^2{
+	x:=flipped(x):𝔹[];
+	x:=flipped(x):𝔹[];
+	x:=flipped(x):𝔹[];
+	return x coerce 𝔹^2;
+}
+def conditional(x:𝔹^2,k:!ℕ)mfree:𝔹^2{
+	if k=2{}else{ x:=flipped(x):𝔹[]; }
+	x:=flipped(x):𝔹[];
+	x:=flipped(x):𝔹[];
+	return x coerce 𝔹^2;
+}
+def inBody(x:𝔹^2,k:!ℕ)mfree:𝔹^2{
+	with {} do {
+		if k=2{}else{ x:=flipped(x):𝔹[]; }
+		x:=flipped(x);
+		x:=flipped(x):𝔹[];
+	}
+	return x coerce 𝔹^2;
+}
+def inTransformation(x:𝔹^2)mfree:𝔹^2{
+	with {
+		with { x:=grown(x):𝔹[]; } do {}
+	} do {}
+	with {
+		with {} do { x:=flipped(x):𝔹[]; }
+	} do { x:=flipped(x):𝔹[]; }
+	return x coerce 𝔹^2;
+}
+def main(){
+	x:=[0:𝔹,1:𝔹];
+	r:=measure(
+		reverse(calls)(calls(dup(x))),
+		reverse(conditional)(conditional(dup(x),2),2),reverse(conditional)(conditional(dup(x),1),1),
+		reverse(inBody)(inBody(dup(x),2),2),reverse(inBody)(inBody(dup(x),1),1),
+		reverse(inTransformation)(inTransformation(x)),
+	);
+	assert(r==([0,1],[0,1],[0,1],[0,1],[0,1],[0,1]));
+	return r;
+}

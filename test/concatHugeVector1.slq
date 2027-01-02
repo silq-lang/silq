@@ -1,3 +1,5 @@
+// args: --run
+
 def f(){
 	x:=vector(5,0:!𝔹);
 	y:=x~vector(999999999999,0:!𝔹);

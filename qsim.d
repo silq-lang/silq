@@ -4147,6 +4147,15 @@ struct Interpreter(QState){
 			}
 			return !cast(Identifier)e&&e.type&&!e.type.isClassical();
 		}
+		static bool atQuantumIndex(Expression e){ // (e.g., `x[j]` in `x[j][0]` with a quantum index `j`, whose value is a copy of the component that `j` selects)
+			for(;;){
+				if(auto idx=cast(IndexExp)e){
+					if(idx.a.type&&!idx.a.type.isClassical()) return true;
+					e=idx.e;
+				}else if(auto sl=cast(SliceExp)e) e=sl.e;
+				else return false;
+			}
+		}
 		void releaseOthers(Expression e,QState.Value a,QState.Value l,QState.Value r){ // (the components of the value `a` of `e` that a lookup of those from `l` to `r` does not read)
 			if(!isComputed(e)||a.tag!=QState.Value.Tag.array_||cast(UnionTy)a.type||!l.isClassical()||!r.isClassical()) return;
 			auto cl=l.asℤ,cr=r.asℤ;
@@ -4319,7 +4328,6 @@ struct Interpreter(QState){
 				if(auto range=vfe.fe.aggr.isRange){
 					auto l=runExp(range.left), s=range.step?runExp(range.step):qstate.makeInteger(ℤ(1)), r=runExp(range.right);
 					enforce(l.isℤ()&&r.isℤ()&&s.isℤ(),"non-integer vector comprehension ranges not yet supported");
-					if(vfe.len) runExp(vfe.len); // (fails where the code needs that the range does not end before it starts, but it does, see `ast.semantic_.assumeOrderedRanges`)
 					auto lz=l.asℤ(),rz=r.asℤ(),sz=s.asℤ();
 					ℤ mz=range.leftExclusive==range.rightExclusive?floordiv(lz+rz,ℤ(2)):range.leftExclusive?rz:lz;
 					auto adj=floormod(mz-lz,sz);
@@ -4360,17 +4368,18 @@ struct Interpreter(QState){
 				}
 				QState.Value[] indices;
 				bool copy=false;
-				auto a=idx.constLookup||idx.implicitDup?component!false(idx.e,indices,copy,rootInBounds(idx)):doIt2(idx.e),i=doIt(idx.a);
-				if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; if(idx.constLookup||idx.implicitDup) hold(idx.e,a,indices); }
+				auto reads=idx.constLookup||idx.implicitDup||atQuantumIndex(idx.e); // (without a copy of the other parts of the component, also where the lookup moves the part out)
+				auto a=reads?component!false(idx.e,indices,copy,rootInBounds(idx)):doIt2(idx.e),i=doIt(idx.a);
+				if(!i.isClassical()){ i=i.dup(qstate); indices~=i; copy=true; if(reads) hold(idx.e,a,indices); }
 				auto r=a[i];
-				if(idx.constLookup||idx.implicitDup) releaseOthers(idx.e,a,i,i+qstate.makeInteger(ℤ(1)));
+				if(reads) releaseOthers(idx.e,a,i,i+qstate.makeInteger(ℤ(1)));
 				if(copy){
 					r=r.dup(qstate).consumeOnRead();
 					foreach(j;indices) forget(j);
 				}
 				if(!idx.constLookup&&!idx.implicitDup){
 					if(idx.byRef){
-						if(a.tag==QState.Value.Tag.array_&&i.isℤ()){
+						if(!copy&&a.tag==QState.Value.Tag.array_&&i.isℤ()){
 							a.array_[i.asℤ.to!size_t]=QState.Value.init;
 						}else{
 							r=r.dup(qstate).consumeOnRead();
@@ -4383,6 +4392,21 @@ struct Interpreter(QState){
 				return r;
 			}
 			if(auto sl=cast(SliceExp)e){
+				static if(language==silq) if(sl.byRef&&!sl.constLookup&&!sl.implicitDup&&atQuantumIndex(sl.e)){ // (as for an index: it leaves zeros in the component that the index selects)
+					QState.Value[] indices;
+					bool copy=false;
+					auto a=component!true(sl.e,indices,copy,rootInBounds(sl)),l=doIt(sl.l),r=doIt(sl.r);
+					enforce(l.isℤ()&&r.isℤ(),"bad slice for component replacement");
+					auto res=a[l..r];
+					releaseOthers(sl.e,a,l,r);
+					res.type=evalType(closedType(e.type));
+					res=res.dup(qstate).consumeOnRead();
+					foreach(j;indices) forget(j);
+					auto ass=getAssignable!false(sl,[]);
+					ass.assign(qstate,QState.zeroLike(res,(Expression x)=>doIt(x)));
+					ass.release(qstate);
+					return res;
+				}
 				static if(language==silq) if(sl.byRef&&!sl.constLookup&&!sl.implicitDup){ // (a replacement moves the slice out of the aggregate, leaving holes, see `ast.semantic_.buildIndexReplacements`)
 					auto a=doIt2(sl.e);
 					auto l=doIt(sl.l),r=doIt(sl.r);

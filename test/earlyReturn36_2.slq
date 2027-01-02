@@ -1,3 +1,4 @@
+// args: --run
 
 def foo(const x:𝔹,y:!𝔹,const z:𝔹)wild{
 	if x{

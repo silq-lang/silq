@@ -1,3 +1,5 @@
+// args: --run
+
 def main(){
 	x := []:𝔹[];
 	while measure(H(false)){

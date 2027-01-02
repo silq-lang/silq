@@ -1,3 +1,5 @@
+// args: --run
+
 // --run
 
 def main() {

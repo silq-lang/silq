@@ -1,3 +1,4 @@
+// args: --run
 
 def componentType(){ // (`z:𝔹^t[0]` is `z:⋃[t:!ℕ^2]. 𝔹^t[0]` at the start of the body, for `t[0]=1;`)
 	t:=[1,3];

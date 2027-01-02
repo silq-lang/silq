@@ -1,3 +1,4 @@
+// args: --run
 
 def chunks[λ:!ℕ][n:!ℕ,b:!ℕ](data:!uint[b]^n):(!uint[b]^λ)^(n div λ){
 	blocks := [data[λ·t..λ·(t+1)] for t in 0..n div λ];

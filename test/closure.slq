@@ -1,3 +1,5 @@
+// args: --run
+
 def main(){
 	x := 0:𝔹;
 	y := dup(x);

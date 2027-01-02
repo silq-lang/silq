@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	(u,)~(v,):=(1,2);

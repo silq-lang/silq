@@ -1,3 +1,5 @@
+// args: --run
+
 def qint_eqc[n:!N](const a: B^n, b: !Z) qfree: B {
 	def rec(const a: B^n, i: !N) qfree: B {
 		if i == n {

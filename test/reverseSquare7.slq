@@ -1,3 +1,4 @@
+// args: --run
 
 def k[const b:𝔹]mfree⇒X(b);
 

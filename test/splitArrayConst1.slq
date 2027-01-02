@@ -1,3 +1,5 @@
+// args: --run
+
 def main() {
 	a := vector(2, 1:B);
 	a[0]:=H(a[0]);

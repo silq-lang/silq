@@ -1,3 +1,5 @@
+// args: --run
+
 def mkvec(n:!ℕ)[a](f:!ℕ!→qfree a)qfree:!a^n ⇒ if n=0 then () coerce !a^n else mkvec(n sub 1)(f)~(f(n sub 1),);
 
 def nextCoeffs[n:!ℕ](mcoeffs:!ℕ^(2^n))qfree ⇒ mkvec(2^n)((i:!ℕ)qfree{

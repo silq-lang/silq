@@ -1,3 +1,4 @@
+// args: --run
 
 def classicalVector(){
 	x:=vector(5,0:!𝔹);

@@ -1,3 +1,5 @@
+// args: --run
+
 // bärtschi-eidenbenz (https://arxiv.org/pdf/1904.07358)
 def i[n:!ℕ](xs:𝔹^n){
 	xs~[a,b]:=xs;

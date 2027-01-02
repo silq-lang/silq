@@ -1,3 +1,5 @@
+// args: --run
+
 def generic1[n: !N](x: !B^n) @trace qfree: B^n {
 	return x;
 }

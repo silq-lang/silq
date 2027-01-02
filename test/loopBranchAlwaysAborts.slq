@@ -1,6 +1,7 @@
+// args: --run
 
 def main(){
 	x:=[];
-	while x.length=0|x[0]<2{ x[0]=1 }
+	while x.length=0|x[0]<2{ x[0]=1 } /// run_error
 	return x;
 }

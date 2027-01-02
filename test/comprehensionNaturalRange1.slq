@@ -1,0 +1,39 @@
+// args: --run
+
+def coerced(k:!ℤ){
+	n:=k coerce !ℕ;
+	m:=n+1;
+	return ([i for i in 0..n]:!ℕ^n,[i for i in 1..n+1]:!ℕ^n,[i for i in 1..m]:!ℕ^n,[i for i in 0..k coerce !ℕ]:!ℕ^(k coerce !ℕ));
+}
+def register(k:!ℕ){
+	n:=2·ceil(log₂(k))+1 coerce !ℕ;
+	x:=[0:𝔹 for i in 0..n] as uint[n];
+	return measure(x);
+}
+def difference(n:!ℕ){
+	m:=n sub 1;
+	return ([i for i in 0..n sub 1]:!ℕ^(n sub 1),[i for i in 0..m]:!ℕ^m,[i for i in 2..m+2]:!ℕ^m);
+}
+def appended(k:!ℤ){
+	n:=k coerce !ℕ;
+	x:=vector(0,0);
+	for i in 0..n{ x~=[i]; }
+	return x:!ℕ^n;
+}
+def commuted(k:!ℕ,n:!ℕ,m:!ℕ,c:!𝔹){
+	x:=[0 for i in k..n+m];
+	y:=[1 for i in k..m+n];
+	if c{ x=y; }
+	return x:!𝔹^((if k≤n+m then n+m else k) sub k);
+}
+def read(n:!ℕ){
+	x:=[i for i in 0..n-1];
+	s:=0;
+	for i in 0..n-1{ s+=x[i]; }
+	return (x,s);
+}
+def main(){
+	r:=(coerced(2),register(3),difference(3),appended(3),commuted(1,2,1,false),commuted(4,1,1,true),read(4),read(0));
+	assert(r==(([0,1],[1,2],[1,2],[0,1]),0,([0,1],[0,1],[2,3]),[0,1,2],[0,0],[],([0,1,2],3),([],0)));
+	return r;
+}

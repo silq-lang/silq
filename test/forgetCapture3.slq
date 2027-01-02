@@ -1,3 +1,5 @@
+// args: --run
+
 def main(){
 	x:=1:uint[10];
 	def f() ⇒ x;

@@ -3,7 +3,7 @@
 def f(n:!ℕ){
 	x:=[i for i in 1..n];
 	y:=x.length;
-	z:=x:!ℕ^(n sub 1); /// run_error
+	z:=x coerce !ℕ^(n sub 1); /// run_error
 	return (y,z);
 }
 def main(){

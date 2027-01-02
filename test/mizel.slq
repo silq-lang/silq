@@ -1,3 +1,5 @@
+// args: --run
+
 // skipped
 
 def H_n[n:!ℕ](xs:uint[n]){

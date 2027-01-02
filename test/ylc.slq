@@ -1,3 +1,5 @@
+// args: --run
+
 // Yoder–Low–Chuang
 
 def acot(x: !ℝ): !ℝ ⇒ atan2(1, x);

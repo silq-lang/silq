@@ -1,3 +1,4 @@
+// args: --run
 
 def main(){
 	t:=H(0:𝔹);

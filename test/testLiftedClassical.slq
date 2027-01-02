@@ -1,3 +1,5 @@
+// args: --run
+
 def foo()lifted⇒0:𝔹;
 def bar(x:𝔹)lifted⇒1:𝔹;
 def main(){

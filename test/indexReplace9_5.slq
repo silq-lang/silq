@@ -1,3 +1,4 @@
+// args: --run
 
 def foo(const y:𝔹,x:𝔹){
 	x⊕=y;

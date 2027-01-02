@@ -1,3 +1,5 @@
+// args: --run
+
 def f() qfree: !N {
 	return 42;
 }

@@ -1,3 +1,4 @@
+// args: --run
 
 def rev[a](f: const a!→mfree a)⇒reverse(f);
 def main(){

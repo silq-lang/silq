@@ -1,3 +1,5 @@
+// args: --run
+
 // Mermin-GHZ game
 def rep[n:!ℕ][a](x:a) ⇒ vector(n sub 1,x)~[x];
 def ghz(n:!ℕ) ⇒ rep[n](H(0));

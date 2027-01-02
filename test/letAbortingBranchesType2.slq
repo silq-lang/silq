@@ -1,5 +1,6 @@
+// args: --run
 
-def foo(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); b:=dup(a); forget(a); } in b), false);
+def foo(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); b:=dup(a); forget(a); } in b), false); /// run_error
 def bar(n:!ℕ) ⇒ vector(let { if false { x:=n; } else { x:=(n,)[1]; } } in (let { a:=dup(x); } in a+1), false);
 def main(){
 	q:=H(0);

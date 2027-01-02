@@ -1,3 +1,4 @@
+// args: --run
 
 def foo()⇒reverse([τ:qtype]qfree⇒dup[τ]);
 def id[τ](const y:𝔹,x:τ)mfree⇒x;

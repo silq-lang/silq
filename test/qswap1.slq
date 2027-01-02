@@ -1,3 +1,4 @@
+// args: --run
 
 def qswap[n:!ℕ,qt:qtype,ilen:!ℕ](const idx:uint[ilen],arr:qt^n,val:qt){
 	def rec(k:!ℕ,cidx:!uint[ilen],arr:qt^n,val:qt){

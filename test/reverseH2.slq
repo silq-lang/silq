@@ -1,3 +1,5 @@
+// args: --run
+
 def foo(const y:𝔹)mfree{
 	x:=H(y);
 	return x;

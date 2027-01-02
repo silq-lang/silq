@@ -1,3 +1,5 @@
+// args: --run
+
 // implementation of Shor's algorithm for discrete log
 // following https://www.cs.umd.edu/~amchilds/teaching/w08/l02.pdf
 
