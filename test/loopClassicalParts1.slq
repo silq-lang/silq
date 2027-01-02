@@ -1,0 +1,68 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def annotated(a:𝔹[],k:!ℕ){
+	c:=vector(a.length,0:𝔹);
+	i:=0;
+	while i<k{
+		if i≠1{
+			(a,c):=(a~[0:𝔹],c~[1:𝔹]);
+		}
+		c:=c coerce _^a.length;
+		i+=1;
+	}
+	return a;
+}
+def updated(a:𝔹[],q:𝔹,k:!ℕ){
+	c:=0:uint[6];
+	while a.length<k{
+		a~=[1:𝔹];
+		if a.length%2=1{ c+=a.length; }
+		if q{ c+=size(a); }
+		for j in 0..a.length{ c+=j; }
+	}
+	r:=dup(c);
+	return (a,q,r);
+}
+def doWhileLoop(a:𝔹[],k:!ℕ){
+	d:=[]:𝔹[];
+	i:=0;
+	do{
+		d~=vector(a.length,1:𝔹);
+		i+=1;
+	}while i<k{
+		a~=[0:𝔹];
+	}
+	return (a,dup(d));
+}
+def transformed(a:𝔹[],k:!ℕ){
+	c:=0:uint[6];
+	repeat k{
+		with { m:=a.length; } do { c+=m; }
+		with { a~=[1:𝔹]; } do { c+=a.length; }
+		a:=[0:𝔹]~a;
+	}
+	return (a,dup(c));
+}
+def component(t:!ℕ^2×𝔹,q:𝔹,k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		c+=t[0][0];
+		t[0][i%2]+=1;
+		if q{ c+=t[0][1]; }
+		t[1]:=X(t[1]);
+	}
+	r:=dup(c);
+	return (t,q,r);
+}
+def main(){
+	r:=measure(
+		annotated([],3),updated([],1:𝔹,3),doWhileLoop([1:𝔹],3),transformed([],3),
+		component(([1,2],1:𝔹),1:𝔹,3),
+	);
+	assert(r==(
+		[0,0],([1,1,1],1,14),([1,0,0],[1,1,1,1,1,1]),([0,0,0],9),
+		(([3,3],0),1,13),
+	));
+	return r;
+}

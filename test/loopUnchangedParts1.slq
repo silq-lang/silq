@@ -1,0 +1,40 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def lengths(a:𝔹[],b:𝔹[],k:!ℕ){
+	c:=0:uint[6];
+	repeat 2{ a~=[0:𝔹]; }
+	for i in 0..k{ c+=a.length+b.length; }
+	return (a,b,dup(c));
+}
+def calls(a:𝔹[],k:!ℕ){
+	c:=0:uint[6];
+	i:=0;
+	while i<k{
+		c+=size(a);
+		i+=1;
+	}
+	return (a,dup(c));
+}
+def component(t:!ℕ×𝔹,k:!ℕ){
+	c:=0:uint[6];
+	i:=0;
+	do{
+		c+=t[0];
+		i+=1;
+	}while i<k;
+	return (t,dup(c));
+}
+def nested(a:𝔹[],k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		for j in 0..2{ c+=a.length+j; }
+		a~=[1:𝔹];
+	}
+	return (a,dup(c));
+}
+def main(){
+	r:=measure(lengths([1:𝔹],[0:𝔹],3),calls([1:𝔹,0:𝔹],3),component((2,1:𝔹),3),nested([0:𝔹],2));
+	assert(r==(([1,0,0],[0],12),([1,0],6),((2,1),6),([0,1,1],8)));
+	return r;
+}

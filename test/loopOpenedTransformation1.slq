@@ -1,0 +1,40 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def renamed(xs:𝔹[][],k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		with { ys:=xs; m:=size(ys[0]); } do { c+=m; }
+		c+=xs[0].length;
+		xs[0]~=[1:𝔹];
+	}
+	return (dup(c),xs);
+}
+def conditional(a:𝔹[],q:𝔹,k:!ℕ){
+	c:=0:uint[6];
+	i:=0;
+	do{
+		with { a:=flipped(a); } do { if q{ c+=a.length; } }
+		a~=[1:𝔹];
+		i+=1;
+	}while i<k;
+	return (dup(c),a,q);
+}
+def unused(a:𝔹[],t:!ℕ×𝔹,k:!ℕ){
+	c:=0:uint[6];
+	repeat k{
+		with { a:=flipped(a); m:=a.length; } do { c+=t[0]; }
+		a~=[0:𝔹];
+		t[0]+=1;
+	}
+	return (dup(c),a,t);
+}
+def main(){
+	r:=measure(renamed([[0:𝔹],[1:𝔹]],3),conditional([0:𝔹],1:𝔹,2),unused([1:𝔹],(2,0:𝔹),3));
+	assert(r==((12,[[0,1,1,1],[1]]),(3,[0,1,1],1),(9,[1,0,0,0],(5,0))));
+	return r;
+}

@@ -3776,8 +3776,9 @@ struct Interpreter(QState){
 			u=ut;
 			return w;
 		}
-		if(ut.isClassical()) if(auto c=type.getClassical()) return unionWitness(c,ut,u);
-		return null;
+		if(ut.isClassical()) if(auto c=type.getClassical()) if(auto w=unionWitness(c,ut,u)) return w;
+		import ast.conversion:conversionWitness;
+		return conversionWitness(type,ut,u); // (e.g., `2` for the conversion of an array of two bits to `⋃[n:!ℕ]. uint[n]`)
 	}
 	QState.Value convertUnion(QState.Value value,Expression type,Expression stype,Expression from,Binding[] bindings,bool consumeArg,bool checkPositiveWidth,bool convert,Expression stated=null){ // (a value of a union type is the pair of the witness and the value of the member, converted as by `typeExplicitConversion` in conversion.d and `implConvert` in hqir.d: `stype` and `from` are the static types of the result and of `value`, which can mention the fresh names of `bindings`; `convert`: the member is converted, otherwise only its components of union types, see `unionView`)
 		auto ut=cast(UnionTy)type;

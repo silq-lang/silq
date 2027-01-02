@@ -1,0 +1,24 @@
+// args: --run
+
+def f[m:!ℕ](a:𝔹^m,k:!ℕ){
+	c:=vector(a.length+0,0:𝔹);
+	s:=0;
+	i:=0;
+	while i<k{
+		a:=a;
+		c:=c coerce _^a.length;
+		if i≠1{
+			with { t:=a.length+1; } do { s+=t; }
+			(a,c):=(a~[0:𝔹],c~[1:𝔹]);
+		}
+		a:=a;
+		c:=c coerce _^a.length;
+		i+=1;
+	}
+	return (s,a,c);
+}
+def main(){
+	r:=measure(f(vector(0,0:𝔹),4));
+	assert(r==(6,[0,0,0],[1,1,1]));
+	return r;
+}

@@ -1,0 +1,29 @@
+
+def same[n:!ℕ](const x:𝔹^n,const y:𝔹^n)lifted⇒n;
+def changed(xs:𝔹[][]){
+	x:=dup(xs[0]);
+	xs[0]~=[1:𝔹];
+	y:=dup(xs[0]);
+	m:=same(x,y); /// error
+	return (xs,x:𝔹[],m,y:𝔹[]);
+}
+def changedLength(xs:𝔹[][]){
+	m:=xs[0].length;
+	xs[0]~=[1:𝔹];
+	x:=vector(m,0:𝔹);
+	y:=x:𝔹^xs[0].length; /// error
+	return (xs,y:𝔹[]);
+}
+def otherComponent(xs:𝔹[][]){
+	x:=dup(xs[0]);
+	y:=dup(xs[1]);
+	m:=same(x,y); /// error
+	return (xs,x:𝔹[],m,y:𝔹[]);
+}
+def changedIndex(xs:𝔹[][],k:!ℕ){
+	x:=dup(xs[k]);
+	k+=1;
+	y:=dup(xs[k]);
+	m:=same(x,y); /// error
+	return (xs,x:𝔹[],m,y:𝔹[]);
+}

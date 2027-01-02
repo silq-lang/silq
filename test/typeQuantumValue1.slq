@@ -1,0 +1,52 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def count[n:!ℕ](const x:𝔹^n)lifted:!ℕ{
+	r:=0;
+	for i in 0..n{ r+=2; }
+	return r;
+}
+def component(xs:𝔹[][]){
+	y:=vector(xs[0].length,1);
+	xs[0]~=[1:𝔹];
+	return (xs,y);
+}
+def measured(xs:𝔹[][]){
+	y:=vector(size(xs[0]),1:𝔹);
+	m:=measure(xs);
+	return (m,y);
+}
+def called(a:𝔹[]){
+	y:=vector(count(a)+1,1);
+	a~=[0:𝔹];
+	z:=vector(count(a),0);
+	b:=a;
+	return (b,y,z);
+}
+def comprehension(xs:𝔹[][]){
+	y:=[i for i in 0..xs[0].length];
+	z:=[i for i in 1..count(xs[1]) if i%2=1];
+	xs~=[[1:𝔹]];
+	return (xs,y,z);
+}
+def loop(xs:𝔹[][],k:!ℕ){
+	s:=0;
+	for i in 0..k{
+		y:=vector(xs[i].length,i);
+		xs[i]~=[1:𝔹];
+		xs~=[vector(xs[i].length,0:𝔹)];
+		s+=y.length;
+	}
+	return (xs,s);
+}
+def main(){
+	xs:=[[1:𝔹],[0:𝔹,1:𝔹]];
+	r:=measure(
+		component(dup(xs)),measured(dup(xs)),called([1:𝔹]),comprehension(dup(xs)),loop(xs,2),
+	);
+	assert(r==(
+		([[1,1],[0,1]],[1]),([[1],[0,1]],[1]),([1,0],[1,1,1],[0,0,0,0]),
+		([[1],[0,1],[1]],[0],[1,3]),([[1,1],[0,1,1],[0,0],[0,0,0]],3),
+	));
+	return r;
+}

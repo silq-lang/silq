@@ -1,0 +1,17 @@
+// args: --run
+
+def array(x:𝔹[])⇒x as ⋃[n:!ℕ]. uint[n];
+def vector_[n:!ℕ](x:𝔹^n)⇒x as ⋃[n:!ℕ]. uint[n];
+def appended(x:⋃[n:!ℕ]. uint[n])⇒((x as ⋃[n:!ℕ]. 𝔹^n)~[1:𝔹]) as ⋃[n:!ℕ]. uint[n];
+def pair(x:𝔹[],y:𝔹)⇒(x,y) as (⋃[n:!ℕ]. uint[n])×𝔹;
+def elements(xs:𝔹[][])⇒xs as (⋃[n:!ℕ]. uint[n])[];
+def signed(x:!𝔹[])⇒x as ⋃[n:!ℕ]. !int[n];
+def unsigned(x:!𝔹^3)⇒x as ⋃[n:!ℕ]. !uint[n];
+def main(){
+	r:=measure(
+		array([1:𝔹,0:𝔹]),vector_([0:𝔹,1:𝔹]),appended(1:uint[2]),pair([1:𝔹,1:𝔹],1:𝔹),
+		elements([[1:𝔹,0:𝔹],[1:𝔹]]),signed([1,1]),unsigned((1,0,1)),
+	);
+	assert(r==(1,2,5,(3,1),[1,1],-1,5));
+	return r;
+}

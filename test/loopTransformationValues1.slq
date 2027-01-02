@@ -1,0 +1,39 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def component(t:!ℕ×𝔹,k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		with { m:=t[0]; } do { c+=m; }
+		t[0]+=1;
+	}
+	return (t,dup(c));
+}
+def values(xs:𝔹[][],k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		with { m:=size(xs[0])+xs[1].length; } do { c+=m; }
+		with { (n,m):=(size(xs[0]),xs[1].length); } do { c+=m+2·n; }
+		xs[0]~=[1:𝔹];
+	}
+	return (xs,dup(c));
+}
+def changed(xs:𝔹[][],k:!ℕ){
+	c:=0:uint[6];
+	for i in 0..k{
+		with {
+			l:=size(xs[1]);
+			xs[1]~=[1:𝔹];
+			m:=size(xs[1]);
+		} do { c+=3·l+m; }
+		with { ys:=xs; m:=size(ys[0]); } do { c+=m; }
+		with { xs[0]~=[1:𝔹]; m:=i; } do { c+=m+xs[0].length; }
+	}
+	return (xs,dup(c));
+}
+def main(){
+	xs:=[[1:𝔹],[0:𝔹]];
+	r:=measure(component((1,1:𝔹),3),values(dup(xs),2),changed(xs,2));
+	assert(r==(((4,1),6),([[1,1,1],[0]],13),([[1],[0]],17)));
+	return r;
+}
