@@ -1,0 +1,44 @@
+// args: --run
+
+def grown[n:!ℕ](x:𝔹^n)mfree:𝔹^(n+1)⇒x~[1:𝔹];
+def extended[n:!ℕ](x:𝔹^n)mfree:𝔹^(n+2)⇒[0:𝔹,1:𝔹]~x;
+def widened[n:!ℕ](x:uint[n])mfree:uint[n+1]⇒((x as 𝔹^n)~[0:𝔹]) as uint[n+1];
+def array(const z:𝔹[],k:!ℕ,y:𝔹)mfree{
+	x:=dup(z):𝔹[];
+	with {
+		for i in 0..k{ x:=grown(x):𝔹[]; }
+	} do {
+		if x[x.length sub 1]{ y:=X(y); }
+	}
+	forget(x=z);
+	return y;
+}
+def several(x:𝔹[],k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{
+			x:=extended(x):𝔹[];
+			if i%2=0{ x:=grown(x):𝔹[]; }
+		}
+	} do {
+		if x[x.length sub 1]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def register(x:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{
+			x:=widened(x):⋃[n:!ℕ]. uint[n];
+			x+=1;
+		}
+	} do {
+		if x=5{ y:=X(y); }
+	}
+	return (x,y);
+}
+def main(){
+	z:=[1:𝔹,0:𝔹];
+	y:=array(z,2,0:𝔹);
+	r:=measure(dup(y),reverse(array)(z,2,y),several(dup(z),3,0:𝔹),register(3:uint[2],2,0:𝔹),z);
+	assert(r==(1,0,([1,0],1),(3,1),[1,0]));
+	return r;
+}

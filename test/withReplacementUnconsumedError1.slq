@@ -1,0 +1,17 @@
+
+def appended(xs:𝔹[][])mfree{
+	with { xs[0]~=dup(xs[0]); } do { } /// TODO
+	return xs;
+}
+def replaced(xs:𝔹[][])mfree{
+	with { xs[0]:=dup(xs[0]); } do { } /// error
+	return xs;
+}
+def slice(x:𝔹^3)mfree{
+	with { x[0..2]:=dup(x[0..2]); } do { } /// error
+	return x;
+}
+def used(xs:𝔹[][],y:𝔹)mfree{
+	with { xs[0]~=dup(xs[0]); } do { if xs[0][0]{ y:=X(y); } } /// TODO
+	return (xs,y);
+}

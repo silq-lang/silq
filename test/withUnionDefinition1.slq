@@ -1,0 +1,85 @@
+// args: --run
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def width[n:!ℕ](const x:uint[n])lifted⇒n;
+def flipped[n:!ℕ](x:𝔹^n)mfree{
+	x[0]:=X(x[0]);
+	return x;
+}
+def incremented[n:!ℕ](x:uint[n])mfree{
+	x+=1;
+	return x;
+}
+def pair[n:!ℕ](x:𝔹^n,q:𝔹)mfree{
+	if q{ x[0]:=X(x[0]); }
+	return (x,X(q));
+}
+def register(x:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	with {
+		x:=incremented(x):⋃[n:!ℕ]. uint[n];
+		for i in 0..k{ x:=incremented(x):⋃[n:!ℕ]. uint[n]; }
+	} do {
+		if x=3{ y:=X(y); }
+	}
+	return (x,y);
+}
+def array(x:𝔹[],k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{
+			x:=flipped(x);
+			for j in 0..k{ x:=flipped(x):𝔹[]; }
+		}
+		if k>1{ x:=flipped(x):𝔹[]; }
+		else{ x:=flipped(flipped(x)); }
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def controlled(x:⋃[n:!ℕ]. uint[n],c:𝔹,y:𝔹)mfree{
+	with {
+		x:=incremented(x):⋃[n:!ℕ]. uint[n];
+		if c{ x:=incremented(x); }
+	} do {
+		if x=3{ y:=X(y); }
+	}
+	return (x,c,y);
+}
+def tuple(x:𝔹[],q:𝔹,k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{
+			x:=flipped(x):𝔹[];
+			(x,q):=pair(x,q);
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,q,y);
+}
+def condition(x:⋃[n:!ℕ]. uint[n],y:𝔹)mfree{
+	with {
+		if width(x)=2{ x:=incremented(x):⋃[n:!ℕ]. uint[n]; }
+	} do {
+		if x=2{ y:=X(y); }
+	}
+	return (x,y);
+}
+def component(x:(⋃[n:!ℕ]. uint[n])[],y:𝔹)mfree{
+	with { x[0]:=incremented(x[0]); } do {
+		if x[0]=2{ y:=X(y); }
+	}
+	return (x,y);
+}
+def main(){
+	r:=measure(
+		register(1:uint[2],1,0:𝔹),array([1:𝔹,0:𝔹],2,0:𝔹),array([1:𝔹,0:𝔹],1,0:𝔹),
+		controlled(1:uint[2],1:𝔹,0:𝔹),tuple([1:𝔹,0:𝔹],0:𝔹,3,0:𝔹),
+		condition(1:uint[2],0:𝔹),condition(1:uint[3],0:𝔹),component([1:uint[2],2:uint[2]],0:𝔹),
+	);
+	assert(r==(
+		(1,1),([1,0],0),([1,0],1),
+		(1,1,1),([1,0],0,1),
+		(1,1),(1,0),([1,2],1),
+	));
+	return r;
+}

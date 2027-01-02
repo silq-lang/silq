@@ -1,0 +1,33 @@
+// args: --run
+
+def bits[n:!ℕ](t:𝔹^n×𝔹)⇒(n,t);
+def second[n:!ℕ](const t:𝔹^n×𝔹)lifted⇒t[1];
+def register[n:!ℕ](const t:(uint[n]×𝔹)×uint[n],u:uint[n])mfree{
+	u+=t[0][0]+t[1];
+	return u;
+}
+def numbers[n:!ℕ](t:!ℕ^n×!ℕ)⇒t[0][0]+t[1]+n;
+def f(x:𝔹[],q:𝔹)⇒bits((x,q));
+def g(const x:𝔹[],const q:𝔹)⇒second((x,q));
+def h(const x:⋃[n:!ℕ]. uint[n],const q:𝔹)⇒register(((x,q),x),dup(x));
+def k(x:!ℕ[],q:!ℕ)⇒numbers((x,q));
+def component(const xs:𝔹[][],const q:𝔹)⇒second((xs[0],q));
+def loop(x:𝔹[],q:𝔹,k:!ℕ){
+	m:=0;
+	for i in 0..k{
+		(n,(x,q)):=bits((x,q));
+		x:=[q]~x;
+		q:=0:𝔹;
+		m+=n;
+	}
+	return (m,x,q);
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	u:=1:uint[2];
+	xs:=[[1:𝔹,0:𝔹],[1:𝔹]]:𝔹[][];
+	q:=1:𝔹;
+	r:=measure(f(dup(x),dup(q)),g(x,q),h(u,q),k([1,2],3),component(xs,q),loop(dup(x),dup(q),3),x,u,xs,q);
+	assert(r==((2,([1,0],1)),1,3,6,1,(9,[0,0,1,1,0],0),[1,0],1,[[1,0],[1]],1));
+	return r;
+}

@@ -1,0 +1,15 @@
+// args: --run
+
+def f(const z:𝔹[],y:𝔹)mfree{
+	xs:=[dup(z)]:𝔹[][];
+	if xs[0].length=2{ xs[0]~=[0:𝔹]; } /// TODO
+	if xs[0][0]{ y:=X(y); }
+	forget(xs=[z~[0:𝔹]]);
+	return y;
+}
+def main(){
+	z:=[1:𝔹,0:𝔹];
+	y:=f(z,0:𝔹);
+	y:=reverse(f)(z,y); /// TODO
+	return (y,z);
+}

@@ -1,0 +1,56 @@
+// args: --run
+
+def appended(xs:𝔹[][],i:!ℕ)mfree{
+	xs[i]~=vector(xs[i].length,0:𝔹);
+	return xs;
+}
+def prepended(xs:𝔹[][])mfree{
+	xs[0]:=vector(xs[0].length+xs[1].length,1:𝔹)~xs[0];
+	return xs;
+}
+def nested(xs:(𝔹[]×𝔹)[])mfree{
+	xs[0][0]:=vector(xs[0][0].length+xs.length,1:𝔹)~xs[0][0];
+	return xs;
+}
+def register(xs:uint[3][][])mfree{
+	xs[0][1]+=xs[0].length+xs.length+xs[1].length;
+	return xs;
+}
+def union(x:(⋃[n:!ℕ]. uint[n])[])mfree{
+	x[0]+=x.length;
+	for i in 0..x.length{ x[i]+=x.length+i; }
+	return x;
+}
+def loop(xs:𝔹[][])mfree{
+	for i in 0..xs.length{
+		xs[i]~=vector(xs[i].length,1:𝔹);
+		xs[i]~=[xs[i].length%4=0:𝔹];
+	}
+	return xs;
+}
+def transformed(xs:𝔹[][],y:𝔹)mfree{
+	with {
+		xs[0]~=vector(xs[0].length,1:𝔹);
+	} do {
+		if xs[0][xs[0].length sub 1]{ y:=X(y); }
+	}
+	return (xs,y);
+}
+def main(){
+	xs:=[[1:𝔹,0:𝔹],[1:𝔹]]:𝔹[][];
+	r:=measure(
+		appended(dup(xs),0),appended(dup(xs),1),prepended(dup(xs)),
+		nested([([1:𝔹],0:𝔹),([]:𝔹^0,1:𝔹)]:(𝔹[]×𝔹)[]),
+		register([[1:uint[3],0:uint[3]],[1:uint[3]]]),
+		union([1:uint[3],2:uint[3]]),
+		loop(dup(xs)),transformed(xs,0:𝔹),
+	);
+	assert(r==(
+		[[1,0,0,0],[1]],[[1,0],[1,0]],[[1,1,1,1,0],[1]],
+		[([1,1,1,1],0),([]:!𝔹^0,1)],
+		[[1,5],[1]],
+		[5,5],
+		[[1,0,1,1,1],[1,1,0]],([[1,0],[1]],1),
+	));
+	return r;
+}

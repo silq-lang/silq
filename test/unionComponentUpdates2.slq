@@ -1,5 +1,7 @@
+// args: --run
+
 def main(){
 	x:=[1:uint[2],2:uint[2]]:(⋃[n:!ℕ]. uint[n])[];
-	x[0]+=x.length; /// TODO
+	x[0]+=x.length;
 	return measure(x);
 }

@@ -1,0 +1,39 @@
+// args: --run
+
+def updated(x:(⋃[n:!ℕ]. uint[n])[],y:𝔹)mfree{
+	with { x[0]+=2; x[1]-=1; } do {
+		if x[0]=3{ y:=X(y); }
+	}
+	return (x,y);
+}
+def tuple(x:(⋃[n:!ℕ]. uint[n])×𝔹,y:𝔹)mfree{
+	with { x[0]+=2; x[1]:=X(x[1]); } do {
+		if x[0]=3&&x[1]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def nested(x:(⋃[n:!ℕ]. uint[n])[],y:𝔹)mfree{
+	with { x[0]+=2; } do {
+		with { x[0]+=2; x[1]+=1; } do {
+			if x[0]=1&&x[1]=3{ y:=X(y); }
+		}
+	}
+	return (x,y);
+}
+def loop(x:(⋃[n:!ℕ]. uint[n])[],k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{ x[i%2]+=i; }
+	} do {
+		if x[0]=3{ y:=X(y); }
+	}
+	return (x,y);
+}
+def main(){
+	x:=[1:uint[2],2:uint[2]]:(⋃[n:!ℕ]. uint[n])[];
+	r:=measure(
+		updated(dup(x),0:𝔹),tuple((1:uint[2],0:𝔹),0:𝔹),
+		nested(dup(x),0:𝔹),loop(x,4,0:𝔹),
+	);
+	assert(r==(([1,2],1),((1,0),1),([1,2],1),([1,2],1)));
+	return r;
+}

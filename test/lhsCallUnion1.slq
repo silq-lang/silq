@@ -1,0 +1,44 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree{
+	x[0]:=X(x[0]);
+	return x;
+}
+def incremented[n:!ℕ](x:uint[n])mfree{
+	x+=1;
+	return x;
+}
+def pair[n:!ℕ](x:uint[n],y:𝔹)mfree{
+	x+=1;
+	return (x,X(y));
+}
+def inferred(y:⋃[n:!ℕ]. uint[n])mfree{
+	incremented(x):=y;
+	return x;
+}
+def stated(y:⋃[n:!ℕ]. uint[n])mfree{
+	incremented[2](x):=y;
+	return x;
+}
+def annotated(y:⋃[n:!ℕ]. uint[n])mfree{
+	(incremented[2](x):⋃[n:!ℕ]. uint[n]):=y;
+	return x;
+}
+def array(y:𝔹[])mfree{
+	flipped[2](x):=y;
+	return x;
+}
+def component(x:(⋃[n:!ℕ]. uint[n])[],y:𝔹,z:𝔹)mfree{
+	with { (x[0],y):=pair(x[0],y); } do {
+		if x[0]=2&&y{ z:=X(z); }
+	}
+	return (x,y,z);
+}
+def main(){
+	r:=measure(
+		inferred(1:uint[2]),stated(1:uint[2]),annotated(1:uint[2]),array([0:𝔹,1:𝔹]),
+		component([1:uint[2],2:uint[2]],0:𝔹,0:𝔹),
+	);
+	assert(r==(0,0,0,[1,1],([1,2],0,1)));
+	return r;
+}

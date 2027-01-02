@@ -1,0 +1,74 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	x[0]:=X(x[0]);
+	return x;
+}
+def pair[n:!ℕ](x:𝔹^n,q:𝔹)mfree:𝔹^n×𝔹{
+	if q{ x[0]:=X(x[0]); }
+	return (x,X(q));
+}
+def xored[n:!ℕ](const x:𝔹^n,y:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ if x[i]{ y[i]:=X(y[i]); } }
+	return y;
+}
+def odd[n:!ℕ](const x:uint[n])lifted⇒x%2=1;
+def incremented[n:!ℕ](x:uint[n])mfree:uint[n]{
+	x+=1;
+	return x;
+}
+def after(x:𝔹[],k:!ℕ)mfree{
+	w:=dup(x);
+	with {
+		for i in 0..k{ x:=flipped(x):𝔹[]; }
+	} do { phase(π); }
+	return (xored(x,w),x);
+}
+def body(x:𝔹[],q:𝔹,y:𝔹)mfree{
+	with {
+		x:=flipped(x);
+		(x,q):=pair(x,q);
+	} do {
+		if x[0]{ y:=X(y); }
+		for i in 0..2{ x:=flipped(x):𝔹[]; }
+	}
+	return (x,q,y);
+}
+def nested(x:𝔹[],k:!ℕ,y:𝔹)mfree{
+	with {
+		with {
+			c:=0;
+			while c<k{
+				x:=reverse(flipped)(x);
+				c+=1;
+			}
+			for i in 0..k{ x:=flipped(x):𝔹[]; }
+		} do { phase(π); }
+		x:=flipped(x);
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def register(x:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	with {
+		with { x-=1; x:=incremented(x); } do { if odd(x){ phase(π); } }
+		for i in 0..k{
+			x:=incremented(x):⋃[n:!ℕ]. uint[n];
+			x:=incremented(x);
+		}
+		with { x:=incremented(x):⋃[n:!ℕ]. uint[n]; } do { phase(π); }
+	} do {
+		if odd(x){ y:=X(y); }
+	}
+	return (x,y);
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=measure(
+		after(dup(x),2),body(dup(x),0:𝔹,0:𝔹),
+		nested(dup(x),1,0:𝔹),nested(x,2,0:𝔹),register(1:uint[2],2,0:𝔹),
+	);
+	assert(r==(([0,0],[1,0]),([1,0],0,0),([1,0],0),([1,0],0),(1,1)));
+	return r;
+}

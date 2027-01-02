@@ -1,0 +1,18 @@
+
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def flipped[n:!ℕ](x:𝔹^n)mfree{
+	x[0]:=X(x[0]);
+	return x;
+}
+def f(x:𝔹[],k:!ℕ,y:𝔹)mfree{
+	with {
+		for i in 0..k{
+			n:=size(x); /// TODO
+			x:=x~[0:𝔹];
+			if n%2=0{ x:=flipped(x); }
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}

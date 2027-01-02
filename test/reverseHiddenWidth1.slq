@@ -1,0 +1,47 @@
+// args: --run
+
+def incremented[n:!ℕ](x:uint[n])mfree:uint[n]{
+	x+=1;
+	return x;
+}
+def updated(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	x:=dup(z):⋃[n:!ℕ]. uint[n];
+	for i in 0..k{
+		with {
+			for j in 0..2{
+				x+=1;
+				for l in 0..k{ x:=incremented(x):⋃[n:!ℕ]. uint[n]; }
+			}
+		} do {
+			if x=0{ y:=X(y); }
+		}
+	}
+	forget(x=z);
+	return y;
+}
+def called(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	x:=dup(z):⋃[n:!ℕ]. uint[n];
+	for i in 0..k{
+		with {
+			c:=0;
+			while c<2{
+				x:=incremented(x);
+				for l in 0..k{ x:=incremented(x):⋃[n:!ℕ]. uint[n]; }
+				c+=1;
+			}
+		} do {
+			if x=0{ y:=X(y); }
+		}
+	}
+	forget(x=z);
+	return y;
+}
+def main(){
+	z:=0:uint[2];
+	r:=measure(
+		updated(z,1,0:𝔹),called(z,1,0:𝔹),
+		reverse(updated)(z,1,1:𝔹),reverse(called)(z,1,1:𝔹),z,
+	);
+	assert(r==(1,1,0,0,0));
+	return r;
+}

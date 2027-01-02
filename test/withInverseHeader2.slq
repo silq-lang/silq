@@ -1,0 +1,44 @@
+
+def condition(xs:𝔹[][],y:𝔹,k:!ℕ)mfree{
+	with {
+		for i in 0..k{
+			if xs[0].length%2=0{ xs[0]~=[1:𝔹]; } /// TODO
+		}
+	} do {
+		if xs[0][0]{ y:=X(y); }
+	}
+	return (xs,y);
+}
+def bounds(x:𝔹[],y:𝔹,k:!ℕ)mfree{
+	with {
+		for i in 0..k{
+			for j in 0..x.length{ x~=[1:𝔹]; } /// TODO
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def count(x:𝔹[],y:𝔹,k:!ℕ)mfree{
+	with {
+		repeat k{
+			repeat x.length{ x~=[1:𝔹]; } /// TODO
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def whileLoop(x:𝔹[],y:𝔹)mfree{
+	with {
+		c:=0;
+		while c<2{
+			if size(x)=2{ x~=[1:𝔹]; } /// TODO
+			c+=1;
+		}
+	} do {
+		if x[0]{ y:=X(y); }
+	}
+	return (x,y);
+}

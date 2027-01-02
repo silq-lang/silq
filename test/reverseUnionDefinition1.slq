@@ -1,0 +1,48 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree{
+	x[0]:=X(x[0]);
+	return x;
+}
+def incremented[n:!ℕ](x:uint[n])mfree{
+	x+=1;
+	return x;
+}
+def added[n:!ℕ](const z:uint[n],x:uint[n])mfree{
+	x+=z;
+	return x;
+}
+def register(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	x:=dup(z):⋃[n:!ℕ]. uint[n];
+	x:=incremented(x):⋃[n:!ℕ]. uint[n];
+	for i in 0..k{ x:=incremented(x):⋃[n:!ℕ]. uint[n]; }
+	if x=3{ y:=X(y); }
+	for i in 0..k{ x:=reverse(incremented)(x):⋃[n:!ℕ]. uint[n]; }
+	x-=1;
+	forget(x=z);
+	return y;
+}
+def array(const z:𝔹[],k:!ℕ,y:𝔹)mfree{
+	x:=dup(z):𝔹[];
+	for i in 0..k{ x:=flipped(x):𝔹[]; }
+	if x[0]{ y:=X(y); }
+	for i in 0..k{ x:=reverse(flipped)(x):𝔹[]; }
+	forget(x=z);
+	return y;
+}
+def sum(const z:⋃[n:!ℕ]. uint[n],y:𝔹)mfree{
+	with {
+		x:=added(z,dup(z)):⋃[n:!ℕ]. uint[n];
+	} do {
+		if x=2{ y:=X(y); }
+	}
+	return y;
+}
+def main(){
+	z:=1:uint[2];
+	b:=[1:𝔹,0:𝔹];
+	r:=(register(z,1,0:𝔹),array(b,2,0:𝔹),sum(z,0:𝔹));
+	r:=measure(r,reverse(register)(z,1,0:𝔹),reverse(array)(b,2,0:𝔹),reverse(sum)(z,0:𝔹),z,b);
+	assert(r==((1,1,1),1,1,1,1,[1,0]));
+	return r;
+}

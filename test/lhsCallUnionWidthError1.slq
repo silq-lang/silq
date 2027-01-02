@@ -1,0 +1,11 @@
+// args: --run
+
+def incremented[n:!ℕ](x:uint[n])mfree{
+	x+=1;
+	return x;
+}
+def f(y:⋃[n:!ℕ]. uint[n])mfree{
+	incremented[3](x):=y; /// run_error
+	return x;
+}
+def main()⇒measure(f(1:uint[2]));

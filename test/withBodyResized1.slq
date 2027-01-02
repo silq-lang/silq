@@ -1,0 +1,81 @@
+// args: --run
+
+def flipped[n:!ℕ](x:𝔹^n)mfree:𝔹^n{
+	for i in 0..n{ x[i]:=X(x[i]); }
+	return x;
+}
+def component(x:𝔹[])mfree{
+	with { x[0]:=X(x[0]); } do { x~=[1:𝔹]; }
+	return x;
+}
+def knownLength(x:𝔹^2)mfree{
+	with { x[0]:=X(x[0]); } do { x~=[1:𝔹]; }
+	return x;
+}
+def prepended(x:𝔹^2)mfree{
+	with { x:=[0:𝔹]~x; } do { x~=[1:𝔹]; }
+	return x;
+}
+def loop[n:!ℕ](x:𝔹^n,k:!ℕ)mfree{
+	with {
+		for i in 0..k{ x:=[0:𝔹]~x; }
+	} do {
+		for i in 0..k{ if i%2=1{ x~=[1:𝔹]; } }
+	}
+	return x;
+}
+def whileLoop[n:!ℕ](x:𝔹^n,k:!ℕ)mfree{
+	with {
+		c:=0;
+		while c<k{
+			x:=[0:𝔹]~x;
+			c+=1;
+		}
+	} do { x~=[1:𝔹]; }
+	return x;
+}
+def conditional(x:𝔹^2,k:!ℕ)mfree{
+	with { if k=2{ x:=[0:𝔹]~x; } } do { x~=[1:𝔹]; }
+	return x;
+}
+def renamed(x:𝔹[])mfree{
+	with { y:=x~[0:𝔹]; } do { y:=[1:𝔹]~y; }
+	return x;
+}
+def nested(x:𝔹[],k:!ℕ)mfree{
+	with {
+		for i in 0..k{ x[0]:=X(x[0]); }
+	} do {
+		with { y:=x; } do { y~=[0:𝔹]; }
+	}
+	return x;
+}
+def elements(xs:𝔹[][],k:!ℕ)mfree{
+	with {
+		for i in 0..k{ xs[0]:=[0:𝔹]~xs[0]; }
+	} do {
+		xs[0]~=[1:𝔹];
+		xs~=[[1:𝔹]];
+	}
+	return xs;
+}
+def exchanged(x:𝔹[],y:𝔹[],k:!ℕ)mfree{
+	with {
+		for i in 0..k{ x:=flipped(x):𝔹[]; }
+	} do { (x,y):=(y,x); }
+	return (x,y);
+}
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=measure(
+		component(dup(x)),knownLength(dup(x)),prepended(dup(x)),
+		loop(dup(x),3),whileLoop(dup(x),3),conditional(dup(x),2),conditional(dup(x),1),
+		renamed(dup(x)),nested(dup(x),1),elements([dup(x),[1:𝔹]],2),exchanged(x,[0:𝔹],1),
+	);
+	assert(r==(
+		[1,0,1],[1,0,1],[1,0,1],
+		[1,0,1],[1,0,1],[1,0,1],[1,0,1],
+		[1,1,0],[1,0,0],[[1,0,1],[1],[1]],([1],[0,1]),
+	));
+	return r;
+}
