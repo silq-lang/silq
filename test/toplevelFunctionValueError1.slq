@@ -1,0 +1,6 @@
+
+selfReference:=(λ(x:!ℕ)⇒if x=0 then 1 else selfReference[0](x sub 1),1); /// error
+def captured(x:!ℕ)⇒λ(y:!ℕ)⇒x+y;
+called:=captured(3); /// error
+twice:=λ(x:!ℕ)⇒x;
+twice:=λ(x:!ℕ)⇒x+1; /// error

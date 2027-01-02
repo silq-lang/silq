@@ -1,0 +1,21 @@
+// args: --run
+
+f:=(){ m:=2; return 0:int[m]; };
+factorial:=λ(x:!ℕ)⇒if x=0 then 1 else factorial(x sub 1)*x;
+added:=λ(x:!ℕ)⇒λ(y:!ℕ)⇒x+y+k;
+k:=3;
+flipped:=λ[n:!ℕ](x:𝔹^n)mfree⇒[H(b) for b in x];
+length_:=λ(n:!ℕ)⇒n+1;
+functions:=(λ(x:!ℕ)⇒factorial(x),λ(x:!ℕ)⇒x*2);
+gates:=[H,λ(x:𝔹)mfree⇒X(x)];
+second:=functions;
+def zeros(n:!ℕ):!𝔹^(n+1)⇒vector(length_(n),0);
+def main(){
+	x:=flipped([0:𝔹,1:𝔹]);
+	x:=reverse(flipped[2])(x);
+	for i in 0..2{ x[0]:=gates[i](x[0]); }
+	x[0]:=H(x[0]);
+	r:=(measure(f()),factorial(4),added(1)(2),second[0](3)+functions[1](4),zeros(2),measure(x));
+	assert(r==(0,24,6,14,[0,0,0],[0,1]));
+	return r;
+}

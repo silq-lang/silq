@@ -1,0 +1,23 @@
+// args: --run
+
+def size[n:!ℕ](const x:uint[n])lifted⇒n;
+def length_[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def zero(const z:⋃[n:!ℕ]. uint[n])⇒0 as uint[size(z)];
+def zeros(const z:𝔹[])⇒vector(length_(z),0:𝔹):𝔹^length_(z);
+def sameLength(const z:𝔹[]):𝔹^z.length⇒vector(length_(z),1:𝔹);
+def increased(const z:⋃[n:!ℕ]. uint[n])mfree{
+	x:=dup(z);
+	x+=1 as uint[size(z)];
+	f:=λ(y:uint[size(z)])mfree{
+		y+=z;
+		return y;
+	};
+	return f(x);
+}
+def main(){
+	z:=3:uint[3];
+	b:=[1:𝔹,0:𝔹];
+	r:=measure(zero(z),zeros(b),sameLength(b),increased(z));
+	assert(r==(0,[0,0],[1,1],7)&&measure(z,b)==(3,[1,0]));
+	return r;
+}

@@ -1,0 +1,13 @@
+
+def unused[n:!ℕ][m:!ℕ](x:𝔹^n,y:𝔹^n)⇒x~y;
+def joined[n:!ℕ][m:!ℕ](x:𝔹^n,y:𝔹^m)⇒x~y;
+def same[n:!ℕ][m:!ℕ](x:!ℕ^n,y:!ℕ^n,z:!ℕ^m)⇒x~y~z;
+def undetermined(){
+	return unused([0:𝔹],[1:𝔹]); /// error
+}
+def noVector(){
+	return joined(1,[1:𝔹]); /// error
+}
+def different(){
+	return same([1],[1,2],[3]); /// error
+}

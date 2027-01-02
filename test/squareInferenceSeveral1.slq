@@ -1,0 +1,26 @@
+// args: --run
+
+def joined[n:!ℕ][m:!ℕ](x:𝔹^n,y:𝔹^m)⇒(x~y,n,m);
+def listed[n:!ℕ][τ:*^n](xs:∏ τ)⇒(xs,n);
+def element[a:*][n:!ℕ](x:a^n)⇒(x,n);
+def mapped[a:*][n:!ℕ][b:*](x:a^n,g:a!→b)⇒[g(y) for y in x];
+def difference[n:!ℕ][m:!ℕ](x:!ℕ^n,y:!ℕ^(n+m))⇒(x~y,m);
+def moved_[n:!ℕ][m:!ℕ](x:!ℕ^n,y:!ℕ^m){
+	if n=0{ return m; }
+	return moved_(x[1..n],y~[1]);
+}
+def controlled[n:!ℕ][m:!ℕ](const x:𝔹^n,y:𝔹^m)⇒y;
+def flipped[n:!ℕ][m:!ℕ](x:𝔹^n,y:𝔹^m)mfree⇒[X(b) for b in x]~y;
+def arrays(x:!ℕ[],y:!ℕ[])⇒element(x)[1]+moved_(x,y);
+def main(){
+	x:=[1:𝔹,0:𝔹];
+	r:=(measure(joined(x,[1:𝔹])),joined[2]([0:𝔹,1:𝔹],[1:𝔹])[1],joined[2][1]([0:𝔹,1:𝔹],[1:𝔹])[2]);
+	s:=(listed(1,2:!ℕ),listed(0:!𝔹,1,[2]),element(vector(2,[1])),mapped([1,2,3],λ(x:!ℕ)⇒x+1),difference([1],[2,3]));
+	z:=flipped([0:𝔹,1:𝔹],[1:𝔹]);
+	(u,v):=reverse(flipped[2][1])(z);
+	t:=(moved_([1,2,3],[1]),measure(controlled(u,controlled(u,v))),measure(u),arrays([1,2],[3]));
+	assert(r==(([1,0,1],2,1),2,1));
+	assert(s==(((1,2),2),((0,1,[2]),3),([[1],[1]],2),[2,3,4],([1,2,3],1)));
+	assert(t==(4,[1],[0,1],5));
+	return (r,s,t);
+}

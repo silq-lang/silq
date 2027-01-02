@@ -1,0 +1,22 @@
+// args: --run
+
+def copied[n:!ℕ](const x:uint[n])lifted:uint[n]⇒dup(x);
+def toggled[n:!ℕ](const x:uint[n],y:𝔹)mfree{
+	if x=2{ y:=X(y); }
+	return y;
+}
+def transformation(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	i:=0;
+	while i<k{
+		with t:=copied(z){ y:=toggled(t,y); }
+		y:=H(toggled(z,y));
+		i+=1;
+	}
+	return y;
+}
+def main(){
+	x:=2:uint[2];
+	y:=transformation(x,3,0:𝔹);
+	y:=reverse(transformation)(x,3,y);
+	assert(measure(x,y)==(2,0));
+}

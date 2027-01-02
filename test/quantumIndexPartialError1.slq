@@ -1,0 +1,6 @@
+
+def entry(const x:(!ℕ×!𝔹)^2,const i:uint[1])⇒x[i]; /// error
+def number(const x:(!ℕ×!𝔹)^2,const i:uint[1])⇒x[i][0]; /// error
+def called(const x:((!ℕ×!𝔹)^2)^2,const i:uint[1],f:𝟙!→!ℕ)⇒x[i][f()][1]; /// error
+def outside(const x:(!ℕ×!𝔹)^2,const i:uint[1])⇒x[i][2]; /// error
+def differentEntries(const x:(!ℕ×!𝔹)×(!𝔹×!𝔹),const i:uint[1])⇒x[i][1]; /// error

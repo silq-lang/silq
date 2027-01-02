@@ -1,0 +1,33 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)lifted:𝔹^n⇒dup(x);
+def toggled[n:!ℕ](const x:𝔹^n,y:𝔹)mfree{
+	for i in 0..n{ if x[i]{ y:=X(y); } }
+	return y;
+}
+def transformation(const z:𝔹[],y:𝔹)mfree{
+	def g(y:𝔹)mfree{
+		with t:=copy(z){ y:=toggled(t,y); }
+		t:=copy(z);
+		y:=toggled(t,y);
+		forget(t=copy(z));
+		return X(y);
+	}
+	return g(y);
+}
+def reversedInside(const z:𝔹[],y:𝔹)mfree{
+	def g(y:𝔹)mfree{
+		t:=copy(z);
+		y:=H(toggled(t,y));
+		forget(t=copy(z));
+		return y;
+	}
+	return X(reverse(g)(X(g(y))));
+}
+def main(){
+	z:=[1:𝔹,0:𝔹,0:𝔹]:𝔹[];
+	a:=transformation(z,0:𝔹);
+	b:=reversedInside(z,0:𝔹);
+	b:=reverse(reversedInside)(z,b);
+	assert(measure(a,b,z)==(1,0,[1,0,0]));
+}

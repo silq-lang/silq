@@ -1,0 +1,32 @@
+// args: --run
+
+def toggled[n:!ℕ](const x:𝔹^n,y:𝔹)mfree{
+	for i in 0..n{ if x[i]{ y:=X(y); } }
+	return y;
+}
+def copy[n:!ℕ](const x:𝔹^n)lifted:𝔹^n⇒dup(x);
+def nested(const p:𝔹[]×𝔹[],y:𝔹)mfree⇒toggled(p[1],toggled(p[0],y));
+def loops(const p:𝔹[][],y:𝔹)mfree{
+	for i in 0..p.length{
+		t:=copy(p[i]);
+		y:=H(toggled(t,y));
+		forget(t=copy(p[i]));
+		with t:=copy(p[i]){ y:=toggled(t,y); }
+	}
+	return y;
+}
+def leftHandSide(const p:𝔹[][],y:𝔹)mfree{
+	toggled(p[0],y):=y;
+	t:=copy(p[1]);
+	copy(p[1]):=t;
+	return y;
+}
+def main(){
+	p:=[[1:𝔹,0:𝔹],[1:𝔹]]:𝔹[][];
+	y:=reverse(loops)(p,loops(p,0:𝔹));
+	y:=reverse(leftHandSide)(p,leftHandSide(p,y));
+	q:=([1:𝔹,1:𝔹],[1:𝔹]);
+	y:=reverse(nested)(q,nested(q,y));
+	y:=leftHandSide(p,nested(q,y));
+	return measure(y,p,q);
+}

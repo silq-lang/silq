@@ -1,0 +1,43 @@
+
+def notReturned(xs:𝔹^2,y:𝔹){ /// error
+	for x in xs{ y⊕=x; }
+	return y;
+}
+def notReturnedComprehension(xs:𝔹^2)⇒[dup(x) for x in xs]; /// error
+def oneComponent(xs:(𝔹×𝔹)^2){
+	r:=[]:𝔹[];
+	for (a,b) in xs{ r~=[a]; } /// error
+	return r;
+}
+def oneBranch(xs:𝔹^2,c:!𝔹){
+	for x in xs{ /// error
+		if c{ measure(x); }
+	}
+	return 0;
+}
+def changedElement(xs:𝔹^2){
+	for x in xs{
+		x:=X(x); /// error
+	}
+	return 0;
+}
+def changedVector(xs:𝔹^2){
+	for x in xs{ /// error
+		xs[0]:=X(xs[0]); /// note
+	}
+	return xs;
+}
+def usedVector(xs:𝔹^2){
+	for x in xs{ /// note
+		if xs[0]{ phase(π); }
+		measure(x); /// error
+	}
+	return xs;
+}
+def consumedInside(xs:𝔹^2){ /// error
+	r:=[]:𝔹[];
+	for x in xs{ /// error
+		r~=xs; /// note
+	}
+	return r;
+}

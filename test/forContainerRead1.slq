@@ -1,0 +1,52 @@
+// args: --run
+
+def parity[n:!ℕ](xs:𝔹^n){
+	y:=0:𝔹;
+	for x in xs{ y⊕=x; }
+	return (xs,y);
+}
+def pairs(xs:(𝔹×𝔹)^2,y:𝔹){
+	for (a,b) in xs{ y⊕=a&b; }
+	return (xs,y);
+}
+def nestedLoops(xs:𝔹^2){
+	y:=0:𝔹;
+	for x in xs{
+		for i in 0..3{ y⊕=x; }
+		if x{ y:=X(y); }
+	}
+	return (xs,y);
+}
+def rows(a:(𝔹^2)^2,y:𝔹){
+	for x in a{ for z in x{ y⊕=z; } }
+	return (a,y);
+}
+def twice(xs:𝔹^2)mfree{
+	y:=0:𝔹;
+	for x in xs{ y⊕=x; }
+	for x in xs{ y:=rotX(π/2,y); if x{ y:=X(y); } }
+	return (xs,y);
+}
+def sameVector(xs:𝔹^3)mfree{
+	y:=0:𝔹;
+	for a in xs{ for b in xs{ if a&!b{ y:=X(y); } } }
+	for x in xs{ if xs[0]==x{ y:=X(y); } }
+	return (xs,y);
+}
+def captured(xs:𝔹^2)mfree{
+	def count(y:uint[3])mfree{
+		for x in xs{ if x{ y+=1; } }
+		return y;
+	}
+	y:=count(count(0:uint[3]));
+	return (xs,y);
+}
+def main(){
+	xs:=[H(0:𝔹),1:𝔹];
+	for x in xs{}
+	xs:=reverse(twice)(twice(xs));
+	xs[0]:=H(xs[0]);
+	r:=measure(parity([1:𝔹,0:𝔹,1:𝔹,1:𝔹]),pairs([(1:𝔹,0:𝔹),(1:𝔹,1:𝔹)],0:𝔹),nestedLoops([1:𝔹,0:𝔹]),rows([[1:𝔹,0:𝔹],[1:𝔹,1:𝔹]],0:𝔹),sameVector([1:𝔹,0:𝔹,0:𝔹]),captured([1:𝔹,1:𝔹]),xs);
+	assert(r==(([1,0,1,1],1),([(1,0),(1,1)],1),([1,0],0),([[1,0],[1,1]],1),([1,0,0],1),([1,1],4),[0,1]));
+	return r;
+}

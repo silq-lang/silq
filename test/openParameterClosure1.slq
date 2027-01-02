@@ -1,0 +1,37 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)lifted:𝔹^n⇒dup(x);
+def same[n:!ℕ](const x:𝔹^n,const y:𝔹^n)lifted⇒x==y;
+def size[n:!ℕ](const x:𝔹^n)lifted⇒n;
+def toggled[n:!ℕ](const x:𝔹^n,y:𝔹)mfree{
+	for i in 0..n{ if x[i]{ y:=X(y); } }
+	return y;
+}
+def localFunction(const z:𝔹[],y:𝔹)mfree{
+	def g(y:𝔹)mfree{
+		t:=copy(z);
+		y:=toggled(t,y);
+		if same(t,z){ y:=X(y); }
+		if size(t)=size(z){ y:=X(y); }
+		forget(t=copy(z));
+		return y;
+	}
+	return g(y);
+}
+def nestedFunctions(const z:𝔹[],y:𝔹)mfree{
+	g:=λ(y:𝔹)mfree{
+		h:=λ(y:𝔹)mfree{
+			if same(z,copy(z)){ y:=toggled(copy(z),y); }
+			return y;
+		};
+		if same(copy(z),z){ y:=X(y); }
+		return toggled(z,h(y));
+	};
+	return g(y);
+}
+def main(){
+	z:=[1:𝔹,0:𝔹,0:𝔹]:𝔹[];
+	a:=localFunction(z,0:𝔹);
+	b:=nestedFunctions(z,0:𝔹);
+	assert(measure(a,b,z)==(1,1,[1,0,0]));
+}

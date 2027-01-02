@@ -1,0 +1,40 @@
+// args: --run
+
+def size[n:!ℕ](const x:uint[n])lifted⇒n;
+def made(const z:𝔹[],k:!ℕ)lifted:𝔹[]⇒if k=0 then dup(z) else vector(k,0:𝔹);
+def split(const z:𝔹[])lifted:⋃[n:!ℕ,m:!ℕ]. 𝔹^n×𝔹^m⇒(dup(z),[dup(z[0])]);
+def array(const z:𝔹[],k:!ℕ,y:𝔹)mfree{
+	for i in 0..k{
+		t:=made(z,i);
+		n:=t.length;
+		for j in 0..n{ if t[j]{ y:=H(y); } }
+		if n=2{ y:=H(y); }
+	}
+	return y;
+}
+def twoLengths(const z:𝔹[],y:𝔹)mfree{
+	(a,b):=split(z);
+	n:=a.length+b.length;
+	if n=3{ y:=H(y); }
+	return y;
+}
+def register(const p:(⋃[n:!ℕ]. uint[n])[],y:𝔹)mfree{
+	t:=dup(p[0]);
+	n:=size(t);
+	for i in 0..n{ if t[i]{ y:=H(y); } }
+	return y;
+}
+def expression(const z:𝔹[],y:𝔹)mfree{
+	n:=made(z,3).length+made(z,0).length;
+	for i in 0..n{ y:=H(y); }
+	return y;
+}
+def main(){
+	z:=[1:𝔹,0:𝔹]:𝔹[];
+	p:=[1:uint[2],2:uint[2]];
+	y:=reverse(array)(z,3,array(z,3,0:𝔹));
+	y:=reverse(twoLengths)(z,twoLengths(z,y));
+	y:=reverse(register)(p,register(p,y));
+	y:=reverse(expression)(z,expression(z,y));
+	return measure(y,z,p);
+}

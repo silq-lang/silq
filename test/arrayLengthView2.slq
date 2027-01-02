@@ -4,4 +4,4 @@ def consumed(const a:!ℕ[]){
 	forget(a); /// error
 	return 1;
 }
-def quantumArray(const q:𝔹[]):⋃[n:!ℕ]. (𝔹^n)^2⇒(dup(q),dup(q)); /// TODO
+def quantumArray(const q:𝔹[]):⋃[n:!ℕ]. (𝔹^n)^2⇒(dup(q),dup(q));

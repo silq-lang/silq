@@ -1,6 +1,7 @@
+// args: --run
 
 def main(){
 	xs:=[H(0),H(0)];
-	for x in xs{} /// TODO
-	return xs; /// TODO
+	for x in xs{}
+	return xs;
 }

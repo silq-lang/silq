@@ -1,0 +1,17 @@
+// args: --run
+
+def size[n:!ℕ](const x:uint[n])lifted⇒n;
+def increased[n:!ℕ](x:uint[n])mfree{
+	x+=1 as uint[size(x)];
+	x⊕=2 as uint[size(x)];
+	return x;
+}
+def transformed[n:!ℕ](x:uint[n])mfree{
+	with { x+=1 as uint[size(x)]; } do { phase(π); }
+	return x;
+}
+def main(){
+	x:=increased(1:uint[3]);
+	x:=reverse(increased[3])(x);
+	return measure(increased(transformed(x)));
+}

@@ -1,0 +1,15 @@
+// args: --run
+
+def copied(const xs:𝔹^2)qfree⇒[dup(x) for x in xs];
+def flipped(xs:𝔹^2)mfree⇒([X(dup(x)) for x in xs],xs);
+def generic[n:!ℕ](const xs:𝔹^n)mfree:𝔹^n⇒[X(dup(x)) for x in xs];
+def pairs(const xs:𝔹[])⇒[(i,dup(x)) for i in 0..2 for x in xs];
+def main(){
+	xs:=[1:𝔹,0:𝔹];
+	y:=generic(xs);
+	z:=reverse(flipped)(flipped(copied(xs)));
+	r:=measure(copied(xs),z,pairs(xs),dup(y));
+	() := reverse(generic[2])(xs,y);
+	assert(r==([1,0],[1,0],[(0,1),(0,0),(1,1),(1,0)],[0,1])&&measure(xs)==[1,0]);
+	return r;
+}

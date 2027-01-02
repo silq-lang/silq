@@ -1,6 +1,8 @@
+// args: --run
+
 def main(){
 	n:=2;
 	return 0:int[n];
 }
 
-f:=(){ m:=2; return 0:int[m]; }; /// TODO
+f:=(){ m:=2; return 0:int[m]; };

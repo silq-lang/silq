@@ -1,15 +1,15 @@
 
-def f(xs:𝔹^3)qfree{
+def f(xs:(𝔹×𝔹)^3)qfree{
 	r:=[];
-	for x /// error
+	for (x,y) /// error
 		in xs{ /// note
-		r~=[dup(x)];
+		r~=[y];
 	}
 	return r;
 }
-def g(xs:𝔹^3)qfree{
-	return [dup(x)
-		for x /// error
+def g(xs:(𝔹×𝔹)^3)qfree{
+	return [y
+		for (x,y) /// error
 		in xs]; /// note
 }
 def h(xs:(𝔹×𝔹)^3)mfree{

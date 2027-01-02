@@ -1,0 +1,7 @@
+// args: --run
+
+def made(k:!ℕ)qfree:⋃[n:!ℕ]. uint[n]⇒1 as uint[k];
+def main(){
+	t:=made(2);
+	forget(t=made(3)); /// run_error
+}

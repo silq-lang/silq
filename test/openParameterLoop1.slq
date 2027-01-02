@@ -1,0 +1,43 @@
+// args: --run
+
+def copy[n:!ℕ](const x:𝔹^n)qfree:𝔹^n⇒dup(x);
+def size[n:!ℕ](const x:uint[n])lifted⇒n;
+def copied[n:!ℕ](const x:uint[n])lifted:uint[n]⇒dup(x);
+def joined[n:!ℕ,m:!ℕ](x:𝔹^n,y:𝔹^m)⇒x~y;
+def toggled[n:!ℕ](const x:uint[n],y:𝔹)mfree{
+	if x=2{ y:=X(y); }
+	return y;
+}
+def repeated(const z:𝔹[],k:!ℕ){
+	y:=[]:𝔹[];
+	repeat k{ y:=joined(y,copy(z)); }
+	return y;
+}
+def nestedLoops(const z:⋃[n:!ℕ]. uint[n],k:!ℕ){
+	r:=0;
+	for i in 0..k{ for j in 0..i{ r+=size(z); } }
+	return r;
+}
+def updates(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	i:=0;
+	while i<k{
+		y:=toggled(copied(z),y);
+		y:=toggled(z,y);
+		def g(y:𝔹)mfree{
+			t:=copied(z);
+			y:=toggled(t,y);
+			forget(t=copied(z));
+			return y;
+		}
+		y:=g(y);
+		i+=1;
+	}
+	return y;
+}
+def main(){
+	z:=[1:𝔹,0:𝔹];
+	x:=2:uint[2];
+	r:=(measure(repeated(z,2)),nestedLoops(x,3),measure(updates(x,3,0:𝔹)));
+	assert(r==([1,0,1,0],6,1)&&measure(z,x)==([1,0],2));
+	return r;
+}

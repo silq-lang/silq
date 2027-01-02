@@ -5555,7 +5555,7 @@ struct Interpreter(QState){
 			if(!p.vtype) continue;
 			auto v=qstate.vars.getPtr(p.getName);
 			if(v&&(mentionsUnion(p.vtype)||mentionsUnion(v.type))) qstate.vars[p.getName]=unionView(*v,evalType(closedType(p.vtype)));
-			if(v&&p.witnesses.length){ // (of a `const` parameter, see `ast.semantic_.openParameters`)
+			if(v&&p.ownWitnesses.length){ // (of a `const` parameter, see `ast.semantic_.openParameters`)
 				auto pv=qstate.vars[p.getName];
 				openUnions(p.witnesses,p.opened,pv,true,false);
 			}

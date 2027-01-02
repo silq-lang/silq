@@ -1,0 +1,36 @@
+// args: --run
+
+def second(const x:(!ℕ×!uint[3])[],const i:uint[2])qfree⇒x[i][1];
+def nested(const x:(!ℕ×(!ℤ×!uint[2]))^2,const i:uint[1])qfree⇒x[i][1][1];
+def twoIndices(const x:((!ℕ×!𝔹)^2)^2,const i:uint[1],const j:uint[1])qfree⇒x[i][j][1];
+def quantumEntries(const x:(!ℕ×𝔹)^2,const i:uint[1],y:𝔹)mfree{
+	if x[i][1]{ y:=X(y); }
+	return y;
+}
+def updates(const x:(!ℕ×!uint[3])^4,const i:uint[2],y:uint[3])mfree{
+	y+=x[i][1];
+	with t:=x[i][1]{ y⊕=t; }
+	t:=x[i][1];
+	y-=t;
+	forget(t=x[i][1]);
+	return y;
+}
+def table()⇒[(1:!ℕ,0),(2,1)];
+def main(){
+	x:=[(1,2),(3,4),(1,5),(7,6)] coerce (!ℕ×!uint[3])^4;
+	i:=(H(0),0:𝔹) as uint[2];
+	j:=H(0) as uint[1];
+	a:=second(x,i);
+	b:=nested([(1,(-1,2)),(1,(-2,3))] coerce (!ℕ×(!ℤ×!uint[2]))^2,j);
+	c:=twoIndices([[(1,0),(2,1)],[(3,1),(4,1)]],j,j);
+	d:=table()[j][1];
+	if x[i][1]=2{ phase(π); }
+	(i0,j0,a,b,c,d):=measure(i,j,a,b,c,d);
+	assert(a==x[i0][1]&&(b as !ℕ)==(j0 as !ℕ)+2&&c==j0&&d==j0);
+	q:=[(5,0:𝔹),(6,1:𝔹)]:(!ℕ×𝔹)^2;
+	k:=1 as uint[1];
+	y:=quantumEntries(q,k,0:𝔹);
+	z:=updates(x,2 as uint[2],1:uint[3]);
+	z:=reverse(updates)(x,2 as uint[2],z);
+	assert(measure(y,z,k,q)==(1,1,1,[(5,0),(6,1)]));
+}

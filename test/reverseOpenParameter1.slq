@@ -1,0 +1,50 @@
+// args: --run
+
+def toggled[n:!ℕ](const x:𝔹^n,y:𝔹)mfree{
+	for i in 0..n{ if x[i]{ y:=X(y); } }
+	return y;
+}
+def copy[n:!ℕ](const x:𝔹^n)lifted:𝔹^n⇒dup(x);
+def added[n:!ℕ](const x:uint[n],y:uint[n])mfree{
+	y+=x;
+	return y;
+}
+def array(const z:𝔹[],y:𝔹)mfree⇒toggled(z,y);
+def register(const z:⋃[n:!ℕ]. uint[n],k:!ℕ,y:𝔹)mfree{
+	with t:=added(z,0 as uint[size(z)]){ if t[0]{ y:=X(y); } }
+	for i in 0..k{
+		t:=dup(z);
+		t:=added(z,t);
+		if t[1]{ y:=H(y); }
+		t:=reverse(added)(z,t);
+		forget(t=dup(z));
+	}
+	return y;
+}
+def size[n:!ℕ](const x:uint[n])lifted⇒n;
+def loops(const z:𝔹[],k:!ℕ,y:𝔹)mfree{
+	i:=0;
+	while i<k{
+		y:=H(toggled(z,y));
+		i+=1;
+	}
+	t:=copy(z);
+	y:=toggled(t,y);
+	forget(t=copy(z));
+	return y;
+}
+def twoParameters(const z:𝔹[],const w:𝔹[],y:𝔹)mfree⇒toggled(z,toggled(w,y));
+def called(const z:𝔹[],y:𝔹)mfree{
+	with y:=array(z,y){ phase(π); }
+	return y;
+}
+def main(){
+	z:=[1:𝔹,0:𝔹,0:𝔹];
+	x:=3:uint[2];
+	y:=reverse(array)(z,array(z,0:𝔹));
+	y:=reverse(loops)(z,3,loops(z,3,y));
+	y:=reverse(register)(x,2,register(x,2,y));
+	y:=reverse(twoParameters)(z,z,twoParameters(z,z,y));
+	y:=called(z,y);
+	assert(measure(y,z,x)==(0,[1,0,0],3));
+}

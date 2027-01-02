@@ -1,0 +1,35 @@
+// args: --run
+
+def made(const x:uint[3],k:!ℕ)qfree:⋃[n:!ℕ]. uint[n]{
+	y:=0 as uint[k];
+	if x=3{ y+=1 as uint[k]; }
+	return y;
+}
+def copy[n:!ℕ](const x:uint[n])lifted:uint[n]⇒dup(x);
+def toggled(const x:uint[3],y:𝔹)mfree{
+	t:=made(x,2);
+	if t=1{ y:=X(y); }
+	forget(t=made(x,2));
+	return y;
+}
+def components(const p:(⋃[n:!ℕ]. uint[n])[],y:𝔹)mfree{
+	for i in 0..p.length{
+		t:=copy(p[i]);
+		if t[0]{ y:=X(y); }
+		forget(t=copy(p[i]));
+	}
+	return y;
+}
+def sameWidth[n:!ℕ,m:!ℕ](const x:uint[n],const y:uint[m])mfree{
+	t:=dup(x);
+	forget(t=y);
+}
+def main(){
+	x:=3:uint[3];
+	p:=[1:uint[2],3:uint[2],2:uint[2]];
+	y:=reverse(toggled)(x,toggled(x,0:𝔹));
+	y:=toggled(x,y);
+	y:=components(p,reverse(components)(p,components(p,y)));
+	sameWidth(x,x);
+	return measure(y,x,p);
+}

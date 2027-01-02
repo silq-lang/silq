@@ -7230,7 +7230,7 @@ class ScopeWriter {
 			sub.defineVar(decl, getVar(outer, false));
 		}
 		if(auto fd = cast(ast_scope.FunctionScope) e.blscope_.parent ? e.blscope_.parent.getFunction() : null) {
-			if(fd.body_ is e) foreach(p; fd.params) if(p.witnesses.length) { // (of a `const` parameter, see `ast.semantic_.openParameters`)
+			if(fd.body_ is e) foreach(p; fd.params) if(p.ownWitnesses.length) { // (of a `const` parameter, see `ast.semantic_.openParameters`)
 				auto pv = vars.getPtr(p.getId);
 				assert(pv && pv.value, format("parameter %s not available", p.getName));
 				sub.openUnions(p.witnesses, p.opened, valNewC(pv.value.creg));
@@ -9056,7 +9056,7 @@ class ScopeWriter {
 		foreach(i, paramTy; params) {
 			bool paramConst = isConst[callTy.isTuple ? i : 0];
 			if(paramConst||isReversed) continue;
-			foreach(id; ast_ty.freeIdentifiers(args[i]))
+			foreach(id; ast_ty.evaluatedIdentifiers(args[i]))
 				if(id.meaning&&!id.constLookup&&!id.implicitDup)
 					moved.insert(id.meaning);
 		}
@@ -9064,7 +9064,7 @@ class ScopeWriter {
 			bool paramConst = isConst[callTy.isTuple ? i : 0];
 			if(!paramConst) continue;
 			bool aliases=false;
-			foreach(id; ast_ty.freeIdentifiers(args[i]))
+			foreach(id; ast_ty.evaluatedIdentifiers(args[i]))
 				if(id.meaning&&(id.constLookup||id.implicitDup)&&id.meaning in moved)
 					aliases=true;
 			if(aliases) genArg(i);

@@ -1,0 +1,29 @@
+// args: --run
+
+def pair(const q:𝔹[]):⋃[n:!ℕ]. (𝔹^n)^2⇒(dup(q),dup(q));
+def register(const q:⋃[n:!ℕ]. uint[n]):⋃[n:!ℕ]. uint[n]×uint[n]⇒(dup(q),dup(q));
+def sameLength(const q:𝔹[])qfree:𝔹^q.length⇒dup(q);
+def inFunction(const q:𝔹[])qfree{
+	f:=λ()⇒dup(q);
+	return (f(),dup(q)):⋃[n:!ℕ]. (𝔹^n)^2;
+}
+def grown(const q:𝔹[],k:!ℕ){
+	r:=dup(q);
+	for i in 0..k{ r~=[i%2=1]; }
+	return r;
+}
+def forgotten(const q:⋃[n:!ℕ]. uint[n],y:uint[3])mfree{
+	t:=dup(q);
+	if t=2{ y+=1; }
+	forget(t=dup(q));
+	return y;
+}
+def main(){
+	q:=[1:𝔹,0:𝔹]:𝔹[];
+	x:=2:uint[2];
+	y:=forgotten(x,1:uint[3]);
+	r:=measure(pair(q),register(x),sameLength(q),inFunction(q),grown(q,2),y);
+	assert(r==(([1,0],[1,0]),(2,2),[1,0],([1,0],[1,0]),[1,0,0,1],2));
+	assert(measure(q,x)==([1,0],2));
+	return r;
+}

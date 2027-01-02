@@ -1,0 +1,34 @@
+// args: --run
+
+def component(const p:𝔹[][],y:𝔹)mfree{
+	t:=dup(p[0]);
+	n:=t.length;
+	for i in 0..n{ if t[i]{ y:=H(y); } }
+	return y;
+}
+def whole(const p:𝔹[][],y:𝔹)mfree{
+	t:=dup(p);
+	n:=t.length;
+	for i in 0..n{ if t[i][0]{ y:=H(y); } }
+	return y;
+}
+def elements(const p:𝔹[][],y:𝔹)mfree{
+	for x in p{ if x[0]{ y:=H(y); } }
+	return y;
+}
+def toggled[n:!ℕ](const x:𝔹^n,y:𝔹)mfree{
+	for i in 0..n{ if x[i]{ y:=X(y); } }
+	return y;
+}
+def calls(const p:𝔹[][],y:𝔹)mfree{
+	for x in p{ y:=H(toggled(x,y)); }
+	return y;
+}
+def main(){
+	p:=[[1:𝔹,0:𝔹],[1:𝔹]]:𝔹[][];
+	y:=reverse(component)(p,component(p,0:𝔹));
+	y:=reverse(whole)(p,whole(p,y));
+	y:=reverse(elements)(p,elements(p,y));
+	y:=reverse(calls)(p,calls(p,y));
+	return measure(y,p);
+}
